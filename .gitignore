@@ -1,0 +1,54 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# node / web / desktop
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+apps/desktop/src-tauri/target/
+apps/web/public/mediapipe/
+apps/web/public/models/
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# data and model binaries (anchored so ml/src/islml/{data,models} stay tracked)
+/data/*
+!/data/README.md
+/models/*
+!/models/README.md
+!/models/manifest.schema.json
+*.mp4
+*.mov
+*.avi
+*.webm
+*.wav
+*.npz
+*.pose
+*.onnx
+*.pt
+*.ckpt
+*.safetensors
+*.task
+
+# experiments and reports
+mlruns/
+mlflow.db
+coverage/
+playwright-report/
+test-results/
+
+.DS_Store
+Thumbs.db

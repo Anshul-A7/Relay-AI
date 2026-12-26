@@ -1,0 +1,11 @@
+# Model card: <name> <version>
+- Lane: research | commercial
+- Level: L1 | L2 | L3 | L4
+- Architecture, parameters, size, feature-schema version
+- Data: datasets, versions, licences, split method, signer counts
+- Results on unseen signers (n, confidence interval, per signer)
+- Calibration and abstention threshold
+- Latency and memory per target device
+- PyTorch/ONNX parity
+- Reviewer (ISL), date
+- Vocabulary, limits, out-of-scope uses, rollback version
