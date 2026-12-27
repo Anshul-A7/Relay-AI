@@ -1,0 +1,272 @@
+"""FastAPI application: health/model API, streaming WebSocket, recordings, static website."""
+from __future__ import annotations
+
+import asyncio
+import hmac
+import json
+import logging
+import uuid
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pydantic import ValidationError
+
+from islml.features import FEATURE_SCHEMA
+from islml.perception import HolisticPerception
+from islml.runtime import Interpreter
+
+from .config import Settings
+from .protocol import PROTOCOL, Control, Frame, TranscriptEvent, parse_frame
+from .recordings import RecordingStore
+from .session import Job, Perception, SignerSession
+
+log = logging.getLogger("islserver")
+
+
+def _load_model(settings: Settings) -> tuple[Any, str]:
+    if not (settings.model_dir / "manifest.json").is_file():
+        return None, "No trained sign model is installed."
+    try:
+        return Interpreter(settings.model_dir, settings.device), ""
+    except Exception as exc:  # the server must still start and explain why
+        log.exception("model failed to load")
+        return None, f"Model rejected: {exc}"
+
+
+def create_app(settings: Settings, perception_factory: Callable[[], Perception] | None = None,
+               interpreter: Any = None) -> FastAPI:
+    app = FastAPI(title="ISL Interpreter", docs_url="/api/docs", openapi_url="/api/openapi.json")
+    if settings.allowed_origins:  # website hosted separately from this service
+        app.add_middleware(CORSMiddleware, allow_origins=list(settings.allowed_origins),
+                           allow_methods=["GET", "POST", "DELETE"],
+                           allow_headers=["content-type", "x-access-token"])
+    factory = perception_factory or (lambda: HolisticPerception(settings.perception_model))
+    perception_ready = perception_factory is not None or settings.perception_model.is_file()
+    model, model_problem = (interpreter, "") if interpreter else _load_model(settings)
+    model_lock = asyncio.Lock()
+    store = RecordingStore(settings.data_root)
+    active: set[str] = set()
+
+    def authorised(token: str | None) -> bool:
+        return not settings.access_token or hmac.compare_digest(token or "", settings.access_token)
+
+    def origin_ok(origin: str | None, host: str | None) -> bool:
+        if not origin:
+            return True  # non-browser client
+        return origin.rstrip("/") in settings.allowed_origins or urlsplit(origin).netloc == host
+
+    @app.get("/api/health")
+    def health() -> dict[str, Any]:
+        return {"status": "ok", "perception": perception_ready, "model": model is not None,
+                "sessions": len(active), "protocol": PROTOCOL, "recording": settings.enable_recording,
+                "tokenRequired": bool(settings.access_token)}
+
+    @app.get("/api/model")
+    def model_info() -> dict[str, Any]:
+        if model is None:
+            return {"installed": False, "reason": model_problem, "featureSchema": FEATURE_SCHEMA}
+        keys = ("name", "version", "lane", "featureSchema", "capabilities", "threshold", "languages",
+                "metrics", "evaluation")
+        return {"installed": True, **{k: model.manifest.get(k) for k in keys},
+                "labels": model.manifest.get("labels", []), "device": str(model.device)}
+
+    def require_recording(request: Request) -> None:
+        if not settings.enable_recording:
+            raise HTTPException(403, "Recording is disabled on this server")
+        if not authorised(request.headers.get("x-access-token")):
+            raise HTTPException(401, "Wrong access code")
+        if not origin_ok(request.headers.get("origin"), request.headers.get("host")):
+            raise HTTPException(403, "Origin not allowed")
+
+    @app.get("/api/recordings")
+    def list_recordings(request: Request) -> list[dict[str, object]]:
+        require_recording(request)
+        return store.list()
+
+    @app.post("/api/recordings", status_code=201)
+    async def add_recording(request: Request, consent: bool = False, text: str = "", signer: str = "",
+                            gloss: str = "") -> dict[str, str]:
+        require_recording(request)
+        if not consent:
+            raise HTTPException(400, "Consent is required")
+        if not text.strip() or not signer.strip() or max(len(text), len(gloss)) > 500 or len(signer) > 40:
+            raise HTTPException(400, "English meaning and signer code are required")
+        body = bytearray()
+        async for chunk in request.stream():
+            body.extend(chunk)
+            if len(body) > settings.max_upload_bytes:
+                raise HTTPException(413, "Recording too large")
+        try:
+            rid = await asyncio.to_thread(store.add, bytes(body), text.strip(), signer.strip(),
+                                          gloss.lower().split())
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return {"id": rid}
+
+    @app.delete("/api/recordings/{rid}")
+    def delete_recording(rid: str, request: Request) -> dict[str, bool]:
+        require_recording(request)
+        if not store.delete(rid):
+            raise HTTPException(404, "No such recording")
+        return {"deleted": True}
+
+    async def fail(ws: WebSocket, code: str, message: str) -> None:
+        await ws.send_json({"type": "error", "code": code, "message": message, "recoverable": False})
+        await ws.close(1008)
+
+    @app.websocket("/ws/interpret")
+    async def interpret(ws: WebSocket) -> None:
+        await ws.accept()
+        if not origin_ok(ws.headers.get("origin"), ws.headers.get("host")):
+            return await fail(ws, "origin", "This website is not allowed to use this server")
+        try:
+            hello = Control.model_validate_json(await asyncio.wait_for(ws.receive_text(), 10))
+        except (TimeoutError, ValidationError, KeyError, WebSocketDisconnect):
+            return await ws.close(1008)
+        if hello.type != "start" or hello.protocol != PROTOCOL:
+            return await fail(ws, "protocol", "Refresh the page: protocol version mismatch")
+        if not authorised(hello.token):
+            return await fail(ws, "auth", "Wrong access code. Check Settings.")
+        if not perception_ready:
+            return await fail(ws, "perception_missing", "Vision model missing. Run START.bat again.")
+        if len(active) >= settings.max_sessions:
+            return await fail(ws, "busy", "The server is full. Try again shortly.")
+        sid = uuid.uuid4().hex[:8]
+        active.add(sid)
+        try:
+            await run_session(ws, sid)
+        finally:
+            active.discard(sid)
+
+    async def run_session(ws: WebSocket, sid: str) -> None:
+        perception = await asyncio.to_thread(factory)
+        sizes = (model.cfg.body_size, model.cfg.part_size) if model else (160, 112)
+        session = SignerSession(perception, sizes)
+        send_lock = asyncio.Lock()
+        jobs: set[asyncio.Task[None]] = set()
+        finalised: set[int] = set()
+        wake = asyncio.Event()
+        state: dict[str, Any] = {"frame": None, "controls": [], "closed": False, "dropped": 0, "acked": -1}
+
+        async def send(message: dict[str, Any]) -> None:
+            async with send_lock:
+                await ws.send_json(message)
+
+        async def infer(job: Job) -> None:
+            try:
+                if model is None:
+                    if job.final:
+                        await send(TranscriptEvent(
+                            segmentId=job.segment_id, final=True, kind="none", status="unavailable",
+                            text="", signs=[], confidence=0, latencyMs=0).model_dump())
+                    return
+                async with model_lock:
+                    if not job.final and job.segment_id in finalised:
+                        return
+                    try:
+                        result = await asyncio.to_thread(model.interpret, job.data)
+                    except Exception:
+                        log.exception("session %s inference failed", sid)
+                        await send({"type": "error", "code": "inference", "recoverable": True,
+                                    "message": "The server could not interpret that phrase"})
+                        return
+                if not job.final and job.segment_id in finalised:
+                    return
+                await send(TranscriptEvent(
+                    segmentId=job.segment_id, final=job.final, kind=result.kind,
+                    status="ok" if result.accepted else "uncertain",
+                    text=result.text, signs=result.signs, confidence=result.confidence,
+                    latencyMs=result.latency_ms).model_dump())
+            except (WebSocketDisconnect, RuntimeError) as exc:
+                log.warning("session %s result not delivered: %s", sid, exc)
+
+        def schedule(job: Job | None) -> None:
+            if job is None or (not job.final and jobs):
+                return
+            if job.final:
+                finalised.add(job.segment_id)
+            task = asyncio.create_task(infer(job))
+            jobs.add(task)
+            task.add_done_callback(jobs.discard)
+
+        async def receive() -> None:
+            try:
+                while True:
+                    msg = await asyncio.wait_for(ws.receive(), settings.idle_timeout_s)
+                    if msg["type"] == "websocket.disconnect":
+                        break
+                    if (data := msg.get("bytes")) is not None:
+                        if len(data) > settings.max_frame_bytes:
+                            break
+                        frame = parse_frame(data)
+                        if state["frame"] is not None:  # latest frame wins: never queue
+                            state["dropped"] += 1
+                        state["frame"] = frame
+                    else:
+                        state["controls"].append(Control.model_validate(json.loads(msg["text"])))
+                    wake.set()
+            except (TimeoutError, ValueError, ValidationError, WebSocketDisconnect):
+                pass
+            state["closed"] = True
+            wake.set()
+
+        reader = asyncio.create_task(receive())
+        paused = False
+        try:
+            await send({"type": "ready", "sessionId": sid, "protocol": PROTOCOL, "model": model is not None,
+                        "maxInFlight": 3})
+            while True:
+                await wake.wait()
+                wake.clear()
+                controls, state["controls"] = state["controls"], []
+                stop = False
+                for c in controls:
+                    if c.type == "pause":
+                        paused = True
+                        session.discard()
+                    elif c.type == "resume":
+                        paused = False
+                    elif c.type == "done":
+                        messages, job = session.finish()
+                        for m in messages:
+                            await send(m)
+                        schedule(job)
+                    elif c.type == "stop":
+                        stop = True
+                    elif c.type == "ping":
+                        await send({"type": "pong", "t": c.t})
+                if stop or state["closed"]:
+                    break
+                frame: Frame | None = state["frame"]
+                state["frame"] = None
+                if frame is None:
+                    continue
+                messages, job = ([], None) if paused else await asyncio.to_thread(session.process, frame)
+                if not messages:
+                    await send({"type": "ack", "seq": frame.seq})
+                for m in messages:
+                    if m["type"] == "frame":
+                        m["dropped"] = state["dropped"]
+                    await send(m)
+                schedule(job)
+        except (WebSocketDisconnect, RuntimeError):
+            log.info("session %s closed by client", sid)
+        finally:
+            reader.cancel()
+            for task in jobs:
+                task.cancel()
+            await asyncio.to_thread(perception.close)
+            try:
+                await ws.close()
+            except (RuntimeError, WebSocketDisconnect):
+                pass  # the browser already went away
+
+    web: Path = settings.web_dir
+    if web.is_dir():
+        app.mount("/", StaticFiles(directory=web, html=True), name="web")
+    return app

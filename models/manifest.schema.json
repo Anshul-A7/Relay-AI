@@ -7,11 +7,12 @@
     "version",
     "sha256",
     "lane",
-    "level",
     "featureSchema",
     "labels",
     "threshold",
-    "languages"
+    "languages",
+    "capabilities",
+    "config"
   ],
   "properties": {
     "name": {
@@ -28,14 +29,6 @@
       "enum": [
         "research",
         "commercial"
-      ]
-    },
-    "level": {
-      "enum": [
-        "L1",
-        "L2",
-        "L3",
-        "L4"
       ]
     },
     "featureSchema": {
@@ -62,6 +55,24 @@
       "items": {
         "type": "string"
       }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "gloss",
+          "translation"
+        ]
+      }
+    },
+    "config": {
+      "type": "object"
+    },
+    "metrics": {
+      "type": "object"
+    },
+    "evaluation": {
+      "type": "object"
     }
   }
 }

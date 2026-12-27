@@ -1,0 +1,76 @@
+"use client";
+/** Small typed localStorage store. Falls back to memory if storage is blocked. */
+import { useCallback, useSyncExternalStore } from "react";
+
+export type Settings = {
+  voice: string; rate: number; autoSpeak: boolean; textSize: number; theme: "system" | "light" | "dark";
+  camera: string; fps: number; serverUrl: string; accessCode: string; saveHistory: boolean;
+};
+export type HistoryItem = { at: number; text: string; source: "signed" | "typed" | "heard" };
+
+export const defaults = {
+  settings: {
+    voice: "", rate: 1, autoSpeak: false, textSize: 28, theme: "system", camera: "", fps: 15,
+    serverUrl: process.env.NEXT_PUBLIC_ISL_SERVER ?? "", accessCode: "", saveHistory: false,
+  } as Settings,
+  phrases: [
+    "I am Deaf. I use Indian Sign Language.", "Please speak slowly.", "Can you write that down?",
+    "Please wait a moment.", "Yes.", "No.", "Thank you.", "I need help.",
+  ],
+  history: [] as HistoryItem[],
+};
+type Store = typeof defaults;
+
+const cache = new Map<string, unknown>();
+const listeners = new Set<() => void>();
+
+export function read<K extends keyof Store>(key: K): Store[K] {
+  if (!cache.has(key)) {
+    let value: unknown = defaults[key];
+    try {
+      const raw = localStorage.getItem(`isl:${key}`);
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        value = Array.isArray(defaults[key])
+          ? Array.isArray(parsed) ? parsed : defaults[key]
+          : { ...(defaults[key] as object), ...(parsed as object) };
+      }
+    } catch { /* blocked or corrupt storage: use defaults */ }
+    cache.set(key, value);
+  }
+  return cache.get(key) as Store[K];
+}
+
+export function write<K extends keyof Store>(key: K, value: Store[K]): void {
+  cache.set(key, value);
+  try { localStorage.setItem(`isl:${key}`, JSON.stringify(value)); } catch { /* keep in memory */ }
+  listeners.forEach((l) => l());
+}
+
+const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+
+export function useStored<K extends keyof Store>(key: K): [Store[K], (value: Store[K]) => void] {
+  const value = useSyncExternalStore(subscribe, () => read(key), () => defaults[key]);
+  const set = useCallback((next: Store[K]) => write(key, next), [key]);
+  return [value, set];
+}
+
+export function remember(text: string, source: HistoryItem["source"]): void {
+  if (read("settings").saveHistory) write("history", [...read("history"), { at: Date.now(), text, source }].slice(-500));
+}
+
+export function serverBase(): string {
+  return read("settings").serverUrl.trim().replace(/\/+$/, "");
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const code = read("settings").accessCode;
+  const response = await fetch(`${serverBase()}${path}`, {
+    ...init, headers: { ...init.headers, ...(code ? { "x-access-token": code } : {}) },
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { detail?: string };
+    throw new Error(body.detail ?? `Server returned ${response.status}`);
+  }
+  return (await response.json()) as T;
+}

@@ -1,4 +1,6 @@
 ---
+
+> Superseded 2026-12-26 by the final directive (server inference, continuous model). Kept for history.
 id: SPEC-001
 title: Real-time ISL interpreter
 slug: isl-interpreter

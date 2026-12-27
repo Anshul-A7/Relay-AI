@@ -1,12 +1,4 @@
-# Privacy
-
-| Data | Kept | Leaves device |
-|---|---|---|
-| Camera frames | memory only | never |
-| Landmarks | rolling window | never |
-| Transcript | only if history is on | never |
-| Preferences | local | never |
-| Donated samples | not built | needs separate consent |
-| Microphone audio (later) | memory only | only if the browser recogniser is remote and the user agreed |
-
-Face and hand data is personal data. DPDP core obligations start 13 May 2027 (plan section 8.2 review; confirm against the Gazette). This is not legal advice. No collection from minors.
+# Privacy (current behaviour)
+Frames go to the server and stay in memory for the current phrase. Nothing is stored unless the Record tool is
+enabled and the signer consents and saves. Browser holds settings, phrases, access code and optional history.
+Listen mode uses the browser vendor's speech service. Advanced privacy work and DPDP readiness are deferred.

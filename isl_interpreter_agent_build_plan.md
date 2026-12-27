@@ -3,27 +3,30 @@
 **Document type:** Product definition, technical research brief, architecture proposal and reusable AI-agent handoff  
 **Research cut-off:** 26 December 2026  
 **Primary product:** Browser-based web application  
-**Desktop product:** Windows `.exe` packaged from the shared application  
-**Mobile native application:** Separate future deliverable; not part of current implementation scope  
+**Current delivery:** Website only; responsive on desktop and mobile browsers.  
+**Out of current scope:** Windows `.exe`, native Android/iOS applications, and wearable hardware. These may be reconsidered after the website is complete.  
 **Primary source language:** Indian Sign Language (ISL)  
 **Primary direction:** ISL video → spoken-language text → generated speech  
-**Status:** Research-backed proposal. Architecture and implementation choices remain open until reviewed and accepted by the user.
+**Status:** FINALIZED EXECUTION SPECIFICATION. The product direction and primary architecture are approved. Agents must begin implementation directly; they must not restart the project-wide review or wait for another approval round.
 
 ---
 
-> **Revision 2026-12-26.** An independent review has been merged into this document. Original text is preserved. Blocks marked **Review 2026-12-26** override the text they annotate. Verdicts are **reviewer recommendations**: they become binding only when the user approves them in `DECISIONS.md`. Source tags `[R#]` resolve in section 18. Where sources are secondary or preprints, section 18 says so.
+> **Revision 2026-12-26.** The independent research review and subsequent user decisions have been incorporated. The final execution directive at the very bottom is authoritative. Historical review notes and research references are retained for context only; they do not reopen product scope or delay implementation. Source tags `[R#]` resolve in section 18.
 
 ---
 
 # 0. Instructions to every AI agent reading this document
 
-This document is the authoritative starting context for the project. Read it completely before proposing code, changing architecture, selecting datasets, or implementing a feature. Do not interpret a proposal in this document as an accepted implementation decision. The product definition and feature requirements describe what the system is expected to do. The technical sections describe candidate ways to achieve those requirements. Keep these two layers separate.
+This document is the finalized product and execution specification. Read it completely, then begin work in the supplied repository. The overall product direction, website-first scope, server-side inference direction, and goal of building the complete continuous ISL interpreter are approved. Do not produce another project-wide research review, do not ask the user to re-approve the plan, and do not delay implementation while debating the architecture again.
 
-Your first responsibility is to understand the product, independently verify important technical claims against current research and official documentation, and identify weaknesses, missing requirements, licensing risks, unsupported assumptions, and better alternatives. Do not blindly follow a named library or architecture because it appears here. Research whether a newer, more accurate, faster, safer, more maintainable, or more suitable approach exists when you work.
+The feature definitions describe the required product behaviour. Technical sections contain researched candidates and engineering guidance. Use them to make sound implementation decisions, verify details just in time, and record meaningful changes in the decision log. You have authority to choose the best compatible implementation among the documented candidates and to improve a technical detail when evidence or actual integration requires it. Do not stop for approval on ordinary engineering decisions. Ask the user only when a decision requires their credentials, incurs a material expense, changes the product scope, creates an irreversible/destructive action, or is blocked by a legal/data-access issue that cannot be resolved through an alternative.
 
-Do not begin substantial implementation merely because you have read this file. First return a research/design review containing: (1) your understanding of the product, (2) proposals you recommend accepting, (3) proposals you recommend modifying, (4) proposals you reject, (5) newly discovered alternatives, (6) unresolved questions that materially affect design, and (7) evidence and sources. Wait for the user to approve the resulting decisions before making irreversible architectural choices. The user may separately instruct you to implement an already approved feature.
+Build the complete website product as one integrated, continuous ISL-to-text-and-speech interpreter. Do not downgrade the goal into an isolated-gesture demo or treat L1/L2/L3/L4 as separate products or release gates. Internal components may be implemented in dependency order and parallel workstreams, but they must be integrated continuously toward the complete system. Testing, metrics and honest reporting happen alongside implementation; they are not a separate pre-build phase or a reason to postpone coding.
+
+The website sends live camera frames to the remote inference service. All primary visual perception, recognition and translation inference runs on the server. Do not download model weights or run the main sign-language model in a visitor's browser. The browser handles camera capture, stream transport, user experience, transcript display and speech playback.
 
 ## 0.1 Proposal-status protocol
+
 
 Every architecture, library, dataset, model, method, or design decision discussed by an agent must carry one of these explicit labels:
 
@@ -50,53 +53,35 @@ Never silently delete a proposal or rewrite another agent's decision. Preserve e
 
 ## 0.2 Feasibility and ambition rule
 
-Do not dismiss a desired capability by saying it is “impossible” without defining the exact operating conditions, reviewing research, and testing feasible alternatives. Investigate difficult requirements through experiments, staged approximations, alternative representations, and combinations of methods. At the same time, do not promise perfect recognition, 100% precision, perfectly grammatical translation, or zero latency. These are aspirations, not responsible engineering guarantees. Define the conditions under which performance is measured, report failures as well as successes, and never disguise an untested claim as a result.
+Do not dismiss a desired capability by saying it is “impossible” without defining the exact operating conditions, reviewing research, and testing feasible alternatives. Investigate difficult requirements through strong architectures, available research, AI-assisted data workflows, alternative representations and combinations of methods. Build toward the complete continuous system from the beginning; do not use an easy isolated-sign demo as the final scope. At the same time, do not promise perfect recognition, 100% precision, perfectly grammatical translation, or zero latency. Define measurement conditions, report failures as well as successes, and never disguise an untested claim as a result.
 
 ## 0.3 Source and research rules
 
-Use current primary research, peer-reviewed work, official dataset pages, model cards, licences, and official framework documentation wherever possible. For commercial decisions, inspect the actual licence and obtain written permission when terms are unclear. Publicly viewable, downloadable, or free resources are not automatically authorised for copying, model training, redistribution, or commercial use.
+Use current primary research, peer-reviewed work, official dataset pages, model cards, licences, and official framework documentation wherever possible. Check the usage terms of each dataset and model before using it. Do not let one unavailable dataset stop unrelated engineering work: use other permitted datasets, build adapters, prepare annotation pipelines, and continue with data that is clearly authorised. Publicly viewable, downloadable, or free resources are not automatically authorised for model training, redistribution or commercial use.
 
 For every major recommendation, state what is known, what is inferred, and what still needs verification. Record publication dates and distinguish a paper's publication date from the date of its experiments or dataset release. Do not compare benchmark numbers from different datasets or evaluation protocols as if they were directly comparable.
 
-## 0.4 Coding rules after approval
+## 0.4 Coding and integration rules
 
-Build features as separate, testable modules with explicit inputs, outputs, ownership, and acceptance criteria. Avoid coupling camera capture, visual tracking, sign recognition, sentence translation, text-to-speech, and speech-to-text into one untestable component. Keep model interfaces versioned. Preserve reproducibility for data processing, training, evaluation, and export. Do not upload raw camera footage by default. Do not collect or retain signing video without clear, informed, opt-in consent.
-
----
-
-## 0.6 Review verdict (2026-12-26)
-
-**The product goal stands. The path to it must change.** Open-domain, continuous ISL-to-sentence translation cannot be delivered from today's public data. Published ISL pose-to-text results on iSign are BLEU-4 0.55 to 3.43 [R3], and a September 2026 study reports 0.19 to 0.30 [R4] (different setups; do not compare them with each other). Output at that level misrepresents the signer. Isolated-sign recognition is far stronger: about 90% top-1 with unseen signers over 489 classes [R2].
-
-| # | Change | Verdict |
-|---|---|---|
-| 1 | Release by capability levels (L1 sign, L2 phrase, L3 constrained sentence, L4 open translation) instead of one translation model | REVISED |
-| 2 | Landmark-first temporal model leads; RGB multi-stream becomes an ablation; gloss-free translation is a research track | REVISED |
-| 3 | Online sliding-window recognition over a sign dictionary [R9] is the first live method; CTC follows when continuous annotation exists | REVISED |
-| 4 | Own weights, random initialisation, plus our own self-supervised pretraining; external sign checkpoints only as comparisons | REVISED (needs approval) |
-| 5 | Same landmark extractor, version and normalisation for training and runtime | NEW |
-| 6 | Splits disjoint by signer **and source video**; row-level splits have leaked badly [R7] | REVISED |
-| 7 | No backend, database or cloud inference in Release 1 | REVISED |
-| 8 | Piper is not a bundled default: its maintained line is GPL-3.0 [R17] | REJECTED |
-| 9 | Build consent and data handling to DPDP obligations that start 13 May 2027 [R18] | NEW |
-| 10 | New sign-level ISL resources (December 2026 preprints) change the data plan [R1][R2] | NEW |
-
-**Capability levels and exit gates** (thresholds are `[PROPOSED]`):
-
-| Level | User can | Data | Exit gate (unseen signers) |
-|---|---|---|---|
-| L1 | Sign one word at a time, with pauses; hear it | INCLUDE-50, then INCLUDE-263 [R8] | top-1 ≥ 85%, false acceptance ≤ 5% at the chosen abstention threshold |
-| L2 | Sign several words naturally; fingerspell and use numbers | L1 + own consented recordings | sign error rate ≤ 25% on phrase test set |
-| L3 | Get grammatical English for an in-domain sign sequence | L2 + reviewed gloss-to-English pairs | Deaf reviewer rates meaning preserved in ≥ 80% of test phrases; no polarity errors accepted silently |
-| L4 | Open-domain continuous translation | iSign-class corpora + L2/L3 | research track; no release claim until human evaluation passes |
-
-A level ships only when its gate passes. The interface states the current level and vocabulary.
+Build features as separate, testable modules with explicit inputs, outputs, ownership and acceptance criteria. Integrate camera capture, remote visual perception, continuous sign recognition, sentence translation, confidence handling, transcript, text-to-speech and the separate speech-to-text module through versioned contracts. Keep the core model in the remote Python inference service. Stream camera frames to the server over an encrypted, low-latency connection; do not require model downloads in the browser. Keep video processing in memory by default and avoid persistent raw-video storage unless a separately approved research workflow requires it. Write tests as each component is implemented, fix failures immediately, and keep progressing through the dependency graph.
 
 ---
+
+## 0.6 Final product and architecture decisions
+
+The product goal is one complete, continuous Indian Sign Language interpreter delivered as a website. The system is not being split into separate L1, L2, L3 and L4 products. Those labels may be used internally to describe evaluation coverage, but they are not release gates and must not narrow the build objective. Build the full pipeline: live camera input, visual understanding of hands/face/body, signing activity and phrase boundaries, continuous sign-sequence recognition, ISL linguistic representation, context-aware English translation, uncertainty handling, transcript and speech output.
+
+The selected system direction is a lightweight browser client connected to a remote Python inference service. Video frames are captured in the browser and streamed to the server, where the custom model performs visual perception and sign interpretation using available CPU/GPU compute. Results stream back to the website for display and speech. Model weights remain on the server; visitors do not download large model files. The frontend and inference service may be deployed separately.
+
+The initial spoken-language output is English. Speech-to-text remains a separate companion mode. Text-to-ISL, native mobile apps, Windows packaging and wearable hardware are outside the current website build.
+
+The model direction is a full continuous multi-cue architecture from the beginning. Combine detailed video information with hand/face/body or pose representations where useful; do not make a hand-landmark-only isolated-sign classifier the final architecture. Train the project's task model using our own weights and approved data. Use isolated-sign datasets as auxiliary training resources where suitable, and use sentence-level/continuous ISL data plus properly reviewed annotations for sequence recognition and translation. Where a public resource is limited, continue building data adapters, annotation tools, training pipelines and model components rather than stopping the project.
+
+Quality checks, signer-disjoint evaluation, latency measurement and failure reporting are continuous engineering practices. They must not become a reason to postpone implementation or reduce the target to a toy demonstration. Do not claim capabilities or performance that have not been measured.
 
 # 1. Project synopsis — what we are building
 
-We are building a privacy-conscious, real-time **Indian Sign Language Interpreter** delivered primarily as a responsive website and packaged from the same application as a Windows desktop `.exe`, whose central purpose is to let an ISL signer communicate with a person who may not understand sign language by signing naturally in front of an ordinary computer or phone camera and having the system recognise the continuous signing, interpret its linguistic meaning rather than merely label isolated hand gestures, display a readable translation in the selected spoken language, and speak that translation aloud through the device; the complete product will include guided onboarding and camera-permission handling, live camera preview and framing-quality assistance, continuous capture, recognition of both hands and fine hand configurations together with relevant arm, upper-body, head, face, gaze and non-manual grammatical information, detection of when signing begins and when a phrase or conversational turn is complete, temporal segmentation and recognition of connected sign sequences, support for fingerspelling, numbers, names, regional variants and signs not yet known to the model, a linguistic representation and context-aware sentence translation layer that respects ISL grammar and does not mechanically substitute English words, incremental transcript updates, confidence estimation and an honest uncertainty or clarification flow when visual evidence is insufficient, configurable text-to-speech with voice and language controls, a conversation workspace with turn history and optional correction, privacy controls and local-first inference wherever supported, a separate voice-to-text companion mode for a speaking conversation partner, and a separately scoped future text-to-ISL capability; the system will be designed as independent but interoperable modules so that the browser can capture and process video locally, the sign-language model can be trained and evaluated independently in Python, the web interface can communicate with a backend for accounts, configuration, consented feedback and model management, and a Windows desktop application can later package the same user experience through a desktop shell, while all model architectures, libraries, datasets, deployment strategies and optimisation methods remain research proposals until they are independently checked and experimentally selected. The core model is to be our own ISL recognition and translation model trained from approved data and annotations rather than an off-the-shelf sign-language translator; general-purpose visual landmark tools may be evaluated as preprocessing components, but they must not be misrepresented as our trained ISL model. The project aims for increasingly natural, continuous and low-latency communication under clearly stated camera, language, signer and environment conditions, and it must be evaluated with Deaf/native ISL signers rather than judged only by a visually impressive demo or conventional machine-learning accuracy score.
+We are building a complete, real-time **Indian Sign Language Interpreter** as a responsive website whose purpose is to let an ISL signer communicate with someone who does not understand sign language by signing naturally in front of an ordinary computer or phone camera and having the system interpret the ongoing signing into clear English text and audible speech; the website will include guided onboarding and camera-permission handling, live camera preview and framing-quality assistance, continuous camera capture, secure low-latency streaming of video frames to a remote inference server, multi-cue visual understanding of both hands and fine finger configurations together with arm movement, upper-body posture, head movement, facial expression and other non-manual grammatical information, signing-activity and phrase-boundary detection, continuous temporal sign-sequence recognition, support for fingerspelling, numbers, names, regional variants and unknown signs, an ISL-aware linguistic representation and context-aware English sentence translation that does not mechanically substitute isolated dictionary words, incremental transcript updates, confidence estimation and a clarification flow for ambiguous or incomplete signing, configurable text-to-speech, a conversation workspace with turn history and user corrections, and a separate speech-to-text companion mode for a speaking conversation partner; the browser will handle the user interface, camera capture, stream transport, transcript display and speech playback, while a remote Python inference service will host the custom-trained ISL perception, recognition and translation model on suitable server compute so that visitors do not need to download model weights or run inference locally; the training and data pipeline will use available ISL datasets, permitted recordings, AI-assisted preparation and annotation tools, signer-independent evaluation and Deaf/native ISL review, while model architectures, training objectives, visual representations and deployment optimisations will be selected and improved during execution without reopening the approved product direction; the project is intended to be built as one integrated, ambitious continuous interpretation system rather than a limited isolated-gesture demo, with performance measured honestly under stated camera, signer, language and environment conditions. Windows packaging, native mobile applications, wearable hardware and text-to-ISL generation are outside the current website scope and may be considered separately after the website is complete.
 
 ---
 
@@ -112,27 +97,27 @@ A user opens the website, chooses the source-language profile and output languag
 
 ## 2.3 Current scope
 
-**In scope:** A web-first ISL-to-text-and-speech application, real-time or near-real-time camera processing, a custom-trained ISL recognition/translation model, model evaluation, accessible responsive UI, privacy controls, a Python training/backend environment, and a path to a Windows desktop package using the same application code.
+**In scope:** A responsive website, live camera capture, remote server-side video inference, a custom-trained continuous ISL recognition/translation model, English text and speech output, conversation workspace, separate speech-to-text companion mode, Python training and inference services, deployment, testing and model evaluation.
 
-**Separate but planned module:** Speech-to-text for a conversation partner. It has its own audio capture, recognition, transcript and settings. It may exchange text with the conversation workspace, but it must not be embedded into the sign-recognition model.
+**Separate website module:** Speech-to-text for a conversation partner. It has its own audio capture, recognition, transcript and settings. It may exchange text with the conversation workspace, but it must not be embedded into the sign-recognition model.
 
-**Separate future direction:** Text or speech transcript to ISL representation and visual sign output. This requires its own language-to-ISL translation and sign-production system, including a validated sign representation and potentially an animated signer. It is not a substitute for, or a component required by, the primary ISL-to-speech capability.
+**Future direction, not part of the current build:** Text or speech transcript to ISL representation and visual sign output. This requires its own language-to-ISL translation and sign-production system, including a validated sign representation and potentially an animated signer.
 
-**Not in current scope:** New gloves, wristbands, EMG, IMU, smart glasses, wearable camera products, or other custom hardware. Do not spend current development effort on wearable hardware. The current capture source is the ordinary camera already available on the user's device.
+**Not in current scope:** New gloves, wristbands, EMG, IMU, smart glasses, wearable camera products, other custom hardware, Windows `.exe` packaging or native Android/iOS applications. The current capture source is the ordinary camera already available on the user's device.
 
 ## 2.4 What “build our own model from scratch” means
 
-The core ISL sequence-recognition and translation model must be designed and trained by us, with randomly initialised task-model weights unless the user approves a different research experiment. Do not take a pretrained ISL/ASL sign-translation model and present fine-tuning as a model built from scratch. General-purpose libraries, training frameworks, tokenizers, video decoders, and optional general-purpose hand/face/body landmark detectors may be used as engineering components, subject to explicit proposal and licence review. They do not count as our ISL translation model. If the requirement is interpreted to mean that every neural network, including the visual landmark detector, must also be trained from random initialisation, treat that as a separate and substantially larger research requirement requiring annotated visual data for hand, face and body localisation.
+The core ISL sequence-recognition and translation model must be designed and trained by us with our own task-model weights. Do not take a pretrained ISL/ASL sign-translation model and present fine-tuning as a model built from scratch. General-purpose libraries, training frameworks, video decoders and optional general-purpose visual encoders or landmark extractors may be used as components, with their provenance documented. They do not count as our ISL translation model. Build the complete multi-cue task model around the available data and compute; do not make training every generic detector from random initialisation a prerequisite for beginning the project.
 
 > **Review 2026-12-26 — [REVISED]** Keep "our weights, our training". Add self-supervised pretraining **of our own encoder** on unlabelled pose sequences; this keeps the originality claim while addressing data scarcity, which pretraining work shows is decisive [R10][R11]. Importing sign checkpoints is allowed only as a labelled comparison experiment: Uni-Sign weights are reported as CC BY-NC 4.0 [R11], and BSL corpus BOBSL is non-commercial [R23]. Generic landmark detectors (MediaPipe) remain acceptable preprocessing, disclosed as such.
 
 ## 2.5 Language scope
 
-The initial source language is Indian Sign Language. The initial spoken-language output must be explicitly selected before model/data work is finalised. English is a practical baseline for available sentence-pair resources; Hindi and Marathi may be added as target-language outputs when suitable parallel text, native-speaker evaluation and translation quality are available. Do not imply that English, Hindi and Marathi outputs are supported merely because a UI selector exists. A language is “supported” only when the complete recognition, translation, text rendering and speech output path has been tested.
+The source language is Indian Sign Language and the initial spoken-language output is English. Build English translation and speech as part of the main integrated system. Hindi and Marathi are possible later additions only when suitable data and validation are available. Do not advertise a language unless the complete recognition, translation, text rendering and speech path has been tested.
 
 ---
 
-> **Review 2026-12-26 — [ACCEPTED]** English is the only Release 1 output. Hindi and Marathi are later, separately tested translation steps from reviewed English or gloss output, never UI-only options. INCLUDE was recorded at one school in Chennai [R8], so L1 must say its vocabulary is not all regional ISL; users in Maharashtra and elsewhere may sign words differently.
+> **Implementation note:** English is the initial output language for the complete website. Hindi and Marathi are not current build requirements. INCLUDE was recorded at one school in Chennai [R8]; its vocabulary must not be presented as all regional ISL, and users in Maharashtra and elsewhere may use different signs.
 
 ---
 
@@ -144,7 +129,7 @@ The initial source language is Indian Sign Language. The initial spoken-language
 4. **Signer-independent evaluation:** Test on signers excluded from training. A random clip split that places the same signer or recording session in both train and test sets is insufficient evidence of generalisation.
 5. **Honest uncertainty:** When evidence is missing, occluded, ambiguous, out of vocabulary, or outside the supported domain, ask for repetition, show uncertainty, or abstain rather than invent a fluent sentence.
 6. **Low latency with linguistic completeness:** Stream useful partial information when possible, but do not speak unstable guesses. Measure recognition delay, phrase-finalisation delay and audio-start delay separately.
-7. **Local-first privacy:** Camera streams should stay on the device by default. Uploads for debugging, model improvement or annotation require a separate, informed, revocable choice.
+7. **Server-side inference:** The browser streams live camera frames to the remote inference service over encrypted transport. The custom model runs on server compute, and its weights are never downloaded to website visitors. Normal inference sessions use transient frame buffers rather than permanent raw-video storage.
 8. **Human-led language validation:** Deaf/native ISL signers and qualified ISL linguists must help define vocabulary, annotate data, validate translations and assess user experience.
 9. **Separation of concerns:** Capture, perception, activity detection, sequence recognition, linguistic translation, uncertainty, transcript, TTS, STT and text-to-sign remain independently testable modules.
 10. **Evidence over claims:** Report WER, BLEU or other metrics only with their dataset, split, language, evaluation code and limitations. A single “accuracy” number cannot represent full sign-language translation quality.
@@ -164,8 +149,9 @@ flowchart TD
     C --> D[Camera and framing check]
     D --> E[Start signing session]
     E --> F[Live visual capture]
-    F --> G[Hand, face and body perception]
-    G --> H[Signing activity detection]
+    F --> G[Secure frame streaming to inference server]
+    G --> G1[Hand, face and body perception]
+    G1 --> H[Signing activity detection]
     H --> I[Continuous temporal sequence buffer]
     I --> J[Sign recognition and alignment]
     J --> K[ISL linguistic/context representation]
@@ -209,13 +195,13 @@ flowchart TD
 
 ## Important note about technical proposals
 
-The feature description defines the user-facing requirement in plain language. The technical research beneath it is a separate set of **proposals only**. These methods, architectures, libraries and techniques are not approved implementation choices. The agent must first understand the feature's purpose, then independently research and compare the proposed methods, identify better candidates, test compatibility and select the best-supported approach with the user's approval. Do not let a technical proposal change or narrow the plain-language product requirement without documenting the trade-off.
+The feature description defines the user-facing requirement in plain language. The technical research beneath it is implementation guidance and a set of candidates, not a requirement to use every listed method. The coding agent must understand the feature, choose the strongest compatible method, verify details just in time and implement it directly. It may improve or replace a candidate when evidence or integration requires it, and must record the reason. These proposals are not a separate research phase or approval gate. Do not wait for user approval on ordinary technical choices or narrow the plain-language product requirement.
 
 Each feature is written to be independently copied into a separate agent session. An agent receiving only one feature must still read this product synopsis and relevant shared principles, and must preserve the feature ID, input/output contract, dependencies and acceptance criteria.
 
 ## F01 — First-time setup and language preferences
 
-> **Review 2026-12-26 — [ACCEPTED]** Guest-first, local storage only, no account. Capability registry is generated from the model manifest, so the UI cannot advertise an unsupported language or word.
+> > **Final implementation direction — [ACCEPTED]** Guest-first website; do not require account creation for the core interpreter. Store only ordinary UI preferences and optional transcript history in the browser where useful. Derive advertised language/model capabilities from the deployed model manifest.
 
 **Feature definition**
 
@@ -224,19 +210,19 @@ The application must guide a new user through the minimum setup required to use 
 **Technical research proposals — not decisions**
 
 1. **Progressive onboarding:** Introduce only settings required for the next action, while exposing advanced settings separately. Use it to reduce setup friction without hiding privacy or language choices.
-2. **Typed preference schema:** Represent language, voice, caption, auto-speech, privacy and accessibility settings as validated structured preferences. Use it to keep web and desktop settings consistent.
-3. **Capability-aware configuration:** Show a setting as available only when the selected browser, operating system, voice engine or model actually supports it. Use it to avoid non-functional language/voice promises.
+2. **Typed preference schema:** Represent language, voice, caption, auto-speech and accessibility settings as validated structured preferences. Use it consistently across responsive website views.
+3. **Capability-aware configuration:** Show a setting as available only when the deployed model, browser or speech service actually supports it. Use it to avoid non-functional language/voice promises.
 
-**Other candidates:** Guest-first use; optional account synchronisation; local-only preference storage; account-backed settings; device capability discovery; guided accessibility setup; first-run privacy receipt.
+**Other candidates:** Guest-first use; optional account synchronisation; browser preference storage; account-backed settings if later required; device capability discovery; guided accessibility setup.
 
-**Inputs:** User choices, browser/device capabilities and available language/voice configuration.  
-**Outputs:** Validated preference profile and accurate list of enabled capabilities.  
+**Inputs:** User choices, browser capabilities and available language/voice configuration.  
+**Outputs:** Validated preference profile and accurate list of enabled website/model capabilities.  
 **Dependencies:** Product language policy, supported-language registry and privacy policy.  
 **Acceptance criteria:** A user can complete or skip setup, change preferences later, and cannot select a falsely advertised language or voice.
 
 ## F02 — Camera permission and signing-area check
 
-> **Review 2026-12-26 — [REVISED]** Add signer selection when several people are visible, and a left/right self-test (raise your right hand). Preview is mirrored by CSS only; the model always receives unmirrored frames. Readiness is computed from landmark presence, hand pixel size and frame timing.
+> **Final implementation direction — [ACCEPTED]** Add signer selection when several people are visible and a left/right self-test. Mirror the preview with CSS only; send unmirrored frames to the server. Camera readiness must not require a local sign-language model: use basic browser camera checks and, where needed, a lightweight remote server-side frame-quality response.
 
 **Feature definition**
 
@@ -245,8 +231,8 @@ Before a signing session begins, the application must help the user make sure th
 **Technical research proposals — not decisions**
 
 1. **Camera capability and permission handling:** Use browser camera APIs with explicit permission states, device enumeration and secure-context checks. Use them to request, release and switch cameras safely.
-2. **Landmark-based framing score:** Evaluate whether required hand, face and body landmarks are visible and sufficiently stable. Use it to provide useful readiness feedback.
-3. **Image-quality assessment:** Evaluate blur, exposure, occlusion and effective hand resolution. Compare rule-based scores with a small learned quality model.
+2. **Remote visual framing assessment:** Send a small number of setup frames to the inference service and return whether the signing region, both hands and relevant upper-body/face regions are adequately visible. Use the same server-side visual preprocessing expected by the main model.
+3. **Image-quality assessment:** Assess blur, exposure, occlusion and effective hand resolution. Begin with inexpensive image-quality checks and add a learned server-side quality model only where useful.
 
 **Other candidates:** Hand bounding-box coverage; face visibility scores; silhouette/segmentation checks; auto-exposure hints; multi-camera selection; camera-specific calibration profiles; low-light warnings; mirrored/non-mirrored test cases.
 
@@ -267,39 +253,39 @@ The user must be able to start, pause, resume and end an interpreter session thr
 
 1. **Browser live-media capture:** Use browser media capture APIs after a user gesture and explicit permission, without creating a permanent recording by default.
 2. **Frame scheduling and back-pressure:** Process frames at a controlled rate and discard obsolete frames when inference falls behind instead of building an ever-growing queue.
-3. **Worker-based processing:** Move expensive frame and model work away from the UI thread to keep controls, preview and accessibility interactions responsive.
+3. **Worker-based frame transport:** Move frame encoding and network preparation away from the UI thread to keep controls, preview and accessibility interactions responsive. Model perception and inference remain on the server.
 
-**Other candidates:** `requestVideoFrameCallback`; WebCodecs `VideoFrame`; `OffscreenCanvas`; Web Workers; transferable typed arrays; worker pools; adaptive frame sampling; camera lifecycle state machine; explicit cancellation tokens.
+**Other candidates:** `requestVideoFrameCallback`; WebCodecs `VideoFrame`; `OffscreenCanvas`; Web Workers; transferable typed arrays; worker pools; adaptive frame sampling; camera lifecycle state machine; explicit cancellation tokens. These are browser capture/transport tools only; visual-model inference remains server-side.
 
 **Inputs:** User session command, camera stream and preferences.  
 **Outputs:** Active session state, live preview and controlled stream of frames/features.  
 **Dependencies:** F01, F02 and F04.  
 **Acceptance criteria:** Start/pause/resume/stop work reliably; no stale processing continues after stop; camera indicator is accurate; UI remains responsive under model load.
 
-## F04 — Hand, face and body understanding
+## F04 — Full visual understanding of hands, face and body
 
-> **Review 2026-12-26 — [REVISED]** Baseline is MediaPipe Holistic Landmarker [R14] in a Web Worker. Web vision tasks need a WebGL context even with the CPU delegate [R15], so detect and report that failure. Add temporal resampling to a fixed 25 fps (webcam rates vary) and the train/runtime parity contract in 7.7. Face points are subsampled (brows, eyes, mouth) but never dropped entirely: they carry negation and question marking.
+> **Final implementation direction — [ACCEPTED]** The authoritative visual pipeline runs on the remote server and uses the full video/RGB model as its main input. Hand, face and body/pose representations are complementary signals. Do not run MediaPipe or another primary perception model in a visitor's browser. Resample and normalise server-side sequences consistently with the training pipeline. Preserve eyebrows, eyes, mouth and head cues where they are visible because they may carry grammatical meaning.
 
 **Feature definition**
 
-The system must observe more than a rough hand gesture. It must gather visual information needed to distinguish hand configurations, finger positions, hand orientation, movement, relative positions of both hands, arm and upper-body movement, head movement and relevant facial expressions. It must preserve relationships between these signals over time so the recognition system can use the complete visible signing behaviour. The goal is to provide the interpreter model with a structured description of the signing area while recognising that a camera may fail to see a hand or facial cue. The output is a time-ordered visual feature stream with visibility and confidence information, not a spoken sentence.
+The system must understand signing from the complete visual scene, not from rough hand gestures or isolated landmarks alone. The remote model must learn from detailed RGB/video information needed to distinguish hand configurations, finger positions, hand orientation, movement, interactions between both hands, arm and upper-body movement, head movement and relevant facial expressions. It must preserve relationships between these signals over time so the recognition system can use the complete visible signing behaviour. The goal is to provide the interpreter model with a structured description of the signing area while recognising that a camera may fail to see a hand or facial cue. The output is a time-ordered multi-cue visual representation with visibility and confidence information, not a spoken sentence.
 
 **Technical research proposals — not decisions**
 
-1. **Holistic landmark extraction:** Evaluate a whole-person landmark pipeline providing face, hand and body points in a common frame. MediaPipe Holistic is a candidate; its current documented output includes 33 pose points, 478 face points and 21 points per hand. Use it only if licence, browser support, small-finger performance and framing are acceptable.
-2. **Multi-stream visual encoding:** Compare separate hand-region, full-frame/body and face-region encoders. Preserve fine finger detail while retaining spatial and non-manual context that a single hand crop would lose.
-3. **Graph-based pose representation:** Represent joints and their relationships as a spatial-temporal graph. Model hand topology, body relationships and movement over time, and compare with raw visual streams rather than assuming landmarks alone are sufficient.
+1. **Multi-region RGB video perception:** Process full-frame video together with high-resolution hand, face and upper-body regions on the remote server. Preserve finger appearance, handshape, orientation, facial grammar and body context rather than reducing the input to points alone.
+2. **Spatiotemporal video encoding:** Evaluate 3D convolutional encoders, video Transformers and related architectures that learn visual and motion patterns across connected frames. Use the best compatible encoder as the main visual representation for the continuous model.
+3. **Complementary pose/landmark extraction:** Evaluate hand, face and body landmarks or spatial-temporal graphs as an additional stream for geometry, alignment, quality checks and robustness. They supplement the RGB representation and must not replace it as the assumed primary source of signing information.
 
-**Other candidates:** MMPose/RTMPose; OpenPose; hand-region super-resolution; 2D/3D hand pose; optical flow; RGB crops; depth estimation; face blendshapes; gaze/head-pose estimation; hand identity association; confidence-aware missing-landmark masks; RGB-plus-skeleton fusion; adaptive frame resolution.
+**Other candidates:** Video Swin Transformer; TimeSformer; 3D CNNs; VideoMAE-style self-supervised objectives; optical flow; multi-scale RGB crops; hand-region super-resolution; MMPose/RTMPose; MediaPipe Holistic; OpenPose; 2D/3D hand pose; face action units or blendshapes; head-pose estimation; RGB-plus-pose fusion; confidence-aware missing-modality masks; adaptive server-side frame resolution.
 
 **Inputs:** Camera frames and timestamps.  
-**Outputs:** Structured per-frame features, visibility/confidence values and timestamps.  
+**Outputs:** Server-side visual feature streams for hands, face and body, optional pose/landmark features, modality visibility/confidence and timestamps.  
 **Dependencies:** F03.  
-**Acceptance criteria:** Both hands are tracked separately where visible; missing/occluded landmarks are marked missing rather than fabricated; facial and body cues are retained when required; performance is measured across the approved camera test matrix.
+**Acceptance criteria:** The server-side perception pipeline preserves both hands, fine finger detail, face and body cues where visible; missing/occluded information is marked as unavailable rather than fabricated; RGB and optional pose streams retain timestamps and confidence; performance is measured across the camera test matrix.
 
 ## F05 — Signing activity and phrase-boundary detection
 
-> **Review 2026-12-26 — [REVISED]** L1 uses rest-position and motion hysteresis plus the classifier's "no-sign" class. A learned boundary head comes at L2. A manual "done" control always exists.
+> **Implementation guidance:** Build signing-activity and phrase-boundary detection for continuous signing from the beginning. Combine visual motion/context cues with a learned boundary component where the available data supports it; retain a manual "done" control as a fallback.
 
 **Feature definition**
 
@@ -320,7 +306,7 @@ The interpreter must distinguish active signing from ordinary movement, a pause,
 
 ## F06 — Continuous sign-sequence recognition
 
-> **Review 2026-12-26 — [REVISED]** First method: fixed-length sliding window over an isolated-sign model, with post-processing to merge repeats [R9]. Training includes co-articulation-style augmentation and a background class. CTC is added at L2/L3 when continuous annotations exist. L1 accuracy must never be presented as continuous accuracy.
+> **Implementation guidance:** The primary recogniser is a continuous temporal model. Use overlapping/chunked windows for streaming inference where useful, while preserving cross-window state and co-articulation. Use CTC or another alignment objective within the continuous model when its assumptions fit the data. Isolated-sign datasets may provide auxiliary supervision but are not the product recogniser.
 
 **Feature definition**
 
@@ -362,7 +348,7 @@ The system must preserve the structure of the signer’s message instead of trea
 
 ## F08. Context-aware ISL-to-spoken-language translation
 
-> **Review 2026-12-26 — [REVISED]** L1/L2 show recognised words; they do not invent a sentence. L3 uses a small model or deterministic templates over reviewed gloss-to-English pairs, with a hard rule: output content words must trace to recognised tokens. A general LLM is not placed in the path by default; any later use needs the same trace check and consent if remote.
+> **Implementation guidance:** Build sentence translation as part of the complete continuous pipeline. Use the recognised sequence, ISL linguistic context and aligned sentence supervision where available. Any generative decoder or language model must preserve meaning, remain grounded in visual/linguistic evidence and expose uncertainty rather than inventing content.
 
 **Feature definition**
 
@@ -425,7 +411,7 @@ The system must support a natural conversation in which the signer does not have
 
 ## F11. Spoken translation output
 
-> **Review 2026-12-26 — [REVISED]** Release 1 uses browser `SpeechSynthesis` with local voices preferred. Piper is REJECTED as a bundled default (GPL-3.0 maintained line [R17]). Kokoro (Apache-2.0) is a later candidate; audit its phonemiser dependency and Indian-language quality first.
+> **Implementation guidance:** Use browser Text-to-Speech for the website's English output as the first integration. Evaluate another speech engine only if browser voice quality or availability is inadequate; verify its licence and deployment implications.
 
 **Feature definition**
 
@@ -433,20 +419,20 @@ The system must speak the final translated sentence aloud so that a person who d
 
 **Technical research proposals — not decisions**
 
-1. **Browser SpeechSynthesis API:** Use the browser's native speech synthesis where available. In this project it offers a low-friction first implementation and uses installed system voices, but voice availability, quality, pronunciation and behaviour vary by browser and operating system.
-2. **Local neural text-to-speech:** Run a locally packaged speech model for more predictable voice output and offline operation. In this project it can improve consistency across deployments, but increases model size, memory use, startup time and packaging complexity. Evaluate model licences and supported languages.
-3. **Operating-system speech service:** Use the installed OS speech engine through the desktop or browser environment. In this project it may provide better native integration and accessibility support, but depends on installed voices and platform-specific APIs.
+1. **Browser SpeechSynthesis API:** Use the browser's native speech synthesis for the first website integration. It has no separate model download requirement, but voice availability, quality, pronunciation and behaviour vary by browser and operating system.
+2. **Hosted neural text-to-speech API:** Evaluate a remote TTS provider if browser voices are inadequate. Compare supported English voices, naturalness, latency, reliability, usage limits and cost.
+3. **Server-hosted neural TTS:** Run a separately hosted speech model beside the inference service if a consistent voice is required and compute/cost permit. This is a server-side option, not a browser model download.
 
-**Other candidates:** Piper or comparable local TTS engines, ONNX-compatible TTS, cloud TTS with explicit opt-in, SSML, pronunciation lexicons, phoneme normalisation, sentence queueing, audio ducking and voice accessibility preferences. A cloud voice provider must not receive private session text without explicit consent.
+**Other candidates:** Hosted TTS APIs, server-hosted neural TTS, SSML, pronunciation lexicons, phoneme normalisation, sentence queueing, audio ducking and voice accessibility preferences. Select the speech engine based on English quality, response time, reliability and cost; do not introduce a separate local TTS model-download workflow.
 
 **Inputs:** Final approved sentence, target language, voice settings and confidence decision.  
 **Outputs:** Audio speech, visible transcript, speech status and repeat/cancel controls.  
 **Dependencies:** F08-F10 and F18.  
-**Acceptance criteria:** Test intelligibility, language/voice availability, pronunciation of names and numbers, queue behaviour, interruption and offline handling. Report time-to-first-audio and sentence completion latency. Never guarantee identical voices across devices.
+**Acceptance criteria:** Test intelligibility, voice availability, pronunciation of names and numbers, queue behaviour, interruption, network/service failures and recovery. Report time-to-first-audio and sentence completion latency. Never guarantee identical voices across devices.
 
 ## F12. Conversation workspace and session history
 
-> **Review 2026-12-26 — [ACCEPTED]** IndexedDB, off by default, clear-all control. No video or landmark sequences in history.
+> **Implementation direction — [ACCEPTED]** Keep the core interpreter guest-first. Provide optional transcript history and clear-all controls. Store no raw video or model feature streams in ordinary history.
 
 **Feature definition**
 
@@ -455,10 +441,10 @@ The application must provide a clear workspace in which a signer can start, paus
 **Technical research proposals — not decisions**
 
 1. **Event-based conversation model:** Represent session actions as ordered events such as session started, phrase provisional, phrase confirmed, correction applied and speech completed. In this project it provides auditability and allows the UI, transcript and speech queue to remain consistent. Avoid storing sensitive raw data in event payloads unnecessarily.
-2. **Local-first session storage:** Keep session records on the user's device unless synchronisation is expressly enabled. In this project it supports privacy and offline operation. Define encryption, retention and deletion semantics before implementation.
+2. **Browser-side transcript cache:** Keep temporary interface state in the browser for responsiveness while the active model session remains on the remote inference service. Define what is retained after a session and provide clear delete/clear controls.
 3. **Explicit retention and consent policy:** Separate ephemeral processing buffers, optional local transcript history, user-exported reports and any explicitly donated training samples. In this project each data category has its own consent and deletion rules.
 
-**Other candidates:** IndexedDB; SQLite in the desktop build; PostgreSQL only for account or opt-in sync data; end-to-end encryption; export/import; device-level retention settings; session naming; ephemeral mode; redaction tools.
+**Other candidates:** IndexedDB; optional backend transcript sync; PostgreSQL only if account or session sync is later needed; export/import; session naming; clear-all controls; minimal retention settings.
 
 **Inputs:** Session state, completed transcripts, user settings and consent settings.  
 **Outputs:** Conversation interface, optional transcript history, session controls and deletion/export actions.  
@@ -467,7 +453,7 @@ The application must provide a clear workspace in which a signer can start, paus
 
 ## F13. Separate speech-to-text input
 
-> **Review 2026-12-26 — [REVISED]** Do not call the default Web Speech recogniser "private": it may use a server. Use `processLocally` where the browser supports it [R20], otherwise say audio leaves the device and ask first. Local alternatives to benchmark: AI4Bharat IndicConformer (upstream reported MIT [R19]) and Whisper variants. Ship after sign-to-speech L1.
+> **Implementation guidance:** Keep speech-to-text as a separate companion pipeline. Select a remote ASR service or self-hosted speech model based on supported language, streaming latency, transcription quality and deployment cost. Do not couple ASR to the ISL recognition model.
 
 **Feature definition**
 
@@ -542,33 +528,33 @@ The application must let a signer correct a mistaken recognition or translation 
 2. **Active learning prioritisation:** Identify samples that are uncertain, novel or likely to improve the model, then invite qualified reviewers to label them. In this project it can make annotation effort more efficient, but model uncertainty alone does not determine linguistic importance.
 3. **Consent-gated data contribution:** Keep private corrections local unless the user separately chooses to donate a sample under a clear data agreement. In this project any donated sample must include purpose, retention, access, licensing and withdrawal information.
 
-**Other candidates:** Correction heatmaps; error taxonomy; reviewer queues; annotation disagreement workflows; personal adaptation kept on-device; adapter-based personalisation; opt-in federated learning research; differential privacy research; dataset provenance tracking. Do not implement federated learning or differential privacy as a marketing claim without a threat model and measured guarantees.
+**Other candidates:** Correction heatmaps; error taxonomy; reviewer queues; annotation disagreement workflows; server-side per-user vocabulary adapters; opt-in federated-learning research; dataset provenance tracking. Do not implement federated learning or differential privacy as a marketing claim without a threat model and measured guarantees.
 
 **Inputs:** Original prediction, user's correction, consent state and optional reviewer feedback.  
 **Outputs:** Corrected current transcript, local preference where enabled, and an optional reviewable contribution package.  
 **Dependencies:** F07-F09, F12, F17 and F19.  
 **Acceptance criteria:** Corrections are reversible and traceable; no training contribution occurs without separate consent; user data can be deleted according to the stated retention policy; reviewer validation is distinguished from user preference.
 
-## F17. Local processing, privacy and offline operation
+## F17. Remote inference and network reliability
 
-> **Review 2026-12-26 — [ACCEPTED]** Add an automated test that fails if any request leaves the app origin during a session. Self-host WASM and model files; no third-party CDN at runtime.
+> **Final direction — [ACCEPTED]** Live camera frames are sent to the remote inference service. The model is hosted on the server. Browser-side model inference and large model downloads are not part of the current product architecture.
 
 **Feature definition**
 
-The system must protect the signer’s privacy because the camera may capture their face, hands, body, surroundings and private conversations. The default experience should process camera frames on the user's device wherever the chosen model and device permit, and should not upload or save raw video by default. The application must clearly indicate when the camera or microphone is active, request permission only when needed, and offer immediate controls to stop capture. If a cloud service is later offered for a capability that cannot run locally, it must be optional, clearly disclosed and separately consented to. The user must understand which features work offline, which require a connection, what data leaves the device, and how stored transcripts or account data can be deleted.
+The website must connect the signer’s camera session to the remote ISL inference service and keep the conversation responsive while video frames travel from the browser to the server and recognition results return to the website. The user must be able to see connection state, inference status and recoverable errors. When the connection is slow or interrupted, the application must reconnect safely, communicate that interpretation is paused, and resume without mixing old frames or transcripts into the current conversation. The normal session should process frames in memory and should not permanently store raw video. The priority of this feature is dependable, low-latency server-powered interpretation, with basic secure transport and access controls; advanced privacy engineering must not delay the core interpreter. The website must clearly indicate that camera frames are transmitted for live interpretation and obtain the required user permission before capture begins.
 
-**Technical research proposals — not decisions**
+**Technical research proposals — implementation guidance**
 
-1. **On-device inference:** Run the approved visual and translation models locally when browser or desktop resources allow. In this project it reduces data transmission and can improve privacy and responsiveness, but must be benchmarked on real devices for memory and speed.
-2. **Browser/desktop inference runtime:** Investigate ONNX Runtime Web with WebGPU and a WASM fallback for browsers, and native or sidecar inference for desktop. In this project the runtime choice must be made per target device based on compatibility and benchmark evidence, not assumed WebGPU availability.
-3. **Explicit opt-in cloud fallback:** Offer server processing only for clearly identified cases where local inference is unavailable or insufficient, with a visible explanation and consent. In this project raw video transfer must be minimised, encrypted and time-bounded, and the user must be able to decline without losing local features.
+1. **Server-side GPU inference:** Host the visual perception, continuous sign recognition and translation model in a Python service with access to suitable CPU/GPU compute. Keep model weights and runtime dependencies on the server so visitors do not download them.
+2. **Low-latency bidirectional streaming:** Compare WebSocket frame streaming with WebRTC-based video transport. Use timestamped frames, bounded queues, backpressure, cancellation and incremental result messages. Prefer WebSocket for the first robust integration if it meets measured latency; use WebRTC if the test evidence shows it is necessary for sustained real-time video.
+3. **Remote inference session management:** Give each active browser session an isolated server-side inference state, ordered frame sequence, timeout and cleanup lifecycle. Prevent frames or results from one session appearing in another.
 
-**Other candidates:** Web Workers; OffscreenCanvas; WebGPU; WebAssembly; encrypted local storage; ephemeral buffers; local database encryption; content security policy; signed model manifests; dependency auditing; permission-state indicators; offline PWA cache; data retention controls; threat modelling; secure deletion caveats.
+**Other candidates:** JPEG/WebP frame sampling; binary WebSocket messages; WebRTC data/media channels; FastAPI; inference worker pools; GPU batching where latency permits; queue limits; reconnect tokens; heartbeat and health checks; rate limiting; TLS; ephemeral frame buffers; server-side observability; inference cancellation; session affinity.
 
-**Inputs:** Camera/microphone state, user permissions, device capability, connectivity, privacy preferences and model runtime support.  
-**Outputs:** Local processing status, network-transfer status, offline capability state and user-controlled storage.  
-**Dependencies:** All capture and storage features.  
-**Acceptance criteria:** Confirm by network inspection that raw video is not transmitted in local mode; verify no raw-video persistence by default; test camera/microphone stop controls; document offline capabilities and runtime fallback; test permission denial and revocation.
+**Inputs:** Camera frames and timestamps, active session identifier, model version and user session controls.
+**Outputs:** Streaming recognition/translation events, connection state, latency measurements and recoverable error states.
+**Dependencies:** F02, F03, F04, F05, F06 and the remote inference service.
+**Acceptance criteria:** Live frames reach the correct inference session; results return in order; stale frames are discarded; disconnect/reconnect does not corrupt the transcript; model weights are not downloaded by the browser; normal inference sessions do not persist raw video.
 
 ## F18. Accessible responsive interface and interaction design
 
@@ -614,7 +600,7 @@ The project must have a controlled way to organise, label, inspect and review th
 
 ## F20. Model training, evaluation and release management
 
-> **Review 2026-12-26 — [REVISED]** MLflow run locally (no data leaves the machine); DVC for manifests. Every model ships a manifest: hash, label map, feature-schema version, data lane (research or commercial), metrics, limits.
+> > **Implementation direction — [ACCEPTED]** Use one experiment-tracking workflow such as MLflow or Weights & Biases and DVC or equivalent dataset manifests. Keep the tracker simple; do not let experiment-management setup delay model training. Every model ships a manifest: hash, feature-schema version, dataset/data-rights lane, metrics and limitations.
 
 **Feature definition**
 
@@ -622,45 +608,34 @@ The project must have a reproducible process for developing its own ISL recognit
 
 **Technical research proposals — not decisions**
 
-1. **PyTorch training pipeline:** Use PyTorch as the main research framework for custom neural model training. In this project it supports flexible multi-stream models, custom losses and ablation experiments. The actual architecture and training configuration remain open until comparative experiments are completed.
+1. **PyTorch training pipeline:** Use PyTorch as the main framework for the approved full multi-stream continuous model, custom losses and integrated training objectives. Refine component choices during implementation, but do not postpone building the full model while conducting a separate architecture-selection phase.
 2. **Experiment tracking and model registry:** Compare MLflow and Weights & Biases for recording configurations, metrics, model artefacts and experiment lineage. In this project the team must choose one primary tracking system and avoid fragmented records.
-3. **Portable inference export and validation:** Evaluate ONNX export and target-runtime validation for web and desktop. In this project exported models must be tested against the original framework for numerical and behavioural parity before release; export success alone is not sufficient.
+3. **Server inference export and validation:** Keep native PyTorch as the reference serving path. Evaluate ONNX or TensorRT only as server-side deployment optimisations when they improve throughput or latency on the selected GPU host; verify parity against the reference model.
 
 **Other candidates:** TorchMetrics; Hugging Face Evaluate; TensorBoard; PyTorch Lightning; DVC; Optuna; Ray Tune; reproducible data loaders; unit tests for preprocessing; quantisation; pruning; distillation; model cards; signed model manifests; canary release; rollback; continuous integration for model evaluation.
 
 **Inputs:** Approved datasets, annotations, model configurations, training code and target runtime requirements.  
 **Outputs:** Versioned model artefacts, evaluation reports, model cards and reproducible experiment records.  
 **Dependencies:** F19 and all training/evaluation specifications.  
-**Acceptance criteria:** Every reported result is reproducible from a recorded configuration; tests use a held-out signer split; model export parity is measured; unsupported use cases are listed; a release can be rolled back.
+**Acceptance criteria:** Every reported result is reproducible from a recorded configuration; tests use held-out signers and source videos; any server-side export parity is measured; unsupported use cases are listed; a model version can be rolled back. Training and integration continue in parallel.
 
-## F21. Windows desktop application package
+## F21. Future Windows desktop application package — out of current scope
 
-> **Review 2026-12-26 — [NEEDS-VALIDATION]** Tauri 2 stays preferred. Prove camera permission, worker + WASM threads (cross-origin isolation headers) and WebGPU/WASM inside WebView2 before building on it. No Python sidecar unless a benchmark demands it.
+> **Final decision — [DEFERRED].** Do not implement Windows packaging, Tauri, Electron or a Python sidecar during the current project. The only current deliverable is the website and remote inference service. Keep interfaces clean enough that a desktop client can be added after the website is complete.
 
-**Feature definition**
+**Future feature definition:** A later desktop client may connect to the same remote inference service and preserve the website's camera, transcript, correction and speech experience. It must not duplicate or locally package the main model unless a future user decision explicitly changes the server-side architecture.
 
-The web application must be designed so that the same product can later be distributed as a Windows executable that users can install and launch like an ordinary desktop application. The desktop version must preserve the essential camera, translation, speech and privacy experience instead of becoming a separate product with different behaviour. It must handle camera and microphone permissions clearly, package the approved local models or download them through a verified process, expose device status, and support application updates and removal. The executable must not require a user to manually install Python, Node.js or development tools. The website remains the primary product and source of user-facing functionality; desktop packaging is a deployment target, not a reason to duplicate the application.
+**Future technical candidates:** Tauri 2, Electron, WebView2, signed installers, secure update channels and desktop permission handling. These are reference options only and must not be implemented now.
 
-**Technical research proposals — not decisions**
-
-1. **Tauri 2 desktop shell:** Package the React/Next.js interface inside a desktop WebView and use the Rust core for native integration. In this project it is the preferred candidate for a comparatively small desktop shell, but camera APIs, Next.js rendering mode, filesystem access and model execution must be proven in a minimal Windows build.
-2. **Python inference sidecar:** Run a separately packaged Python inference service or executable beside the Tauri shell when native/browser inference is insufficient. In this project it can reuse the Python model code and dependencies, but packaging, process lifecycle, port security, crash handling and update size require careful design.
-3. **Electron alternative:** Compare Electron where browser/runtime consistency or packaging support is more important than smaller bundle size. In this project Electron is a fallback candidate and must be benchmarked for memory, startup time, camera reliability and model inference.
-
-**Other candidates:** WebView2; PyInstaller; Nuitka; Rust-native inference; ONNX Runtime native; Tauri plugins; signed installers; MSIX; auto-update channels; installer/uninstaller; app data directory; Windows code signing; crash reporting with consent.
-
-**Inputs:** Production frontend build, model artefacts, backend/sidecar binaries, permissions and installer configuration.  
-**Outputs:** Windows installer and executable, integrated local runtime, update and uninstall paths.  
-**Dependencies:** F01-F13, F17, F18 and a proven deployment architecture.  
-**Acceptance criteria:** Clean Windows installation on a machine without development tools; camera and speech work; model files are verified; the app starts and stops cleanly; no unauthorised network listener is exposed; uninstallation and data removal behave as documented.
+**Current inputs, outputs and dependencies:** None for the current build.
 
 ## F22. Diagnostics, performance and reliability
 
-> **Review 2026-12-26 — [ACCEPTED]** Local-only timing traces per stage and an exportable redacted report. No third-party telemetry in Release 1; check runtime libraries for their own telemetry settings.
+> **Implementation guidance:** Collect stage timings from both browser and remote inference service. Keep diagnostic events free of raw frame, video, audio and transcript payloads by default.
 
 **Feature definition**
 
-The application must provide enough diagnostics for developers and authorised testers to identify why a session failed, why translation was slow, or why a model produced an incorrect result, without exposing private video or conversation content unnecessarily. It must report camera availability, dropped frames, inference delays, memory pressure, model-load failures, network state and application errors. Users must have a simple way to see whether the application is ready and recover from common failures. Developers must be able to produce a privacy-safe diagnostic report that records technical conditions but excludes raw video, audio and transcript content unless the user explicitly includes selected data for a support case. Reliability must be measured across supported browsers and devices.
+The application must provide enough diagnostics for developers and authorised testers to identify why a session failed, why translation was slow, or why a model produced an incorrect result, without unnecessarily exposing private video or conversation content. It must report camera availability, dropped frames, inference delays, memory pressure, model-load failures, network state and application errors. Users must have a simple way to see whether the application is ready and recover from common failures. Developers must be able to produce a privacy-safe diagnostic report that records technical conditions but excludes raw video, audio and transcript content unless the user explicitly includes selected data for a support case. Reliability must be measured across supported browsers and devices.
 
 **Technical research proposals — not decisions**
 
@@ -672,121 +647,97 @@ The application must provide enough diagnostics for developers and authorised te
 
 **Inputs:** Application events, runtime timings, device/browser data and user-approved diagnostic options.  
 **Outputs:** Technical health indicators, traces, error summaries and optional diagnostic bundle.  
-**Dependencies:** All modules and F17 privacy policy.  
+**Dependencies:** All modules and F17 remote-inference/network policy.  
 **Acceptance criteria:** Performance is measured stage by stage; common failures have recoverable messages; raw camera/audio/transcript content is absent from default telemetry; diagnostic export requires user action and can be inspected before sharing.
 
 ## F23. Phrase board and typed fallback
 
 > **Review 2026-12-26 — [NEW / PROPOSED]** Recognition will sometimes fail; the signer must never be stuck.
 
-**Feature definition:** A one-tap board of user-editable phrases (including "please repeat", "I need help") and a type-to-speak field, both usable without a camera or model.
+**Feature definition:** A one-tap board of user-editable phrases (including "please repeat", "I need help") and a type-to-speak field, usable without starting a camera session or waiting for model inference.
 **Inputs:** taps, typed text. **Outputs:** speech and transcript entry marked as typed/tapped, never as recognised. **Dependencies:** F11, F12.
-**Acceptance criteria:** Works offline and with camera denied; reachable in one tap from the session screen.
+**Acceptance criteria:** Works with camera denied and remains available during an inference-service interruption after the page has loaded; reachable in one tap from the session screen. This is a static communication fallback, not offline sign-language inference.
 
-## F24. On-device personal sign enrolment
+## F24. Personal sign enrolment and signer adaptation
 
-> **Review 2026-12-26 — [NEW / NEEDS-VALIDATION]** Few-shot prototypes on frozen encoder embeddings may handle names and regional variants without retraining.
+> **Implementation direction — [PROPOSED]** Evaluate few-shot prototypes or small server-side user-specific adapters on the shared encoder for personal names and regional variants. No model execution or model-weight download is required on the user's device.
 
-**Feature definition:** A user records 3 to 5 examples of their own sign, names it, and it is recognised for them only.
-**Inputs:** landmark sequences and a label. **Outputs:** local prototype entry, deletable. **Dependencies:** F04, F06, F09.
-**Acceptance criteria:** Stored embeddings stay on device; enrolment does not reduce accuracy on the built-in vocabulary by more than an agreed margin; duplicates and confusable signs are warned about.
+**Feature definition:** A user may contribute examples of a personal name, regional sign or frequently used expression and label its intended meaning. The system can associate the example with that user's profile so future recognition can consider it without changing the shared base model for everyone. The user can review and delete the enrolment.
+**Inputs:** Consent, video examples, intended label and signer/session profile. **Outputs:** A versioned personal vocabulary entry or adapter stored with the remote service. **Dependencies:** F04, F06, F09, F16 and F19.
+**Acceptance criteria:** Personal entries are isolated from other users; visually similar signs are flagged; enrolment can be deleted; personalisation is evaluated separately and does not silently affect global evaluation.
 
 ## F25. Recorded-sequence replay harness
 
 > **Review 2026-12-26 — [NEW / PROPOSED]** Live camera tests are not reproducible.
 
-**Feature definition:** Feed consented or synthetic landmark sequences with original timestamps through the runtime pipeline and compare outputs with expected events.
-**Inputs:** versioned fixtures. **Outputs:** pass/fail report and latency per stage. **Dependencies:** F04 to F10.
-**Acceptance criteria:** Runs in CI without a camera; detects Python/TypeScript preprocessing drift.
+**Feature definition:** Feed consented or synthetic video clips with original timestamps through the browser-to-server streaming and inference contracts, then compare outputs with expected events.
+**Inputs:** versioned video fixtures and expected events. **Outputs:** pass/fail report, stream stability and latency per stage. **Dependencies:** F03 to F10 and the remote inference API.
+**Acceptance criteria:** Runs in CI without a physical camera; detects client/server timing, preprocessing and model-serving regressions.
 
 ## F26. Consented recording tool
 
-> **Review 2026-12-26 — [NEW / BLOCKED until a consent form and reviewer exist]** Public data does not cover conversational ISL in this project's domain.
+> **Implementation direction — [NEEDS-VALIDATION for collecting new human data]** Build the recording workflow and consent/provenance controls, but do not collect or train on new participant recordings until the applicable consent and rights process is in place. The absence of a reviewer must not stop unrelated website, model, data-adapter or training-pipeline work.
 
-**Feature definition:** A local tool that records prompted and free signing with per-purpose consent, pseudonymous signer ID and withdrawal support.
-**Inputs:** consent choices, camera, prompt list. **Outputs:** clips, landmarks, rights-register rows. **Dependencies:** F19, F17.
-**Acceptance criteria:** No recording without stored consent; each purpose is a separate choice; withdrawal removes the signer's samples from future dataset versions.
+**Feature definition:** An authorised website workflow for collecting prompted and free signing with clear per-purpose consent, a pseudonymous signer identifier and a withdrawal process. Collected videos enter a protected research-data workflow and are not automatically used for training until reviewed.
+**Inputs:** consent choices, camera stream, prompt list and signer metadata. **Outputs:** authorised research clips, annotation jobs and rights-register rows. **Dependencies:** F19, F17 and an approved consent/reviewer workflow.
+**Acceptance criteria:** No research recording without recorded consent; each purpose is separate; access is restricted; withdrawal is tracked and affected samples are excluded from future dataset versions.
 
 ---
 
-# 6. Proposed end-to-end software architectures
+# 6. End-to-end software architecture — finalized direction
 
-> **Architecture proposals only.** None of the following is an accepted final architecture. Agents must study the options, test the assumptions, and either accept, improve or reject each proposal. If rejected, use the required `[REJECTED]` status and give the exact technical, product, cost, privacy or deployment reason. An agent may propose an architecture better than all three.
+> **Final direction — [ACCEPTED]** Use a thin browser client with remote server-side inference. The local-first and hybrid architectures below are not part of the current build. They are retained only as future alternatives and must not redirect implementation.
 
-## 6.1 Proposal A — Local-first browser inference with a thin application backend
+## 6.1 Selected architecture — browser client with remote inference server
 
-> **Review 2026-12-26 — [ACCEPTED (recommended)]** For Release 1, drop the "thin backend": a static site plus local inference is enough. Capture and perception in a worker; ONNX Runtime Web 1.31 [R12] with the native WebGPU provider and WASM fallback (older JSEP/WebGL paths are being retired [R13]). WebGPU availability still varies by browser [R16], so WASM must meet the latency target on its own for the landmark model. Set COOP/COEP headers in hosting and Tauri for multi-threaded WASM.
+**Status:** `[ACCEPTED — IMPLEMENT NOW]`
 
-**Status:** `[PROPOSED — RECOMMENDED BASELINE FOR VALIDATION]`
+**Concept:** The browser captures camera frames and streams them to a remote Python inference service. The server hosts the complete custom visual perception, continuous sign recognition and translation pipeline using appropriate CPU/GPU resources. The browser displays live state, transcript and confidence information, and plays translated speech. The website and model service may be deployed separately. Model files remain on the server and are never downloaded by each website visitor.
 
-**Concept:** The browser captures camera frames and performs as much perception and inference locally as the target device can reliably support. The backend handles user accounts where needed, configuration, optional session synchronisation, model distribution metadata, and non-sensitive application services. Raw video is not sent to the backend in the default mode. The same frontend is later wrapped by a desktop shell, with an optional native inference sidecar if browser inference proves inadequate.
+**Flow:** Website → camera permission → live frame capture → timestamped, compressed frame stream over encrypted WebSocket or WebRTC → server-side visual perception → continuous sign-sequence recognition → ISL linguistic representation → English sentence translation → confidence/clarification logic → incremental result stream → website transcript → browser text-to-speech.
 
-**Flow:** Camera permission → in-browser capture → worker-based frame handling → visual feature extraction → local sequence model → translation model → confidence gate → local transcript → local TTS → optional user-approved session storage. Backend access is not required for the core local session if the released models and assets are already available on the device.
+**Advantages:** One centrally updated model; access to larger server GPUs; consistent inference environment; no large browser model downloads; simpler visitor-device requirements; a single model version can serve the competition demonstration.
 
-**Advantages:** Strong privacy default; reduced server inference cost; potentially usable offline after model download; one frontend for web and desktop; no continuous upload requirement; device-specific optimisation possible.
+**Engineering requirements:** Maintain ordered frame timestamps, bounded queues, backpressure, stale-frame dropping, per-session isolation, cancellation, reconnection, GPU worker health checks and end-to-end latency metrics. Do not let network buffering create seconds of hidden delay. Keep the browser responsive while inference is remote.
 
-**Risks:** Browser memory and performance vary; WebGPU is not universal; large models increase download size; mobile browser background restrictions may interrupt capture; browser TTS voice availability differs; model updates and offline storage require careful handling.
+**Deployment guidance:** Use Render or another suitable platform for the website and lightweight API/control services where its limits are adequate. Do not assume Render's free web service is suitable for GPU inference: its published free instance is 512 MB RAM / 0.1 CPU, spins down after 15 minutes without inbound traffic, and may take about a minute to wake. Use an inference provider with suitable GPU capability for the model service. GPU hosting is not assumed to be free; evaluate available credits, free quotas and pay-per-use options before deployment. Kaggle and Google Colab are suitable for training/research sessions, not a guaranteed always-on production inference endpoint. See [Render free-service limits](https://render.com/docs/free), [Render free-service spin-down behaviour](https://render.com/articles/do-render-apps-sleep-or-have-cold-starts), and [Runpod Serverless GPU inference](https://www.runpod.io/product/serverless).
 
-**Validation required:** Measure inference on representative Windows laptops and Android/iOS browsers; test camera frame rates and thermal throttling; verify ONNX Runtime Web GPU and WASM fallback; assess model-size and memory budgets; test offline startup and permission recovery. Do not assume that a 553-landmark feature extractor alone is enough for accurate translation.
+## 6.2 Rejected for current build — local-first browser inference
 
-## 6.2 Proposal B — Thin browser client with server-side inference
+**Status:** `[REJECTED FOR CURRENT SCOPE]`
 
-> **Review 2026-12-26 — [REJECTED for Release 1]** Sends face and hand video off-device, adds network latency and GPU cost, and fails the local-first requirement. Reconsider only if a validated L4 model cannot run locally.
+This design downloads or serves model weights to each visitor and runs the model in the browser. It conflicts with the approved product priority: visitors should not wait for large model downloads, and the project needs centralized server GPU inference. Browser-side camera capture, lightweight frame preparation and user-interface logic remain in scope; browser-side execution of the custom sign translation model does not.
 
-**Status:** `[PROPOSED — COMPARISON OPTION]`
+## 6.3 Rejected alternative — hybrid local perception and remote translation
 
-**Concept:** The browser captures and compresses or transforms video, then streams frames or features to an inference service. The server hosts the model and returns incremental recognition and translation results. The web application manages capture, user controls, transcript display and speech playback.
+**Status:** `[REJECTED FOR THIS PROJECT]`
 
-**Flow:** Camera permission → local frame sampling → encrypted WebSocket or WebRTC transfer → server-side visual/sequence inference → translation and confidence gate → streaming result → browser display and TTS.
+Do not split visual perception between the visitor's device and the inference server. All model-side visual perception and sign interpretation run remotely. The browser performs only camera acquisition, preview, frame timestamping, encoding and network transport.
 
-**Advantages:** Centralised model upgrades; larger GPU models; consistent execution environment; simpler client model packaging; easier large-scale experiment logging when data use is properly governed.
+## 6.4 Architecture operating criteria
 
-**Risks:** Network delay and interruptions; bandwidth requirements; cloud GPU cost; sensitive video transmission; jurisdiction and retention concerns; service availability; operational complexity. Compression and frame sampling may remove important finger or facial detail. A server may receive bystanders and other private surroundings.
-
-**Validation required:** Compare raw-frame streaming against local feature streaming; measure bandwidth, end-to-end p50/p95 latency and packet loss; conduct privacy and security threat modelling; establish data deletion and retention controls; verify that the service does not store video by default. Cloud processing must be an explicit user-selected mode, not an invisible default.
-
-## 6.3 Proposal C — Hybrid local perception with optional remote translation
-
-> **Review 2026-12-26 — [REVISED to deferred]** Revisit at L4. Landmarks are still identifying personal data.
-
-**Status:** `[PROPOSED — POTENTIAL SECOND ITERATION]`
-
-**Concept:** The device performs capture, tracking, quality checks and some recognition locally. It sends only a minimised representation or selected encrypted features to an optional remote model when local processing cannot resolve a phrase or when the user requests an advanced mode. The system can fall back to local limited vocabulary when offline.
-
-**Flow:** Local camera capture → local visual tracking and quality assessment → local sequence representation → confidence decision → local translation if sufficient, otherwise optional consented remote refinement → local confidence gate → local display and speech.
-
-**Advantages:** Can balance privacy, local responsiveness and access to larger models; supports offline fallback; can avoid streaming full video if the transmitted representation is sufficient.
-
-**Risks:** Landmark or latent representations may still expose sensitive information; split inference adds orchestration complexity; local and remote models may disagree; remote requests add unpredictable latency; the system must explain what is transmitted. A feature representation must not be called anonymous without a demonstrated privacy analysis.
-
-**Validation required:** Determine whether the representation preserves all information needed for translation; perform a privacy leakage assessment; compare local and remote predictions; evaluate network failure and disagreement resolution; quantify performance benefit against added cost and risk.
-
-## 6.4 Architecture decision criteria
-
-Compare all candidate architectures with the same test scenarios and record the decision. The chosen design must be evaluated on:
+Use these criteria continuously while implementing and tuning the selected architecture. They are engineering measurements, not a reason to restart the architecture review:
 
 - Translation quality and signer-independent generalisation.
-- Capture-to-transcript and capture-to-speech latency at p50 and p95.
-- CPU, GPU, RAM, storage and thermal behaviour.
-- Browser and operating-system compatibility.
-- Camera permission reliability and frame-drop behaviour.
-- Offline capabilities and network-failure handling.
-- Privacy, data minimisation, consent, retention and security.
-- Deployment cost and maintenance complexity.
-- Model update and rollback process.
-- User experience for a Deaf signer and a hearing conversation partner.
+- Camera-to-transcript and camera-to-speech latency at p50 and p95.
+- Server GPU/CPU, RAM, throughput and concurrent-session capacity.
+- Browser compatibility, camera permission reliability and frame-drop behaviour.
+- Network bandwidth, jitter, reconnect behaviour and queue growth.
+- Deployment cost, cold starts, service availability and model update process.
+- Security of session isolation and live frame transport.
+- User experience for an ISL signer and a hearing conversation partner.
 
-An agent must not choose server-side inference merely because the first local prototype is slow. First profile the system and identify the actual bottleneck. An agent must not choose local inference merely because it sounds more private if the device cannot deliver an acceptable conversation experience. State the trade-off with measured evidence.
+If an implementation detail underperforms, improve that component or select a better streaming/runtime provider. Do not introduce local or hybrid model inference into the current project scope.
 
 # 7. Proposed custom sign-to-language model architectures
 
-> **Model proposals only.** The user wants an original model developed for this project rather than simply connecting a ready-made sign-language translator. The model architecture is therefore an open research decision. The following are candidates ranked by expected suitability for a serious ISL research programme, not proven winners. Train the sign-specific model from random initial weights unless a documented experiment justifies a permitted form of transfer learning. Generic image/pose feature extractors may be evaluated separately and must never be misrepresented as a custom sign-language model. All three candidates must be compared on identical signer-independent splits, training budgets and evaluation protocols where feasible.
+> **Execution direction — [ACCEPTED].** Build the complete continuous multi-cue model from the beginning. Rank 1 is the primary design direction: video/RGB information with hand, face and body/pose streams, temporal sequence modelling and a sentence translation decoder. Landmark and graph features are complementary streams, not a reason to reduce the project to an isolated-sign recogniser. The agent may improve internal components through evidence and measurements without reopening the approved product scope. Train the project-specific task model with our own weights; do not pass off a pretrained sign translator as our model.
 
-## Rank 1 — Multi-stream spatiotemporal encoder with CTC alignment and Transformer translation
+## Rank 1 — Full multi-stream continuous video model with spatiotemporal Transformer/Conformer, alignment and sentence translation
 
-> **Review 2026-12-26 — [REVISED: second in line]** RGB streams cost far more data, training memory and browser runtime. Add a hand-crop RGB branch only if the error analysis shows handshape confusions that landmarks cannot resolve.
+> **Final direction — [ACCEPTED PRIMARY MODEL].** Use full-frame/region video information with detailed hand, face and body/pose streams. The model runs on the remote server, so browser inference limits are not a reason to exclude visual branches.
 
-**Status:** `[PROPOSED — FIRST TO BENCHMARK]`
+**Status:** `[ACCEPTED — IMPLEMENT THIS MODEL DIRECTION]`
 
 **Concept:** Build a multi-stream visual encoder that learns from complementary information: detailed hand appearance and articulation, upper-body movement, face and non-manual cues, and optional pose/landmark trajectories. Fuse these streams over time, predict a structured sign sequence or aligned representation, then translate it into a spoken-language sentence with a separate sequence decoder. This candidate preserves the ability to inspect recognition and translation stages while still allowing end-to-end or joint training.
 
@@ -803,15 +754,15 @@ An agent must not choose server-side inference merely because the first local pr
 
 **Why rank it first:** It allows research into each information source and makes it easier to determine whether failures arise from visual perception, sequence recognition or language generation. It creates a clear evaluation path for hand-only versus hand-plus-body versus full multimodal input. A gloss/structured intermediate representation can support inspection, while the translation decoder can handle sentence structure.
 
-**Risks and open questions:** Gloss conventions may not fully describe ISL; labels are expensive; streams may be inconsistently annotated; fusion may overfit; face information may be unavailable due to camera angle; model size may be too high for browser inference; a separate decoder may produce fluent but inaccurate text. CTC output is not a complete linguistic theory and must not be treated as such.
+**Risks and open questions:** Gloss conventions may not fully describe ISL; labels are expensive; streams may be inconsistently annotated; fusion may overfit; face information may be unavailable due to camera angle; model size may affect server GPU memory and concurrent-session throughput; a separate decoder may produce fluent but inaccurate text. CTC output is not a complete linguistic theory and must not be treated as such.
 
-**Experiments required:** Ablate each visual stream; compare CTC with joint CTC/attention and other alignment methods; compare gloss-assisted and gloss-free decoders; measure signer generalisation; evaluate viewpoint and occlusion; test confidence calibration; compare model size/latency; obtain native signer assessment of output meaning.
+**Engineering evaluations during implementation:** Measure the contribution of each visual stream; compare practical alignment/decoder variants as part of model development; measure signer generalisation, viewpoint and occlusion robustness, confidence calibration, GPU memory and end-to-end latency; obtain native signer assessment of output meaning. These evaluations refine the selected model rather than delaying implementation.
 
 ## Rank 2 — Gloss-free end-to-end multi-stream video-to-text Transformer
 
-> **Review 2026-12-26 — [REJECTED for Release 1; research track (L4)]** Current ISL gloss-free results are too weak for user-facing output [R3][R4], and English text in the largest corpora is derived from the source audio rather than verified against the signing: on a checked sample, ISLTranslate transcripts scored BLEU-4 0.49 against an ISL signer's own translation [R6].
+> **Implementation note:** Gloss-free visual-to-text remains a candidate within the full continuous translation programme. Existing results and noisy target annotations show why it must be grounded and evaluated carefully; they do not justify excluding continuous translation from the project objective.
 
-**Status:** `[PROPOSED — SECOND BENCHMARK CANDIDATE]`
+**Status:** `[SUPPORTING MODEL OPTION — IMPLEMENT WHEN IT STRENGTHENS THE CONTINUOUS PIPELINE]`
 
 **Concept:** Build a visual sequence model that translates continuous signing directly into spoken-language text without requiring a complete gloss sequence as a mandatory intermediate representation. The model can still use auxiliary sign-recognition, temporal alignment or non-manual prediction objectives during training, but the principal output is the target sentence.
 
@@ -831,13 +782,11 @@ An agent must not choose server-side inference merely because the first local pr
 
 **Experiments required:** Compare with the Rank 1 multi-task model; test performance at different data scales; perform semantic human evaluation; evaluate unsupported phrase generation; analyse errors by sign type and linguistic phenomenon; measure out-of-domain and unseen-signer performance.
 
-## Rank 3 — Landmark-first dynamic graph network with temporal Conformer/TCN and sentence decoder
+## Rank 3 — Landmark/graph temporal network with sentence decoder (complementary or fallback architecture)
 
-> **Review 2026-12-26 — [REVISED: promoted to first]** Trains on a laptop GPU, runs in the browser, preserves privacy, and matches the strongest practical ISL baselines. Its weakness (lost finger detail) is the main thing to measure.
+> **Status:** `[SUPPORTING ARCHITECTURE — NOT THE SOLE PRODUCT MODEL]`
 
-**Status:** `[PROPOSED — LIGHTWEIGHT/EDGE CANDIDATE]`
-
-**Concept:** Convert tracked body, hand and face landmarks into structured spatial-temporal graphs. A graph model learns relationships among joints and landmarks, a temporal network learns their motion over time, and a sentence decoder maps the recognised representation into spoken language. The model can be smaller and easier to execute locally than a large RGB video model, but it may lose fine visual information that is not captured by landmarks.
+**Concept:** Convert server-extracted body, hand and face landmarks into structured spatial-temporal graphs. A graph model learns relationships among joints and landmarks, a temporal network learns their motion over time, and a sentence decoder maps the recognised representation into spoken language. It may use less GPU memory than a full RGB video branch, but it can lose fine visual information that is not captured by landmarks.
 
 **Possible model components:**
 
@@ -849,7 +798,7 @@ An agent must not choose server-side inference merely because the first local pr
 - Recognition/sequence alignment head and target-language decoder.
 - Missing-landmark masks and uncertainty features for occlusion or tracking failures.
 
-**Why rank it third:** It is a plausible lower-compute route for real-time browser/desktop inference and provides interpretable spatial relationships. It can be built and benchmarked quickly against more expensive video models.
+**Role in the selected system:** Use landmark/graph features as a complementary stream, alignment aid or fallback component where they improve the full video model. Landmark-only input must not replace detailed visual information needed for handshape, facial grammar and signing nuance.
 
 **Risks and open questions:** 2D landmarks may be ambiguous for depth and hand orientation; fast motion and occlusion cause tracking errors; tiny finger details may be lost; facial mesh landmarks do not automatically encode linguistic facial meaning; viewpoint changes can distort coordinate systems. A keypoint model that tracks a hand is not itself a sign-language model.
 
@@ -870,7 +819,7 @@ The agent must investigate and compare these as relevant components or baselines
 - **Multi-task learning:** Use only tasks with defensible labels and evidence of improvement.
 - **Self-supervised video learning:** Investigate masked video modelling, temporal contrastive learning and representation learning where labelled ISL data is scarce.
 - **Domain generalisation:** Test camera, background, lighting, clothing, signer and regional variation.
-- **Personal adaptation:** Investigate opt-in on-device adaptation without contaminating shared test sets.
+- **Personal adaptation:** Investigate opt-in server-side personalisation or vocabulary adapters without contaminating shared test sets.
 - **Distillation and quantisation:** Apply only after establishing a strong reference model; verify quality loss and runtime benefit.
 - **Open-set recognition:** Detect unknown signs and abstain instead of forcing a known label.
 - **Uncertainty calibration:** Evaluate probability calibration and risk-coverage behaviour.
@@ -883,28 +832,21 @@ For this project, “build our own model from scratch” means that the project 
 
 The desired engineering direction is high accuracy, faithful meaning preservation, reliable generalisation and low latency. However, 100% precision, 100% translation quality and zero latency cannot be guaranteed for an open-world human language task. Agents must not declare the goal impossible and stop research, but they must also not claim perfection. They must define measurable targets, collect evidence, identify failure modes, reduce them iteratively and clearly state residual uncertainty. A system that confidently mistranslates a signer is worse than a slower system that asks for clarification.
 
-## 7.7 Revised model specification (2026-12-26) — [PROPOSED]
+## 7.7 Model input and training specification — continuous multi-cue architecture
 
-**Feature schema v1** (identical in Python and TypeScript, versioned):
+The model must accept a time-ordered video sequence and retain enough detail to interpret fine hand configuration and non-manual ISL information. Use the following as the initial shared data/model contract; agents may improve tensor layouts and sampling when required by the architecture, but must preserve the information content.
 
-- Per frame: left hand 21×3, right hand 21×3, upper-body pose (indices 0–24) with visibility, face subset (brows, eyes, mouth), presence mask per group, capture timestamp.
-- Normalisation: origin at shoulder midpoint, scale by shoulder width; each hand additionally wrist-relative and palm-size scaled. Missing groups are zeroed **and** masked.
-- Time: resample to 25 fps from timestamps. Window 64 frames (about 2.6 s), stride 4 to 8 frames.
-- Derived: velocity and bone vectors.
+- **Primary input:** timestamped RGB video frames covering both hands, signing space, upper body and face. Maintain sufficient input resolution for finger articulation and facial movement.
+- **Supporting inputs:** hand, face and upper-body landmarks/pose with confidence and missing-data masks where available. These are complementary model streams, not the sole input.
+- **Temporal representation:** retain frame timestamps, sequence order, phrase boundaries and bounded streaming state. Use an appropriate frame rate and chunk/overlap strategy based on the model and capture bandwidth; do not discard temporal context at every window boundary.
+- **Encoder:** multi-stream spatiotemporal visual encoder with modality-specific projections and temporal fusion. Transformer/Conformer or a hybrid temporal architecture is the primary candidate.
+- **Recognition/linguistic heads:** continuous sign-unit or gloss representation, temporal alignment, phrase boundaries, fingerspelling/number support and relevant non-manual markers where labels permit.
+- **Translation decoder:** generate English sentences from the sequence representation with context, uncertainty and anti-hallucination constraints. Recognition and translation may be jointly trained or separate modules, but their interfaces must remain inspectable.
+- **Pretraining:** use self-supervised learning on approved unlabelled ISL video/pose data where permitted. Train the task-specific model with our own weights.
+- **Data augmentation:** apply only transformations that preserve sign semantics. Do not horizontally flip or rotate signing samples without verifying that hand dominance, spatial reference and directional meaning remain valid.
+- **Model serving:** run the trained model in the remote Python/PyTorch inference service. Optimise GPU memory, throughput and streaming latency on the selected host. Do not design around a browser model-size ceiling.
 
-**Encoder:** small spatial GCN (or grouped linear projection as the simpler baseline) per group, then a temporal Conformer or TCN. Target ≤ 5 M parameters and ≤ 25 MB exported.
-
-**Heads:** sign class including no-sign; later boundary, CTC, and non-manual heads.
-
-**Pretraining:** masked-pose reconstruction on unlabelled sequences from data whose lane permits it.
-
-**Experiment order:** (1) BiLSTM floor, (2) TCN, (3) Conformer, (4) GCN front end, (5) pretraining, (6) RGB hand branch. Change one thing at a time; report three seeds.
-
-**Augmentation:** small scale/shift/rotation, speed 0.8–1.2×, keypoint and frame dropout. No horizontal flip unless a reviewer approves mirrored-signer augmentation per sign.
-
-**Existing implementations to study, not copy blindly:** AI4Bharat OpenHands (pose-based ISLR toolkit) and an open browser recogniser using MediaPipe, a Transformer and ONNX Runtime Web on INCLUDE [R21].
-
----
+**Implementation principle:** Do not start with a gesture-only or landmark-only recogniser and treat the rest as a later model. Build the RGB/video input, detailed hand and non-manual visual branches, temporal continuous recognition and sentence translation as one integrated model programme. Auxiliary sign classification, gloss prediction, CTC alignment and graph/landmark streams may help train the full model, but they are supporting objectives and representations.
 
 # 8. Research findings and existing work
 
@@ -933,17 +875,17 @@ Available datasets are useful starting points, but they are not interchangeable.
 | [ISLRTC dictionary / FAQ](https://islrtc.nic.in/faq/) | Official reference for a dictionary with approximately 10,000 terms and regional variation information. | Publicly viewable material is not necessarily licensed for bulk download, model training, redistribution or commercial use. Obtain explicit permission where required. |
 | [ISLRTC video gallery](https://islrtc.nic.in/video-gallery/) | Potential source for language and domain familiarisation. | Do not scrape or train on it without confirming copyright, access and consent permissions. |
 
-**Dataset decision rule:** No agent may treat public availability, a GitHub URL, a Hugging Face card, a paper's supplementary link or a public video page as proof of permission for commercial model training. Maintain a data-rights register with the exact dataset version, creator/rights holder, licence text, source-video rights, consent status, allowed research/commercial uses, redistribution rights, model-weight implications, attribution and restrictions. If rights are unclear, mark `[BLOCKED — RIGHTS REVIEW]` and use only data for which the permitted use has been established. This project may initially remain a non-commercial research prototype if that is what the available data licences permit.
+**Dataset decision rule:** No agent may treat public availability, a GitHub URL, a Hugging Face card, a paper's supplementary link or a public video page as proof of permission for commercial model training. Maintain a data-rights register with the exact dataset version, creator/rights holder, licence text, source-video rights, consent status, allowed research/commercial uses, redistribution rights, model-weight implications, attribution and restrictions. If rights are unclear, mark `[BLOCKED — RIGHTS REVIEW]` and use only data for which the permitted use has been established. This project may initially remain a non-commercial research prototype if that is what the available data licences permit. Lack of a commercial-use dataset is not a reason to stop implementation; keep training runs and model artefacts clearly labelled by permitted-use lane.
 
 **Review 2026-12-26 — verified additions and corrections**
 
 | Resource | Use here | Licence / rights | Verdict |
 |---|---|---|---|
-| INCLUDE, 263 signs [R8] | L1 training | CC BY 4.0 (Zenodo) | ACCEPTED. Signer-disjoint split is **not** established by the published lists; verify or derive signer IDs before claiming generalisation |
-| ISL-Connect, 15 Deaf signers, 500 concepts, leave-one-signer-out [R2] | L1 evaluation and training | Preprint states CC BY 4.0; confirm it covers the videos and get access | NEEDS-VALIDATION |
-| ISL-5K, 33.5K verified exemplars, 5,560 signs; ISL-Spot benchmark [R1] | L2 sign-in-context data | Mined from ISH News broadcasts; preprint two days old at review | BLOCKED until licence and source rights are read |
-| iSign [R22] | pretraining, L4 research | CC BY-NC-SA 4.0 | research lane only |
-| ISLTranslate [R6] | L4 research | CC BY-NC 4.0 | research lane only; noisy text targets |
+| INCLUDE, 263 signs [R8] | auxiliary isolated-sign supervision and vocabulary coverage | CC BY 4.0 (Zenodo) | ACCEPTED. Signer-disjoint split is **not** established by the published lists; verify or derive signer IDs before claiming generalisation |
+| ISL-Connect, 15 Deaf signers, 500 concepts, leave-one-signer-out [R2] | isolated-sign auxiliary training and signer-independent evaluation | Preprint states CC BY 4.0; confirm it covers the videos and get access | NEEDS-VALIDATION |
+| ISL-5K, 33.5K verified exemplars, 5,560 signs; ISL-Spot benchmark [R1] | sign-in-context auxiliary supervision | Mined from ISH News broadcasts; preprint two days old at review | BLOCKED until licence and source rights are read |
+| iSign [R22] | video/pose-to-text continuous translation research and training | CC BY-NC-SA 4.0 | research lane only |
+| ISLTranslate [R6] | sentence/phrase translation research and training | CC BY-NC 4.0 | research lane only; noisy text targets |
 | ISH-NEWS [R5] | L4 research | source video belongs to owners; evaluation is not signer-independent | NEEDS-VALIDATION |
 
 **Split rule (new):** group by source video and by signer before splitting. A redistributed ISL corpus found 98% of test clips shared a video with training under the earlier row-level split [R7].
@@ -983,25 +925,28 @@ When reading each paper, extract: task definition, dataset, signer split, vocabu
 
 ## 8.5 Visual tracking tools are not the translation model
 
-The following are perception or deployment tools to evaluate. None independently solves continuous ISL translation.
+The following are perception/preprocessing candidates for the server-side model pipeline. None independently solves continuous ISL translation.
 
 - [MediaPipe Holistic Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/holistic_landmarker) — a candidate for face, pose and hand landmark extraction. Its documented output can include 33 pose landmarks, 478 face landmarks and 21 landmarks per hand. These point estimates do not themselves encode ISL grammar, and a landmark may be wrong or unavailable under occlusion or camera limitations.
 - [MediaPipe Hand Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker) — candidate for hand tracking and hand landmarks in a live camera feed. Evaluate tracking stability, handedness, occlusion, rapid movement and mobile/browser runtime.
 - [MMPose](https://github.com/open-mmlab/mmpose) — research option for pose estimation and alternative keypoint models.
-- [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) — candidate for browser model deployment. Evaluate WebGPU support and WASM fallback on actual target browsers; do not assume identical support across platforms.
+- [ONNX Runtime](https://onnxruntime.ai/) — optional server-side export/runtime optimisation candidate only if it outperforms the native PyTorch service. It is not required in the website visitor's browser.
 - [OpenCV](https://opencv.org/) — image/video operations and dataset tooling, not a semantic translation engine.
 
-## 8.6 Browser, PWA and desktop references
+## 8.6 Website camera and remote-inference references
 
 - [Next.js App Router](https://nextjs.org/docs/app) — primary web application framework documentation.
 - [Next.js Progressive Web App guide](https://nextjs.org/docs/app/guides/progressive-web-apps) — service worker, installability and PWA implementation reference. PWA offline behaviour must be tested; it does not guarantee that large models or all server-dependent functions work offline.
 - [Browser camera API: getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) — camera/microphone permissions and secure-context behaviour.
-- [ONNX Runtime WebGPU execution provider](https://onnxruntime.ai/docs/tutorials/web/ep-webgpu.html) — browser inference research reference. Provide WASM/other fallback and capability detection.
-- [Tauri 2 architecture](https://v2.tauri.app/concept/architecture/) and [Tauri + Next.js](https://v2.tauri.app/start/frontend/nextjs/) — possible Windows desktop shell. Prove compatibility with the chosen Next.js output/deployment mode before adopting it.
+- [FastAPI](https://fastapi.tiangolo.com/) — candidate Python API and WebSocket service for remote inference.
+- [WebSocket API](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket) — browser-to-server bidirectional stream transport.
+- [WebRTC](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API) — alternative real-time media transport if frame-over-WebSocket does not meet measured latency/bandwidth needs.
+- [Render free-service limits](https://render.com/docs/free) — deployment limits to account for when choosing a website/API host.
+- [Runpod Serverless](https://www.runpod.io/product/serverless) — example of a GPU inference service; compare current pricing, availability and cold starts before selecting a provider.
 
 ## 8.7 Speech-to-text research: Whisper and Wispr Flow
 
-Speech-to-text is a separate product direction from sign-language recognition. The project may use speech input to help a signer read what a hearing person says, but this does not solve sign-to-speech.
+Speech-to-text is a separate product direction from sign-language recognition. The project may use speech input to help a signer read what a hearing person says, but this does not solve sign-to-speech. Integrate it as a separate website mode after the core stream contracts are in place; do not hold the main sign-to-speech system for it.
 
 [OpenAI Whisper](https://openai.com/index/whisper/) is a public speech-recognition research reference. Its public description explains a large-scale multilingual speech model; the technical paper describes a Transformer encoder-decoder operating on log-Mel audio features and using special task tokens for transcription and translation. The agent should compare it with smaller and streaming-oriented ASR approaches rather than assume the largest model is the best fit for a responsive website.
 
@@ -1013,14 +958,14 @@ Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) as a baseline for web accessibilit
 
 # 9. Proposed technical stack and library responsibilities
 
-> **Stack proposals only.** The following is a disciplined starting point based on the requested product direction. Agents must verify current support, compatibility, licences, security posture and benchmark results before locking dependencies. Do not add a library merely because it is popular. Every dependency must have an identified module, a reason to exist, a maintained release and an exit strategy.
+> **Final stack direction.** The website uses Next.js/React/TypeScript; the remote inference service uses Python/FastAPI/PyTorch. Agents may update package versions or replace an incompatible library, but must preserve the approved website + remote-inference architecture. Do not add libraries without a clear responsibility.
 
 ## 9.1 Frontend and website
 
 | Technology / library | Proposed responsibility | Selection notes |
 |---|---|---|
 | **React** | Component model and interactive application UI. | Use client components for camera, live state, transcript and controls. Keep rendering predictable and avoid unnecessary re-renders during frame processing. |
-| **Next.js App Router** | Main website framework, routing, layouts, server-rendered informational pages and client application shell. | Preferred over a plain React-only SPA because the product also needs a polished website, documentation, landing pages and an application experience. Keep camera/model execution in client-side modules. Verify deployment mode and Tauri compatibility before relying on server-only Next.js features. |
+| **Next.js App Router** | Main website framework, routing, layouts, server-rendered informational pages and client application shell. | Preferred over a plain React-only SPA because the product also needs a polished website, documentation, landing pages and an application experience. Keep camera capture and stream transport in client-side modules; the primary model runs remotely. Use Next.js server features only for website and lightweight application services. |
 | **TypeScript** | Types for application state, model interfaces, API contracts, session events and settings. | Enable strict mode. Do not use broad `any` types to avoid defining model/runtime contracts. |
 | **Tailwind CSS** | Responsive styling, spacing, typography and design tokens. | Use a coherent design system; avoid uncontrolled utility duplication. |
 | **Radix UI primitives** | Accessible interaction foundations such as dialogs, menus, tooltips and popovers. | Prefer accessible primitives over implementing keyboard and focus management from scratch. |
@@ -1028,42 +973,44 @@ Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) as a baseline for web accessibilit
 | **Motion for React** | UI transitions and state-aware interface animation. | Use for purposeful transitions only. Respect reduced-motion preferences and do not animate the live camera feed unnecessarily. |
 | **GSAP (optional)** | Carefully controlled high-fidelity landing-page or marketing sequences. | Do not put GSAP in the live inference path. Add only if Motion for React is insufficient and bundle/performance are measured. |
 | **Lucide React** | Consistent interface icons. | Icons require accessible labels or accompanying text where meaning is not obvious. |
-| **TanStack Query** | Server-state fetching, cache invalidation and request lifecycle. | Not required for high-frequency camera frames or local model inference. Keep live inference state in dedicated stores/workers. |
+| **TanStack Query** | Server-state fetching, cache invalidation and request lifecycle. | Not required for high-frequency camera frames or the WebSocket stream itself. Keep live session/inference state in a dedicated state layer. |
 | **Zod** | Runtime validation of settings, API responses and imported/exported session objects. | Do not trust network payloads or persisted local data merely because TypeScript types exist. |
 | **React Hook Form (optional)** | Accessible settings and onboarding forms. | Use only where form complexity justifies it. |
 | **Vitest + React Testing Library** | Unit and component tests. | Test behaviour and accessible interactions rather than implementation details. |
 | **Playwright** | Browser end-to-end tests and camera/microphone permission scenarios. | Use synthetic or consented test media in CI; avoid collecting private participant recordings in build pipelines. |
 
-## 9.2 Browser camera, perception and inference
+## 9.2 Browser camera capture and streaming
 
-| Technology / library | Proposed responsibility | Selection notes |
+| Technology / library | Responsibility | Selection notes |
 |---|---|---|
-| **MediaDevices.getUserMedia** | Request camera/microphone access after explicit user action. | Requires secure context in normal browser use. Build permission denial, device selection, camera stop and track cleanup paths. |
-| **MediaPipe Tasks Vision** | Candidate generic hand, face and pose landmark extraction. | Treat as a perception baseline only. Evaluate whether the chosen task outputs sufficient information for ISL and whether face/hand/pose models can run together within target latency. |
-| **OpenCV** | Offline image/video preprocessing, dataset inspection, augmentation and research utilities. | Use in Python training/data tools where appropriate; browser inclusion only when required. |
-| **ONNX Runtime Web** | Candidate runtime for executing exported custom models in browsers. | Compare WebGPU and WASM execution providers on actual supported platforms. Do not make WebGPU a mandatory condition for the app to start. |
-| **Web Workers** | Move frame processing and inference away from the main UI thread. | Define message protocols and cancellation; avoid repeatedly copying large image buffers. |
-| **OffscreenCanvas / ImageBitmap** | Efficient frame preprocessing in workers where supported. | Provide compatibility fallback and measure memory copies. |
-| **requestVideoFrameCallback** | Process frames in sync with video frame presentation where supported. | Use capability detection and a fallback scheduler; do not assume browser support is uniform. |
-| **WebAssembly** | CPU-compatible execution path for models or preprocessing where suitable. | Benchmark performance and memory use against WebGPU. |
-| **WebGPU** | Accelerated browser inference where available. | Optional accelerator, not guaranteed platform support. Verify browser/device matrix and runtime fallbacks. |
-| **TensorFlow.js (optional alternative)** | Candidate browser model runtime if its model ecosystem or operator coverage proves superior. | Do not maintain TensorFlow.js and ONNX Runtime Web in production without a clear use case. Benchmark one against the other. |
+| **MediaDevices.getUserMedia** | Request camera access after an explicit user action. | Handle permissions, camera selection, track cleanup and secure-context requirements. |
+| **requestVideoFrameCallback** | Capture frames in sync with the browser's video pipeline where supported. | Provide a tested scheduler fallback. Carry capture timestamps end-to-end. |
+| **ImageBitmap / Canvas** | Resize and encode frames before transmission. | Preserve sufficient resolution for fingers, hand orientation and facial cues; do not downsample based only on bandwidth. |
+| **WebSocket** | Send timestamped image frames and receive incremental recognition/translation events. | Preferred initial transport if the measured latency and bandwidth are acceptable. Use binary messages, backpressure, bounded queues and reconnect handling. |
+| **WebRTC** | Alternative real-time media transport for sustained video streaming. | Adopt if WebSocket frame transport creates unacceptable bandwidth, latency or reliability problems. |
+| **Web Workers** | Keep encoding and stream preparation away from the UI thread. | Browser-side workers are for capture/transport and lightweight preparation, not running the large sign translation model. |
+| **Zod** | Validate server events and client settings. | Use shared/versioned schemas to prevent malformed stream events from corrupting the session. |
 
-## 9.3 Backend and service layer
+The browser must not download the custom sign-language model or execute the main perception, recognition or translation pipeline. It performs camera capture, preview, timestamping and video encoding/transport. All authoritative visual perception, including optional MediaPipe or other landmark extraction used by the model, runs on the remote server.
 
-| Technology / library | Proposed responsibility | Selection notes |
+## 9.3 Backend and remote inference service
+
+| Technology / library | Responsibility | Selection notes |
 |---|---|---|
-| **Python** | Main backend, data processing, training and model-serving language. | Natural fit for ML ecosystem. Keep the production API separate from research notebooks and experiments. |
-| **FastAPI** | HTTP API, settings endpoints, health checks, optional session synchronisation and optional inference endpoints. | Preferred backend framework. Use async only where it benefits I/O; do not assume Python async makes GPU inference faster. |
-| **Pydantic** | Request/response schemas and configuration validation. | Define versioned API contracts and reject malformed inputs. |
-| **PostgreSQL** | Optional account, consent, settings metadata, model-release metadata and opt-in synced transcript metadata. | Do not store raw video or audio by default. Core local mode should not require a database connection. |
-| **SQLAlchemy** | Database access and persistence abstraction. | Use migrations and avoid uncontrolled raw SQL across modules. |
-| **Alembic** | Database schema migrations. | Migrations must be tested forward and, where feasible, rollback behaviour documented. |
-| **Redis (optional)** | Task coordination, caching, rate limiting or job queue support if needed. | Do not add for a small local-first application without a measured requirement. |
-| **Celery/RQ (optional)** | Background jobs such as model preparation or asynchronous opt-in exports. | Not for frame-by-frame inference unless a concrete architecture justifies the latency and orchestration. |
-| **WebSocket (optional)** | Streaming results in server-inference or sync modes. | Use typed/versioned messages, authentication, backpressure, reconnect and cancellation policies. |
-| **Object storage (optional)** | Encrypted storage for user-exported or consented research assets. | Use only with explicit consent, retention rules, access controls and verified rights. Never silently upload session footage. |
-| **Auth.js / OIDC provider (optional)** | Account login if cloud synchronisation or shared workspaces are needed. | Do not require an account merely to use the local sign-to-speech core. |
+| **Python** | Main inference service, data processing, training and evaluation. | Keep research notebooks separate from the deployable service. |
+| **FastAPI** | HTTP API, WebSocket streaming, health checks, session lifecycle and model-serving endpoints. | Primary backend candidate. Use async for network I/O; isolate model execution in controlled inference workers. |
+| **PyTorch** | Server-side visual perception, continuous recognition and sentence translation. | Model weights are hosted server-side. Do not send model files to website visitors. |
+| **Pydantic** | Request, response and streaming-event schemas. | Keep versioned contracts between Next.js and the inference service. |
+| **Uvicorn** | ASGI server for FastAPI. | Configure workers to match model/GPU process lifecycle; avoid loading duplicate model copies unintentionally. |
+| **PostgreSQL (optional)** | User profiles, settings, feedback metadata and session records if required. | Do not block live inference on a database. Raw video is not stored as ordinary session history. |
+| **Redis (optional)** | Session coordination, rate limiting, queue metadata or multi-worker state. | Add only when the deployed service requires shared state or multiple inference workers. |
+| **Object storage (optional)** | Store approved model artefacts and explicitly consented research recordings. | Keep model artefacts versioned. Research recordings require permissions, access controls and retention rules. |
+| **WebSocket / WebRTC** | Browser-to-server real-time transport. | Use one transport initially; keep the transport layer replaceable behind a stable session interface. |
+| **Docker** | Reproducible server and GPU inference deployment. | Pin CUDA/runtime dependencies and verify the target host's GPU compatibility. |
+
+**Service separation:** Deploy the public website separately from the Python inference API when that makes the system more reliable. The website host may serve static/SSR pages and lightweight API routes. The inference service must run where the selected model's RAM, GPU, CUDA and persistent-process requirements are met.
+
+**Hosting rule:** Render may host the website or lightweight API/control service if its current plan supports the workload. Do not assume its free web service can host real-time GPU inference. Current Render documentation lists 512 MB RAM and 0.1 CPU for the free web service and idle spin-down after 15 minutes, with roughly a minute to wake. GPU inference should use a suitable GPU host or a confirmed available GPU allocation. Runpod Serverless is one possible paid-per-use candidate, not a free-tier guarantee. Training may use Kaggle, Google Colab or the user's local GPU; those notebook sessions are not guaranteed always-on inference servers.
 
 ## 9.4 Model research and training
 
@@ -1085,61 +1032,54 @@ Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) as a baseline for web accessibilit
 | **MLflow or Weights & Biases** | Training runs, metrics, artefacts and model registry. | Choose one primary tool. Review data transmission and privacy terms before using a hosted tracker. |
 | **Optuna (optional)** | Hyperparameter optimisation. | Use controlled search budgets and keep the held-out test set untouched. |
 
-## 9.5 Model export and performance optimisation
+## 9.5 Model serving and performance optimisation
 
-- **ONNX:** Candidate portable model interchange/export format. Compare output parity with original PyTorch.
-- **ONNX Runtime Web:** Candidate browser inference runtime, with WebGPU and WASM evaluation.
-- **ONNX Runtime native:** Candidate Windows desktop execution runtime if browser runtime is inadequate.
-- **Quantisation:** Test dynamic, static or other appropriate quantisation only after a reference model is established; report quality degradation and latency/memory changes.
-- **Knowledge distillation:** Train a smaller student from a larger reference model only if the evaluation demonstrates acceptable accuracy retention.
-- **TensorRT (optional):** Investigate where NVIDIA GPU deployment and supported hardware justify it; not a general browser requirement.
-- **OpenVINO (optional):** Investigate CPU/iGPU optimisation for supported Windows devices if it improves real target performance.
-- **Rust (selective):** Use Rust for the Tauri shell, native integration, resource lifecycle or measured performance-critical preprocessing. Do not rewrite the ML pipeline in Rust merely for perceived speed. Python/PyTorch should remain the main research environment until profiling identifies a genuine bottleneck.
+- **Native PyTorch serving:** Start with the trained model running in the Python inference service. Keep a stable model-loading and inference interface.
+- **GPU acceleration:** Use the CUDA-enabled PyTorch build on a compatible GPU host. Measure GPU memory, throughput, batch size, concurrency and per-stage latency.
+- **Model optimisation:** Evaluate `torch.compile`, mixed precision, efficient attention and other current PyTorch-supported optimisations after a correct reference model exists. Keep an unoptimised checkpoint for parity comparisons.
+- **ONNX / TensorRT (optional server-side):** Export or compile only if the deployment host and model operators support it and measured latency/throughput improves without unacceptable quality loss. These are server optimisations, not browser deployment requirements.
+- **Quantisation:** Test suitable dynamic/static or lower-precision methods and report the accuracy/quality impact.
+- **Knowledge distillation:** Use only if it improves deployed throughput while preserving translation quality. It is an optimisation of the full model, not a replacement of the product objective.
+- **Rust (selective):** Rust is not required for model training or initial inference. Consider it only for a measured bottleneck or future desktop integration.
 
-## 9.6 Windows packaging and desktop runtime
+## 9.6 Windows and native applications — future scope only
 
-**Preferred candidate:** Tauri 2 with a React-based frontend and native Rust shell. Evaluate whether the Next.js app should be exported as a static frontend or whether the desktop build should use a dedicated Vite/React entry sharing the same component packages. Do not force a server-rendered Next.js deployment model into Tauri if a static client build or separate web deployment is more reliable.
+Do not implement Windows `.exe`, Tauri, native Android or native iOS applications during the current project. The immediate deliverable is the website. Keep frontend/backend interfaces clean so that a desktop or mobile client can be added later without rewriting the inference service.
 
-**Python sidecar candidate:** If inference cannot run efficiently in the WebView, package a local Python model service or executable. Define a secure IPC mechanism, process lifecycle, model verification, update policy, port binding restrictions and crash recovery. Bind local services only to loopback where possible; do not expose a local inference API to the LAN by default.
+## 9.7 Recommended stack baseline — finalized direction
 
-**Rust decision:** Rust is justified for the Tauri shell, system permissions, secure local IPC, packaging, and a benchmark-proven native component. It is not automatically required for model training, all backend APIs or every performance-sensitive operation. Use profiling to determine which boundaries need native code.
-
-## 9.7 Recommended stack baseline (still subject to validation)
-
-- **Web product:** Next.js App Router + React + strict TypeScript.
-- **UI:** Tailwind CSS + Radix UI/shadcn/ui + Motion for React; GSAP optional for non-core presentation only.
-- **Backend:** Python + FastAPI + Pydantic.
-- **Data:** PostgreSQL for optional cloud metadata; local storage for local session data; no raw-video retention by default.
-- **ML training:** PyTorch, with TorchVision and PyTorch Geometric only where relevant.
-- **Browser perception:** MediaPipe Tasks Vision as a measurable baseline, not a presumed final front end.
-- **Browser inference:** ONNX Runtime Web with capability-based WebGPU/WASM selection.
+- **Website:** Next.js App Router + React + strict TypeScript.
+- **UI:** Tailwind CSS + Radix UI/shadcn/ui + Motion for React; GSAP only for selected non-core visual sequences if justified.
+- **Camera and streaming:** Browser `getUserMedia`, `requestVideoFrameCallback`, frame encoding, WebSocket first; WebRTC if measured requirements justify it.
+- **Backend/API:** Python + FastAPI + Pydantic + Uvicorn.
+- **Inference:** Custom PyTorch model hosted on a remote GPU-capable inference service.
+- **Training:** PyTorch in Kaggle, Google Colab and the user's local GPU as available.
+- **Data:** Dataset adapters, manifests, annotations, signer-disjoint splits and model artefact versioning.
+- **Speech:** Browser Text-to-Speech for translated output; a separate ASR service or provider for speech-to-text, selected independently.
 - **Testing:** Vitest, React Testing Library, Playwright, pytest and model evaluation scripts.
-- **Desktop:** Tauri 2 + Rust shell; Python sidecar only if benchmark and deployment proof justify it.
-- **Speech-to-text:** Separate ASR evaluation path; do not merge into sign recognition model.
+- **Deployment:** Website host plus separate remote inference service. Choose the inference host based on actual GPU/RAM/runtime requirements and current free-credit or pricing availability.
 
-This baseline is a proposal. Any agent may replace a component with a better-maintained, more accurate, safer or more efficient alternative, but must give evidence and migration implications.
+The browser must not download or execute the primary model. The final model and all large weights remain on the inference server.
 
-## 9.8 Verified stack (2026-12-26) — versions read from npm and PyPI on this date
+## 9.8 Verified stack baseline (2026-12-26)
 
-| Layer | Choice | Verdict |
+| Layer | Choice | Status / purpose |
 |---|---|---|
-| Runtime | Node 24 LTS, pnpm 12, Python 3.12, uv | REVISED (tooling made explicit) |
-| Web | Next.js 16.5.3+ with static export, React 19, TypeScript 6.0 strict | REVISED. 16.5.2 fixed several high-severity issues [R24]; TypeScript 7 is out, move after confirming framework and lint support |
-| UI | Tailwind 4, Radix primitives; no GSAP, no TanStack Query in Release 1 | REVISED |
-| Perception | `@mediapipe/tasks-vision` 1.5.x, pinned exactly; Python `mediapipe` for extraction with the same model file | ACCEPTED with parity test |
-| Inference | `onnxruntime-web` 1.31.x, WebGPU then WASM | ACCEPTED |
-| Validation / tests | Zod 4, Vitest 5, Playwright, pytest, ruff | ACCEPTED |
-| Training | PyTorch 2.x (CUDA build matched to driver), MLflow local, DVC | ACCEPTED |
-| Backend, PostgreSQL, Redis, Celery, auth | none in Release 1 | REJECTED for now: no requirement needs them |
-| Desktop | Tauri 2, no sidecar | NEEDS-VALIDATION |
-
----
+| Runtime | Node 24 LTS, pnpm, Python 3.12, uv | Pin exact versions in lockfiles and project configuration. |
+| Web | Next.js, React, strict TypeScript | Website-first application. Verify compatible stable versions when installing. |
+| UI | Tailwind CSS, Radix primitives, Motion for React | Responsive, accessible interface and purposeful animation. |
+| Camera/transport | Browser MediaDevices, WebSocket; WebRTC if required | Camera capture and remote video-frame transport. |
+| API | FastAPI, Pydantic, Uvicorn | Remote inference API and session streaming. |
+| Model | PyTorch | Custom model training and server-side inference. |
+| Data/evaluation | OpenCV, Hugging Face Datasets where licences permit, ELAN exports, pytest | Reproducible data processing and evaluation. |
+| Validation/tests | Zod, Vitest, Playwright, pytest, Ruff | Runtime contracts, browser tests and Python quality checks. |
+| Deployment | Render/Vercel or another website host; separate GPU-capable inference provider | Do not assume free GPU availability or use Render Free as a production GPU inference host. |
 
 # 10. Data collection, annotation and governance requirements
 
 ## 10.1 Data strategy
 
-The model's quality is bounded by the relevance, diversity, correctness and legal usability of its data. The project must not assume that a large number of video files is enough. A smaller dataset with carefully validated continuous signing, diverse signers, meaningful sentence coverage and high-quality annotations may be more useful than a much larger collection of repetitive isolated gestures.
+The model's quality is bounded by the relevance, diversity, correctness and permitted use of its data. Build data pipelines and training code in parallel with the product. If one dataset is unavailable or restricted, continue with other permitted datasets, synthetic pipeline fixtures and properly consented collection rather than stalling the entire project. The project must not assume that a large number of video files is enough. A smaller dataset with carefully validated continuous signing, diverse signers, meaningful sentence coverage and high-quality annotations may be more useful than a much larger collection of repetitive isolated gestures.
 
 The agent must produce a dataset audit before selecting the training corpus. The audit must distinguish: (a) public research datasets; (b) official dictionaries and reference material; (c) project-collected recordings; (d) synthetic or generated samples; and (e) user corrections. Do not merge these into a single anonymous directory. Preserve a source identifier, consent and licence metadata, annotation version, signer/session identity and permitted use for every sample.
 
@@ -1175,7 +1115,7 @@ Create train, validation and test splits by signer identity. Where possible, kee
 
 Augmentation must preserve the linguistic meaning of the sign. Random horizontal flipping may reverse handedness, spatial direction or signer-specific orientation and must not be applied without linguistic validation. Arbitrary rotation, crop, temporal speed change, frame dropping, colour variation and synthetic occlusion can alter movement or remove key information. Each augmentation must be assessed by qualified ISL reviewers on a sample of transformed sequences. Synthetic data may support pretraining or robustness experiments, but synthetic-only evaluation cannot demonstrate real-world translation quality.
 
-# 11. Evaluation framework and measurable quality gates
+# 11. Evaluation framework and measurable quality criteria
 
 No architecture can be declared the best without a shared, reproducible evaluation. Separate evaluation of detection, recognition, translation, live interaction and user experience. Report performance on the same signer-independent test data and describe dataset limitations.
 
@@ -1235,26 +1175,28 @@ Report p50 and p95 latency, frame rate, CPU/GPU use, peak memory, model load tim
 
 Conduct tasks with Deaf ISL users and hearing conversation partners. Measure task completion, whether the hearing partner understood the message, correction rate, time to complete an interaction, user trust, perceived interruption and cognitive burden. Ask participants whether the system misrepresented their intent and whether the uncertainty prompts were helpful. Do not use only developers or hearing people who know a few signs as validation participants. Compensate participants and disclose study limitations.
 
-## 11.7 Release gates added by review (2026-12-26) — [PROPOSED]
+## 11.7 Continuous quality checks — not staged release gates
 
-- Level gates from 0.6, reported with per-signer breakdown and confidence intervals.
-- Parity: Python and TypeScript features match within 1e-4 on shared fixtures; PyTorch and ONNX outputs match within 1e-3, on WASM and WebGPU.
-- Latency targets from F10 measured on the development laptop **and** one mid-range phone.
-- Network test: zero off-origin requests during a session.
-- One Deaf ISL reviewer signs off vocabulary and failure behaviour before any public claim.
+- Evaluate isolated signs, connected phrases and continuous sentences as separate task metrics, but keep them inside one continuous product roadmap rather than separate product releases.
+- Report signer-disjoint and source-video-disjoint results, per-signer breakdowns and confidence intervals where feasible.
+- Measure browser-to-server transport, server inference and end-to-end speech latency.
+- Monitor frame drops, queue growth, network reconnects, GPU memory and concurrent sessions.
+- Use Deaf/native ISL review for vocabulary, grammar, meaning preservation and failure behaviour as soon as reviewers are available. Continue implementation of unblocked modules while arranging this review.
 
 ---
 
 # 12. Security, privacy and responsible product behaviour
 
+**Priority for this project:** Make the remote inference system work reliably first. Maintain ordinary security, permission and safe-data-handling requirements from the beginning, but do not build a local-first architecture or add advanced privacy infrastructure as a prerequisite. Improve privacy controls after the core end-to-end interpreter is functioning.
+
 1. Camera and microphone permissions must be initiated by a clear user action and displayed while active.
 2. The user must be able to stop each capture stream immediately. Stopping a session must stop all media tracks and clear the relevant frame buffers.
-3. Raw video and audio must not be stored or transmitted by default. Any exception must be a separate user-controlled action with a clear purpose and retention period.
+3. Live video frames are transmitted to the remote inference server because server-side inference is the approved architecture. Use encrypted transport, process frames in memory, do not persist raw session video by default, and require a separate clear consent workflow for research recording or retention.
 4. Signer faces, bodies, voices and conversation content are sensitive personal data. Minimise collection and access.
-5. Local history must be optional. Cloud sync must be separate, explicit and revocable.
+5. Session history and transcript retention must be user-controlled. Store only the minimum session data required for the product.
 6. Model-training donations must be independent of ordinary product use and require informed consent.
 7. Do not log transcript text, raw frames, audio samples, access tokens or identifiable signer information in normal telemetry.
-8. Protect local services and sidecars against unauthorised network access. Bind to loopback unless a reviewed use case requires otherwise.
+8. Protect the public inference API, session identifiers, WebSocket/WebRTC endpoints and model-serving infrastructure against unauthorised access, abuse and cross-session data leakage.
 9. Verify model and update artefacts; maintain dependency and licence records; run static analysis and vulnerability checks.
 10. Present uncertainty honestly. Do not label machine output as certified interpretation or legally/medically reliable translation.
 11. Include clear limitations and emergency guidance: the system is an assistive communication aid, not a substitute for a qualified interpreter in high-stakes medical, legal or emergency interactions until proven and appropriately approved.
@@ -1262,7 +1204,7 @@ Conduct tasks with Deaf ISL users and hearing conversation partners. Measure tas
 
 # 13. Website and application experience
 
-The website is the primary product. It should have a polished public-facing landing page and a functional application workspace, with responsive layouts for mobile and desktop. The design must be intentional, modern and technically credible without allowing visual effects to obstruct the core interaction.
+The website is the only current product deliverable. It should have a polished public-facing landing page and a fully functional application workspace, responsive on desktop and mobile browsers. The website must connect to the remote inference service; no model download or local inference setup should be required from visitors. The design must be intentional, modern and technically credible without allowing visual effects to obstruct the core interaction.
 
 ## 13.1 Public website
 
@@ -1275,7 +1217,7 @@ The website is the primary product. It should have a polished public-facing land
 
 ## 13.2 Application workspace
 
-- **Session start:** Explain camera use, permission and local/cloud processing state.
+- **Session start:** Explain camera use, permission and remote server processing state.
 - **Camera setup:** Select camera, show framing guide and confirm that both hands and relevant body areas are visible.
 - **Live status:** Display idle, detecting signing, interpreting, clarification needed, finalising and speaking states.
 - **Transcript:** Display provisional and final text distinctly.
@@ -1283,114 +1225,70 @@ The website is the primary product. It should have a polished public-facing land
 - **Speech output:** Show voice/language controls, repeat, stop and volume/speed preferences.
 - **Separate speech-to-text mode:** Require microphone activation and display a clear listening indicator.
 - **Session history:** Optional and user-controlled; provide clear/delete/export controls.
-- **Settings:** Language, locale, camera, output voice, privacy, processing mode, accessibility and data retention.
+- **Settings:** Language, locale, camera, output voice, accessibility, session history and data retention preferences.
 
 ## 13.3 Design principles
 
 Use a restrained visual hierarchy, high-contrast typography, accessible target sizes, consistent status language, and minimal modal interruption. Keep the live camera view useful but not dominant. Animation should communicate state changes, not decorate every action. The interface must be usable in bright environments and on smaller screens. Support reduced motion and keyboard navigation. Design for a Deaf signer as the primary operator, not only for a hearing person observing the screen.
 
-# 14. Proposed repository and module organisation
+# 14. Repository and module organisation
 
-> **Review 2026-12-26 — [REVISED]** Fewer packages, one home for docs, tests beside code, no backend folders until a backend exists. This tree is what the project archive contains.
-
-```text
-isl-interpreter/
-├── README.md  AGENTS.md  CLAUDE.md  DECISIONS.md  AGENT_PROMPT.md
-├── isl_interpreter_agent_build_plan.md
-├── .env  .env.example  .gitignore
-├── apps/
-│   ├── web/              # Next.js static app
-│   └── desktop/          # Tauri 2 shell (after web L1)
-├── packages/
-│   ├── contracts/        # schemas, types, events, feature schema
-│   ├── capture/          # camera lifecycle, frame source, framing checks
-│   ├── perception/       # MediaPipe worker adapter, normalisation
-│   ├── inference/        # ONNX runtime, windowing, abstention
-│   ├── session/          # state machine, transcript store
-│   ├── speech/           # TTS now, STT later
-│   └── ui/               # tokens and accessible components
-├── ml/
-│   ├── src/islml/        # data, preprocessing, models, training, evaluation, export
-│   ├── configs/  annotations/  manifests/  model_cards/  tests/
-├── data/                 # gitignored; raw and derived data
-├── models/               # gitignored binaries + committed manifests
-├── docs/                 # architecture, adr/, research/, rights/, design/, progress.md
-├── .planr/specs/         # spec, stories, tasks
-├── tests/                # repo checks, e2e, performance
-├── scripts/
-└── .github/workflows/
-```
-
-Dependency direction: `apps → packages → contracts`. Packages do not import apps; `ui` never imports `inference` directly.
-
-<details><summary>Original proposal (superseded, kept for history)</summary>
-
-> **Repository structure proposal.** Adjust only when an agent gives a clear maintainability or deployment reason. Avoid turning this into an unnecessarily complex microservice system.
+The repository must contain the website, remote inference API, full model/training code, shared contracts, tests, data adapters and deployment configuration. Keep the structure modular without introducing unnecessary microservices. The deployable inference service must be capable of running the complete model on an appropriate remote GPU host.
 
 ```text
 isl-interpreter/
-├── apps/
-│   ├── web/                         # Next.js website and application
-│   ├── desktop/                     # Tauri 2 shell and desktop integration
-│   └── docs/                        # User and developer documentation (optional)
-├── packages/
-│   ├── ui/                          # Shared design system and components
-│   ├── contracts/                   # Shared API/event schemas and types
-│   ├── camera/                      # Camera permissions and capture lifecycle
-│   ├── perception/                  # Browser perception adapters
-│   ├── inference/                   # Runtime interfaces and model adapters
-│   ├── session/                     # Session state machine and events
-│   ├── transcript/                  # Provisional/final transcript logic
-│   └── accessibility/               # Accessibility helpers and patterns
-├── backend/
-│   ├── api/                         # FastAPI application
-│   ├── services/                    # Optional application services
-│   ├── persistence/                 # Database models and migrations
-│   └── sidecar/                     # Optional local inference service
-├── ml/
-│   ├── configs/                     # Versioned experiment configurations
-│   ├── data/                        # Data manifests; no restricted raw data committed
-│   ├── datasets/                    # Dataset adapters and validators
-│   ├── annotations/                 # Schemas, guidelines and exports
-│   ├── preprocessing/               # Video/pose/audio preprocessing
-│   ├── models/                      # Candidate architectures
-│   ├── training/                    # Training entry points and losses
-│   ├── evaluation/                  # Metrics, splits and reports
-│   ├── export/                      # ONNX and deployment export
-│   └── model_cards/                 # Model scope, metrics and limitations
-├── tests/
-│   ├── unit/
-│   ├── integration/
-│   ├── e2e/
-│   ├── performance/
-│   └── model_regression/
-├── research/
-│   ├── literature/                  # Paper summaries and evidence register
-│   ├── architecture-decisions/      # ADRs and proposal decisions
-│   ├── dataset-rights/              # Rights and consent register
-│   └── experiment-reviews/          # Reproducible comparison reports
-├── scripts/                         # Developer and data utility scripts
-├── .github/workflows/               # CI and release workflows
 ├── README.md
-├── CONTRIBUTING.md
-├── SECURITY.md
-├── PRIVACY.md
-└── LICENSE                          # Select only after rights review
+├── AGENTS.md
+├── CLAUDE.md
+├── DECISIONS.md
+├── AGENT_PROMPT.md
+├── isl_interpreter_agent_build_plan.md
+├── .env.example
+├── .gitignore
+├── package.json / pnpm-workspace.yaml
+├── pyproject.toml / uv.lock
+├── apps/
+│   └── web/                     # Next.js website and camera/stream client
+├── packages/
+│   ├── contracts/               # Shared API, frame and transcript schemas
+│   ├── capture/                 # Browser camera lifecycle and frame capture
+│   ├── streaming/               # WebSocket/WebRTC transport client
+│   ├── session/                 # Conversation/session state machine
+│   └── ui/                      # Design tokens and accessible components
+├── backend/
+│   ├── api/                     # FastAPI application and streaming endpoints
+│   ├── sessions/                # Per-signer inference session lifecycle
+│   ├── inference/               # Model loading, GPU execution and decoding
+│   ├── services/                # Translation, TTS/ASR integration and settings
+│   └── persistence/             # Optional metadata; no default raw-video storage
+├── ml/
+│   ├── src/islml/               # Datasets, preprocessing, models and utilities
+│   ├── configs/                 # Reproducible training configurations
+│   ├── annotations/             # Schemas and annotation exports
+│   ├── manifests/               # Dataset/split/model manifests
+│   ├── training/                # Training and checkpoint scripts
+│   ├── evaluation/              # Recognition/translation metrics and reports
+│   └── model_cards/             # Scope, metrics and limitations
+├── data/                        # Gitignored; authorised datasets only
+├── models/                      # Gitignored model weights; manifests tracked
+├── docs/                        # Architecture, research, design and progress
+├── .planr/specs/                # User stories and dependency-ordered tasks
+├── tests/                       # Unit, integration, E2E and performance tests
+├── scripts/                     # Setup, data and deployment utilities
+└── .github/workflows/            # CI and deployment workflows
 ```
 
-</details>
-
-Do not put licensed datasets into the repository unless the licence explicitly allows it. Keep raw data in access-controlled storage with versioned manifests. The public repository may contain schemas, code, synthetic test examples and links to approved data sources without redistributing restricted recordings.
+Dependency direction: `apps/web → packages → contracts`; `backend → ml`; shared schemas define the browser/server boundary. The web app must not import the PyTorch model or contain its weights. Keep raw datasets and model binaries out of Git unless their licences and repository size explicitly permit distribution.
 
 # 15. Module boundaries and interface contracts
 
-The agent must define versioned interfaces between modules before parallel implementation. The names below are conceptual contracts; the exact TypeScript/Python types may be refined during architecture review.
+The agent must define versioned interfaces between modules before parallel implementation. The names below are conceptual contracts; the exact TypeScript/Python types may be refined during implementation. Camera frames are transported from the browser to the backend; all model-side visual perception and inference modules execute on the server.
 
 | Module | Responsibility | Contract / output |
 |---|---|---|
 | `CameraProvider` | Request, start, stop and enumerate camera devices. | Device state, media stream, dimensions, permission/error events. |
 | `FrameSource` | Produce sampled frames and timing metadata. | Frame handle or transferable bitmap, timestamp, frame sequence ID. |
-| `PerceptionAdapter` | Extract hand, face and body observations. | Landmark arrays, confidence, missing-data masks and frame timestamp. |
+| `PerceptionAdapter` | Server-side visual perception of full frames and hand/face/body regions, with optional landmark extraction. | Multi-cue visual features, optional landmark arrays, confidence, missing-data masks and frame timestamp. |
 | `SigningActivityDetector` | Distinguish probable signing from idle/non-signing activity. | Activity state, confidence and transition events. |
 | `TemporalFeatureBuffer` | Retain the bounded feature window and model state. | Feature sequence and timing window; explicit reset/cancel. |
 | `SignSequenceModel` | Predict sign sequence or structured latent representation. | Hypotheses, temporal alignment, confidence and unknown regions. |
@@ -1400,7 +1298,7 @@ The agent must define versioned interfaces between modules before parallel imple
 | `TranscriptStore` | Present provisional/final/corrected text and optional local history. | Transcript events with clear status and retention metadata. |
 | `SpeechOutput` | Speak final approved text. | Audio state, queue status, cancel/repeat events. |
 | `SpeechInput` | Separate ASR microphone mode. | Interim/final transcript and explicit recording state. |
-| `PrivacyController` | Enforce capture, storage and network consent. | Permission state, processing mode, data-handling decision. |
+| `SessionDataController` | Enforce camera/microphone permission and baseline session-data handling. | Permission state, transmission state and data-handling decision. |
 | `ModelRegistry` | Identify compatible model versions and capabilities. | Model metadata, hash, supported inputs/languages and release status. |
 | `Diagnostics` | Measure performance and failures. | Redacted metrics and user-approved diagnostic bundle. |
 
@@ -1421,12 +1319,13 @@ A feature is not complete merely because it renders a screen or returns a hard-c
 - Approved translations can be spoken through TTS.
 - Microphone speech-to-text is a separate, explicitly activated mode.
 - Camera/microphone capture stops reliably when the user stops the session or revokes permission.
-- Privacy defaults and retention controls are implemented, not just described.
+- Secure server streaming, camera controls and retention defaults are implemented, not just described.
+- No model weights are downloaded by the website visitor; the live model runs remotely.
 - Errors and limitations are visible and recoverable.
 
-## 16.2 Model release gate
+## 16.2 Model quality and integration requirements
 
-Before a model is integrated into a public demo or release, provide:
+As the model is built and integrated, maintain the following evidence. Do not wait for every metric to reach its eventual target before continuing work on the website, API, data tooling or other unblocked model components. Before describing a model as validated or presenting it as a working capability, provide:
 
 - Model architecture, version, parameter count and input/output specification.
 - Dataset/source list with licences, rights and permitted use.
@@ -1434,19 +1333,19 @@ Before a model is integrated into a public demo or release, provide:
 - Metrics with sample counts and confidence intervals where feasible.
 - Human review of semantic translation quality.
 - Error analysis and known limitations.
-- Latency/memory/runtime benchmarks on target devices.
+- Latency/memory/runtime benchmarks on the target remote inference server and supported client browsers.
 - Export parity test if using ONNX or another deployment format.
 - Model card with supported languages, vocabulary/domain, camera conditions and out-of-scope use.
 
-## 16.3 Desktop release gate
+## 16.3 Website and inference deployment gate
 
-- Clean install and uninstall test on a supported Windows version.
-- No developer toolchain required on the user's machine.
-- Camera and microphone permissions work and can be revoked.
-- Model artefacts are integrity-checked and versioned.
-- Desktop updates are signed/verified according to the chosen distribution plan.
-- Sidecar lifecycle and local API exposure are secured.
-- Privacy and diagnostic controls match the website.
+- Website deploys to a public HTTPS address and opens on supported desktop and mobile browsers.
+- The website connects to the deployed inference API using the agreed streaming transport.
+- Model weights remain server-side; visitor browsers do not download the custom model.
+- Remote model loading, health checks, session creation/cleanup and inference errors are observable.
+- Test a cold start, normal active session, network interruption and reconnection.
+- The server host has sufficient RAM/GPU resources for the selected model; do not claim a free CPU tier is adequate without measurements.
+- No raw video is persisted as normal session history.
 
 ## 16.4 No fabricated performance
 
@@ -1454,65 +1353,31 @@ Never hard-code a success rate, pretend a model is real when it is mocked, or pr
 
 # 17. Instructions to the next AI agent or development team
 
-This document is the working product specification and research handoff. The agent receiving it must treat it as context and a set of requirements to assess, not as an unquestionable implementation recipe. The agent must first understand the product goal, scope, feature definitions, system boundaries, data constraints and evaluation requirements. It must then perform its own up-to-date research on the parts relevant to its task, inspect original papers, official documentation, dataset cards and licences, and compare the proposals with credible alternatives. It must not simply repeat this document or accept every proposed technique because it appears here.
+This is the finalized product specification. Read it and the repository instructions, then execute. Do not return another project-wide research/design review, do not ask the user to approve the plan again, and do not stop after presenting alternatives. The project direction is already decided: build the complete website-based continuous ISL-to-English-text-and-speech system with remote server-side inference.
 
-## 17.1 Required first response after reading this document
+The agent is expected to own implementation. Inspect the actual repository, verify the environment, configure the website and remote inference service, and begin the dependency-based build order. Research is performed just in time for concrete engineering choices, not as a separate phase that delays coding. If a documented library is outdated or unsuitable, replace it with a current compatible option, record the reason in the decision log and continue. Do not ask the user to resolve routine package, architecture or implementation choices.
 
-Before writing production code, the agent must return a structured review containing:
+## 17.1 First actions after reading this document
 
-1. **Understanding of the product:** Restate the sign-to-spoken-language goal, the primary user, the first target language and the distinction between the core system and separate/future modules.
-2. **Scope confirmation:** Confirm that the current product is a software-only website; no wearable hardware is in current scope; a Windows executable is a later packaging target; mobile app packaging is a later independent delivery target; speech-to-text is separate; text-to-ISL is future scope.
-3. **Research findings:** Identify current relevant research, official APIs, model/runtime options, datasets and licensing restrictions. Include publication dates and distinguish paper publication from dataset release/version dates.
-4. **Feature review:** Identify missing, duplicated, ambiguous or incorrectly ordered features. Preserve the feature IDs when recommending changes; propose new IDs for additional features.
-5. **Architecture review:** Compare all three system architecture proposals and recommend one with explicit trade-offs. A different architecture may be proposed.
-6. **Model review:** Compare the three ranked neural model candidates and any better alternative. Explain why the proposed rank order should be accepted or changed.
-7. **Stack review:** Verify package health, current support, compatibility, licences, target-platform support and model-runtime feasibility. Do not lock versions without checking the official release documentation.
-8. **Data and rights review:** Identify which datasets are suitable for research, commercial work, evaluation or not usable until permission is obtained. Clearly identify unavailable or uncertain rights.
-9. **Risks and unknowns:** State what cannot be established from public evidence, what requires Deaf/ISL expert input, and what experiments would resolve uncertainty.
-10. **Decision register:** Mark each major proposal `[ACCEPTED]`, `[REJECTED]`, `[NEEDS-VALIDATION]` or `[BLOCKED]` with a reason and evidence.
-11. **Recommended next implementation boundary:** Recommend one independently testable feature/module to implement first, with its dependencies and acceptance checks. Do not write a full codebase before the architecture and interfaces are agreed.
+1. Inspect the repository and read `README.md`, `AGENTS.md`, `CLAUDE.md`, `DECISIONS.md`, the feature specifications and task dependencies.
+2. Check the development environment, available GPU/VRAM, storage, Python/Node toolchains and environment variables. Never print secrets.
+3. Initialise or repair Git and create a working branch if needed.
+4. Establish the website, remote FastAPI inference service, shared contracts and local development workflow.
+5. Implement the camera-to-server streaming path and the complete model-serving contract. Do not create browser-side model downloads.
+6. Build the full multi-cue continuous recognition and translation pipeline, connecting each module as it becomes available. Do not stop at isolated signs or a canned demo.
+7. Use the permitted datasets and available Kaggle/Colab/local GPU compute. If a dataset or Deaf/native ISL reviewer is unavailable, continue with lawful available data, data adapters, annotation tooling, model code and all unblocked engineering work. Clearly mark linguistic validation as pending; never fabricate human labels or claim reviewer approval.
+8. Deploy the website and inference service to suitable providers when the code can run end-to-end. Select hosting based on actual resource requirements; do not assume a free plan includes a GPU or an always-on service.
+9. Keep tests, model evaluation, documentation and `docs/progress.md` updated throughout implementation.
 
-## 17.2 Proposal decision protocol
+## 17.2 Technical decision protocol
 
-Every substantive technical proposal in this document is initially only a proposal. The reviewing agent must use one of these exact labels:
+The product scope and server-side website architecture are accepted. The agent may choose or replace implementation details autonomously when necessary for correctness, compatibility, performance or maintainability. Record substantive choices as `[ACCEPTED]`, `[REVISED]`, `[REJECTED]`, `[NEEDS-VALIDATION]`, `[BLOCKED]`, `[IMPLEMENTED]` or `[VERIFIED]` in the decision log. Do not wait for user approval for ordinary engineering choices. Ask only before material expenditure, use of user credentials, irreversible/destructive actions, a product-scope change, or a genuinely blocked legal/data-consent decision.
 
-- `[PROPOSED]` — an option that has been identified but not yet accepted.
-- `[ACCEPTED]` — a decision supported by evidence and approved for this project.
-- `[REJECTED]` — an option that should not be used; record the exact rejection reason.
-- `[NEEDS-VALIDATION]` — promising but requires an experiment, benchmark, expert review or rights check.
-- `[BLOCKED]` — cannot proceed until a stated dependency, licence, consent, hardware, access or decision is resolved.
-- `[IMPLEMENTED]` — implemented and merged, with commit or artifact reference.
-- `[VERIFIED]` — acceptance criteria passed with test evidence.
-
-When rejecting a proposal, use this format:
-
-```text
-Proposal ID: [exact section or proposal name]
-Status: [REJECTED]
-Reason: [specific technical/product/legal/privacy/deployment issue]
-Evidence: [paper, official documentation, benchmark or reproduced test]
-Replacement: [alternative, or “none yet”]
-Migration impact: [what changes in the design, data, interface or repository]
-Open question: [what remains unresolved]
-```
-
-Do not silently delete or rewrite another agent's decision. Add a new decision record that explains the change. If two agents disagree, preserve both positions and ask the user to resolve a product-level decision when evidence cannot settle it.
+When rejecting a technical proposal, record its name, precise reason, evidence, affected requirement, replacement and consequences. Preserve the history rather than silently deleting earlier decisions.
 
 ## 17.3 Rules for separate feature implementation sessions
 
-A feature section is intended to be portable into a new AI session. When an agent receives an individual feature section, it must:
-
-- Read the synopsis, scope, principles, dependencies, interface contracts and acceptance criteria from this document or request the complete document if the feature excerpt does not include them.
-- Treat the feature's plain-language definition as the required product behaviour.
-- Treat its technical research proposals as candidates, not mandated implementation choices.
-- Check current official documentation and relevant papers for the chosen approach.
-- Inspect the existing repository and current interfaces before modifying files.
-- Reuse agreed contracts, design tokens and shared components.
-- Implement only the requested feature and necessary dependencies; do not rewrite unrelated modules.
-- Add unit, integration and end-to-end tests appropriate to the feature.
-- Document setup, environment variables, model files, permissions, known limitations and manual validation steps.
-- Report every changed file, command executed, test result, known failure and remaining task.
-- Never claim a test passed if it was not executed. Never claim a real model exists if the feature is currently mocked.
+A feature section may be copied into a separate AI session. The agent receiving it must read the project synopsis, scope, core principles, dependencies, interface contracts and acceptance criteria. It must implement the requested feature against the existing repository and remote-inference architecture, reuse existing contracts and design tokens, and avoid rewriting unrelated modules. It may choose better technical methods without waiting for approval, but must preserve user-visible behaviour and record material changes.
 
 ## 17.4 Feature completion report template
 
@@ -1521,32 +1386,30 @@ Feature ID and name:
 Status: [IMPLEMENTED] / [NEEDS-VALIDATION] / [BLOCKED]
 Product behaviour implemented:
 Architecture/technique selected:
-Alternatives evaluated:
 Files created or changed:
 Interface contracts used or changed:
-Tests added:
-Tests executed and results:
+Tests added and executed:
+Test results:
 Manual verification performed:
 Performance measurements:
-Privacy/data-handling implications:
 Known limitations and failure cases:
-Open decisions:
-Next dependency or recommended feature:
+Open blockers:
+Next dependency or recommended task:
 ```
 
 ## 17.5 Collaboration between agents
 
-Different agents may research datasets, model architecture, UI, backend, deployment or individual features. They must not independently redefine shared terms, API contracts, transcript states, model output schemas or privacy rules. Use the shared contract section and maintain a versioned architecture decision record. If an agent proposes a breaking change, it must describe which modules and existing work are affected. Keep model research separate from product UI implementation, and keep the separate speech-to-text module from contaminating the sign-recognition pipeline.
+Different agents may work on the website, backend, model, data pipeline, evaluation and deployment. They must not independently redefine shared API contracts, model input/output schemas, stream events, transcript states or session identifiers. Use shared contracts and keep changes compatible. If a breaking change is necessary, update all affected modules and document it. Parallel agents must work on separate files or branches and reconcile changes before merge.
 
 ## 17.6 Research and evidence quality
 
-Prefer original peer-reviewed papers, official project repositories, technical documentation, dataset cards, licence texts and independently reproducible benchmarks. Record dates. A vendor marketing page can help explain user-facing product behaviour but is not sufficient evidence for proprietary model internals or comparative accuracy. A preprint is useful research evidence but must be labelled as a preprint and assessed for experimental quality. Verify that the cited paper title, authors, URL and claims match. Where sources conflict, describe the disagreement rather than selecting the most convenient number.
+Research only what is needed to make or improve an implementation decision. Prefer original peer-reviewed papers, official project repositories, technical documentation, dataset cards and licence texts. Record source dates and distinguish preprints from peer-reviewed work. Never claim unsupported accuracy, latency or universal ISL coverage. This evidence discipline must improve implementation, not become a reason to pause it.
 
-## 17.7 Implementation priority without a timeline
+## 17.7 Implementation priority — complete integrated system
 
-The implementation order should follow dependencies, not a calendar. A sound first technical vertical slice is: camera permissions and capture → visible framing/status → landmark/feature extraction → stored test sequence → one baseline recognition model → transcript display → confidence/abstention → TTS. The team should first prove the data and inference contracts on a small, legally usable and signer-reviewed sample. Continuous natural conversation remains the product objective, but the system must expand from measured baselines rather than falsely claiming a complete solution from an isolated-sign demo.
+Follow dependencies, but keep the final system target intact. Build and connect: website foundation and contracts → camera capture and remote streaming → server-side multi-cue perception → signing activity and temporal sequence modelling → ISL linguistic representation → context-aware English translation → confidence/clarification → transcript and TTS → separate speech-to-text companion mode → session correction/history → deployment, diagnostics and evaluation. In parallel, build dataset adapters, annotation/data tooling, training scripts, model checkpoints and evaluation harnesses.
 
----
+Do not treat isolated-sign recognition as the product endpoint. Use isolated-sign data as one source of learning where appropriate, while developing the continuous sequence and sentence-translation pipeline. Do not defer the complete architecture to a later product level. Integrate end-to-end frequently, run tests as part of each task, fix problems, and continue until the website can demonstrate real live signing flowing through the remote model to text and speech.
 
 # 18. Verified research register (2026-12-26)
 
@@ -1561,7 +1424,7 @@ The implementation order should follow dependencies, not a calendar. A sound fir
 | R5 | [ISH-NEWS](https://www.nature.com/articles/s41598-026-60893-0) | Scientific Reports, Jul 2026 | scope, not signer-independent |
 | R6 | [ISLTranslate repository](https://github.com/Exploration-Lab/ISLTranslate) | official repo | licence, reference-text check |
 | R7 | [GloSL ISL card](https://huggingface.co/datasets/pedroodb/glosl-isl) | third-party dataset card | split leakage |
-| R8 | [INCLUDE, Zenodo 4010759](https://zenodo.org/records/4010759) | official, CC BY 4.0 | L1 data |
+| R8 | [INCLUDE, Zenodo 4010759](https://zenodo.org/records/4010759) | official, CC BY 4.0 | isolated-sign data; not continuous sentence translation |
 | R9 | [Online CSLR and translation](https://aclanthology.org/2024.emnlp-main.619) | EMNLP 2024 | sliding-window method |
 | R10 | [SHuBERT](https://arxiv.org/abs/2411.16765) | preprint, 2024–2025 | pose pretraining |
 | R11 | [Uni-Sign](https://arxiv.org/pdf/2501.15187v2); [licence as reported](https://huggingface.co/0xRafie/uni-sign-sibi) | ICLR 2025; third-party card | pretraining, weight licence |
@@ -1578,6 +1441,9 @@ The implementation order should follow dependencies, not a calendar. A sound fir
 | R22 | [iSign](https://aclanthology.org/2024.findings-acl.643) | ACL Findings 2024 | dataset |
 | R23 | [BOBSL release note](https://bbc.in/3HIlw6v) | BBC | non-commercial |
 | R24 | [Next.js release tracker](https://changelogs.us/nextjs/) and npm registry | secondary + registry | 16.5.3 |
+| R25 | [Render free services](https://render.com/docs/free) | official docs, checked 26 Dec 2026 | free web-service constraints; not GPU model hosting |
+| R26 | [Runpod Serverless pricing](https://docs.runpod.io/serverless/pricing) | official docs, updated 11 Dec 2026 | pay-per-second serverless GPU inference; compute and cold-start billing |
+| R27 | [Google Colab FAQ](https://research.google.com/colaboratory/faq.html) | official docs, checked 26 Dec 2026 | GPU availability and runtime limits are variable, not guaranteed |
 
 **Corrections to the original text**
 
@@ -1586,19 +1452,21 @@ The implementation order should follow dependencies, not a calendar. A sound fir
 
 ---
 
-# 19. Build order (dependency-based)
+# 19. Execution organisation — integrated workstreams, not staged releases
 
-1. Foundation and contracts (US-001).
-2. Capture, framing, perception worker (US-002, US-003).
-3. Data manifests, rights register, splits, evaluation harness (US-004).
-4. Baseline sign model, export parity (US-005).
-5. Live recognition with abstention, transcript (US-006).
-6. Speech, workspace, phrase board (US-007): **L1 release**.
-7. Phrases, fingerspelling, sentence layer (US-008): L2 and L3.
-8. Desktop (US-009) and speech-to-text (US-010).
+The coding agent owns the complete deliverable. Run the following workstreams in parallel wherever dependencies allow, and integrate them continuously. This is not a sequence of reduced product releases.
 
-Stories and tasks are in `.planr/specs/SPEC-001-isl-interpreter/`.
+**Workstream A — Website and live interaction:** Build the polished responsive site, application workspace, camera permission/framing, live capture, stream state, transcript, TTS, controls and accessible conversation flow.
 
+**Workstream B — Remote inference platform:** Build the FastAPI service, session lifecycle, streaming transport, model-serving adapter, GPU worker management, result events, health checks and deployment configuration.
+
+**Workstream C — Complete continuous ISL model:** Build the multi-cue RGB video perception model, detailed hand/face/body branches, complementary pose/landmark features, temporal sequence encoder, signing activity and boundary components, linguistic representation, English translation decoder, confidence and clarification logic. Do not substitute isolated-sign recognition for the continuous model objective.
+
+**Workstream D — Data and training:** Implement dataset adapters, rights/provenance manifests, annotation imports, signer/source-video-disjoint splits, preprocessing, training, checkpointing, evaluation and reproducible experiment records. Use Kaggle, Colab and local GPU compute as available. Continue with lawful available sources and synthetic engineering fixtures when one dataset or reviewer is unavailable; do not fabricate real ISL labels or validation results.
+
+**Workstream E — Integration, quality and deployment:** Maintain shared contracts, automated tests, end-to-end replay, performance measurement, hosted website, remote GPU inference deployment, demo preparation and documentation.
+
+Integrate a real camera-to-server-to-model-to-English-text-to-speech path as early as the components permit, then continuously improve the full model and user experience. Never stop at an isolated-word demo, mocked output, canned audio or disconnected UI. Keep the complete product objective unchanged. Update `.planr/specs/SPEC-001-isl-interpreter/` and `docs/progress.md` to match this finalized direction.
 ---
 
 # Appendix A. Search audit — 150 distinct research queries
@@ -1819,68 +1687,101 @@ The sources below are a starting register, not a substitute for reading the exac
 
 ---
 
-# Appendix C. Initial decision register
+# Appendix C. Final decision register
 
-All entries begin as proposals unless the user explicitly approves them after review.
+The following decisions are final for the current build. The agent may refine implementation details and record evidence, but must not reopen the product scope or wait for another approval round.
 
-| Decision ID | Topic | Initial status | Required next action |
+| Decision ID | Topic | Final status | Execution direction |
 |---|---|---|---|
-| ADR-001 | Primary product is a software-only ISL sign-to-spoken-language website | `[PROPOSED]` | Confirm scope; no wearable hardware in current project. |
-| ADR-002 | React + TypeScript + Next.js website | `[PROPOSED]` | Verify current Next.js capabilities, browser camera requirements and deployment constraints. |
-| ADR-003 | Python + FastAPI backend | `[PROPOSED]` | Define which backend features are actually required for local-first mode. |
-| ADR-004 | PyTorch custom sign model research | `[PROPOSED]` | Compare three model families and validate from-scratch versus transfer-learning boundary. |
-| ADR-005 | Multi-stream model with CTC and Transformer translation as first candidate | `[NEEDS-VALIDATION]` | Run baselines and ablations on lawful signer-disjoint ISL data. |
-| ADR-006 | Gloss-free end-to-end translation | `[NEEDS-VALIDATION]` | Compare against gloss-assisted training on the same data and evaluation split. |
-| ADR-007 | Landmark-first graph model | `[NEEDS-VALIDATION]` | Benchmark detail loss, robustness and speed against RGB features. |
-| ADR-008 | MediaPipe as perception baseline | `[PROPOSED]` | Evaluate hand, face and body tracking on ISL samples and target devices. |
-| ADR-009 | ONNX Runtime Web for browser inference | `[PROPOSED]` | Test WebGPU and WASM across actual browser/device matrix. |
-| ADR-010 | Tauri 2 for Windows executable | `[PROPOSED]` | Build a minimal packaging proof and test Next.js integration, camera APIs and sidecar requirements. |
-| ADR-011 | Rust for desktop/native boundary only | `[PROPOSED]` | Use profiling to identify any additional bottleneck requiring native implementation. |
-| ADR-012 | Local-first camera processing | `[PROPOSED]` | Verify network behaviour and runtime feasibility. |
-| ADR-013 | Optional explicit cloud fallback | `[PROPOSED]` | Threat-model data transfer and compare user value/cost. |
-| ADR-014 | Speech-to-text as separate module | `[ACCEPTED AS PRODUCT SCOPE]` | Keep interface and model pipeline independent from ISL recognition. |
-| ADR-015 | Future text-to-ISL/avatar output | `[FUTURE / NOT IN CURRENT RELEASE]` | Research separately with Deaf/native ISL reviewers. |
-| ADR-016 | Dataset commercial rights | `[BLOCKED UNTIL RIGHTS AUDIT]` | Confirm dataset-specific licences and written permissions. |
-| ADR-017 | 100% accuracy / zero latency | `[REJECTED AS GUARANTEE]` | Replace with measurable quality, latency and uncertainty targets. |
+| ADR-001 | Product scope | `[ACCEPTED]` | Website only; responsive desktop/mobile browser experience. |
+| ADR-002 | Frontend | `[ACCEPTED]` | React + TypeScript + Next.js. |
+| ADR-003 | Inference architecture | `[ACCEPTED]` | Remote server-side inference; no browser model download or local model execution. |
+| ADR-004 | Backend | `[ACCEPTED]` | Python + FastAPI service with streaming session support. |
+| ADR-005 | Custom model | `[ACCEPTED]` | Build our own continuous multi-cue ISL recognition and translation model with our own task-model weights. |
+| ADR-006 | Model direction | `[ACCEPTED]` | Full multi-stream RGB video model is the primary architecture; hand/face/body and optional pose/landmark streams support continuous temporal recognition and translation. |
+| ADR-007 | Landmark/graph features | `[SUPPORTING COMPONENT]` | Use as optional complementary visual/geometry features; do not make landmark-only recognition the main model. |
+| ADR-008 | Training compute | `[ACCEPTED]` | Use Kaggle, Google Colab and local GPU as available; deploy inference separately on suitable server compute. |
+| ADR-009 | Output language | `[ACCEPTED]` | English for the initial integrated website experience. |
+| ADR-010 | Continuous signing | `[ACCEPTED]` | Full continuous sequence and sentence translation is the product target from the beginning; no L1-L4 release gates. |
+| ADR-011 | Speech-to-text | `[ACCEPTED]` | Separate companion module and model pipeline. |
+| ADR-012 | Text-to-ISL | `[FUTURE]` | Not part of the current website build. |
+| ADR-013 | Desktop/mobile native apps | `[DEFERRED]` | No Windows `.exe` or native mobile apps in the current project. |
+| ADR-014 | Wearable hardware | `[OUT OF SCOPE]` | No gloves, wristbands, EMG, IMU or custom camera hardware. |
+| ADR-015 | Data rights | `[ACTIVE ENGINEERING REQUIREMENT]` | Use datasets only under their actual permitted terms; continue with alternative lawful data and unblocked tasks if one source is unavailable. |
+| ADR-016 | Quality claims | `[ACCEPTED]` | No fabricated metrics, no 100% accuracy or zero-latency guarantees; continuously measure real results. |
+| ADR-017 | Hosting | `[ACCEPTED DIRECTION]` | Deploy the website and remote inference service separately when needed. Use suitable GPU hosting for the model; Render Free may host lightweight services only if measured limits permit. |
+| ADR-018 | Security/data handling | `[BASELINE REQUIREMENT]` | Use encrypted transport, session isolation and safe handling. Do not build a local-first privacy architecture or let advanced privacy work block the core remote interpreter. |
 
----
+### C.1 Superseded review decisions
 
-## C.1 Review entries, 2026-12-26 (reviewer recommendations; approve in `DECISIONS.md`)
-
-| ID | Verdict | Decision and reason |
-|---|---|---|
-| ADR-001 | ACCEPTED | Software-only web product |
-| ADR-002 | REVISED | Next.js static export so one build serves web and Tauri |
-| ADR-003 | REVISED | No backend in Release 1; Python is for ML |
-| ADR-004 | ACCEPTED | PyTorch |
-| ADR-005 | REVISED | Landmark temporal model + sliding window first; multi-stream later |
-| ADR-006 | REJECTED (Release 1) | Translation quality too low [R3][R4] |
-| ADR-007 | REVISED | Promoted to primary; detail loss still NEEDS-VALIDATION |
-| ADR-008 | ACCEPTED | Baseline, with parity contract |
-| ADR-009 | ACCEPTED | WebGPU with WASM fallback |
-| ADR-010 | NEEDS-VALIDATION | Prove in WebView2 |
-| ADR-011 | ACCEPTED | Rust only at the desktop boundary |
-| ADR-012 | ACCEPTED | Local-first |
-| ADR-013 | REJECTED (Release 1) | No cloud fallback |
-| ADR-014 | ACCEPTED | STT separate |
-| ADR-015 | ACCEPTED | Future only |
-| ADR-016 | REVISED | Two data lanes and a rights register |
-| ADR-017 | ACCEPTED | No perfection guarantees |
-| ADR-018 | NEEDS APPROVAL | Capability levels L1–L4 |
-| ADR-019 | NEEDS APPROVAL | Own weights with own self-supervised pretraining |
-| ADR-020 | PROPOSED | Versioned feature schema shared by training and runtime |
-| ADR-021 | PROPOSED | Signer- and video-disjoint splits |
-| ADR-022 | PROPOSED | Browser TTS first; Piper not bundled |
-| ADR-023 | PROPOSED | STT on-device, or explicit consent |
-| ADR-024 | NEEDS APPROVAL | English first |
-| ADR-025 | PROPOSED | Consent records ready for DPDP |
-| ADR-026 | BLOCKED | ISL-5K / news-derived data pending rights |
-| ADR-027 | PROPOSED | pnpm + uv monorepo |
-
----
+The earlier review proposed local-first browser inference, staged L1-L4 product releases, no backend for Release 1, ONNX Runtime Web as the primary model runtime, and early desktop packaging. Those recommendations are superseded by the user's final direction recorded in the execution directive at the end of this document. They remain only as historical research context and must not be used to redirect the current implementation.
 
 # Appendix D. Project completion definition
 
-The project should be considered a credible first release only when it can demonstrate a clearly defined, signer-validated ISL scope through the website; capture and interpret live signing under stated camera conditions; produce a faithful spoken-language output or safely abstain; operate with transparent camera and privacy controls; show repeatable evaluation on held-out signers; distinguish validated capabilities from experimental ones; and provide a documented route to the Windows desktop package. A system that recognises a few isolated hand poses, plays a canned audio file, or displays a prewritten sentence is a prototype of a user interface, not a completed sign-language translation system.
+The website project is complete when it can capture live signing, stream it to the remote inference service, interpret continuous ISL with the integrated custom multi-cue model, produce a faithful English text translation and spoken output, handle uncertainty and connection failures, and provide repeatable evaluation evidence on held-out signers. It must be a functioning end-to-end system rather than a collection of disconnected screens or isolated-sign examples. A system that recognises a few isolated hand poses, plays a canned audio file, or displays a prewritten sentence is not the intended deliverable.
 
-The ultimate direction remains broader: continuous, context-aware, useful ISL communication that can operate in ordinary interactions. That goal must drive the research and engineering, while each released capability remains limited to what the data, validation and measured performance actually support.
+The website must be engineered toward the complete continuous, context-aware interpreter defined in this specification. Evaluation must report what works and where it fails, but capability levels must not be used to reduce the required build scope.
+
+---
+
+# FINAL EXECUTION DIRECTIVE — USER APPROVED
+
+**This section is the final authority for every AI agent, coding agent and development session that reads this document. It supersedes any earlier proposal, review note, architecture comparison, release-level table, repository note or agent instruction that conflicts with it.**
+
+The plan is finalized. Do not ask the user to review the plan again. Do not produce another project-wide research report. Do not stop to debate whether to build the whole system or whether the project should be reduced to a smaller demonstration. Read the specification, inspect the repository and begin implementation immediately.
+
+## Approved product
+
+Build the complete Indian Sign Language Interpreter as a **website first**. The primary user experience is live ISL signing captured through the visitor's ordinary camera and translated into meaningful English text and audible speech. The intended system includes continuous signing, both hands and detailed hand configurations, facial and body/non-manual cues, phrase boundaries, sequence recognition, ISL-aware linguistic representation, context-aware sentence translation, confidence and clarification, live transcript, TTS, conversation workspace and a separate speech-to-text companion mode. Do not reduce the product to a fixed gesture dictionary or isolated-word-only demo.
+
+## Approved runtime architecture
+
+The website is a lightweight client. It captures and streams timestamped camera frames to a **remote Python inference service** over an encrypted, low-latency connection. The server hosts the custom model and performs visual perception, continuous recognition and translation using available CPU/GPU compute. The server streams results back to the website. The website displays the transcript and plays speech. **Do not run the main ISL model in the visitor's browser and do not require visitors to download model weights.**
+
+Use Next.js, React and TypeScript for the website, and Python, FastAPI and PyTorch for the inference backend unless an implementation-level compatibility issue requires a documented replacement. Use WebSocket as the initial stream transport; choose WebRTC if implementation measurements show that it is materially better for continuous video. Deploy the web frontend and model inference service separately where necessary. Render may be used for the website or lightweight API components when suitable, but do not assume a free Render service can host GPU inference. Use available Kaggle, Google Colab and local GPU compute for training, and a suitable remote GPU provider for hosted inference. The hosting provider is an engineering choice; the requirement for remote server inference is fixed.
+
+## Approved model direction
+
+Build our own continuous, multi-cue sign recognition and translation model. The primary architecture should preserve detailed video information while using hand, face, body and pose/landmark streams as useful supporting representations. Use temporal sequence modelling and a sentence-generation/translation component. The model must be designed for connected signing and sentence interpretation from the start. Isolated-sign datasets may contribute to auxiliary learning, but isolated recognition is not the product endpoint. Do not treat a lack of continuous data as permission to pretend isolated labels are sentence translations; use lawful sentence data, build annotation/data tooling and continue all unblocked model engineering. Use our own task-model weights and training pipeline. Improve the architecture where evidence and implementation results justify it, without changing the approved product objective.
+
+## Explicitly removed from current scope
+
+- Local-first browser inference, browser-side execution of the main model, and large model downloads to visitors.
+- L1/L2/L3/L4 as separate product releases or gates that postpone continuous translation.
+- A further project-wide review or approval phase before coding.
+- Windows `.exe`, Tauri packaging and native Android/iOS applications.
+- Gloves, wristbands, EMG, IMU, smart glasses and all other custom hardware.
+- Business plans, monetisation work or commercial product strategy.
+
+Speech-to-text remains a separate companion feature. Text-to-ISL remains a future direction. The current deliverable is the website and its remote inference service.
+
+## Execution rules
+
+1. Start coding immediately after inspecting the supplied repository and environment.
+2. Build the full integrated architecture through dependency-ordered implementation, not through separate reduced product releases.
+3. Work autonomously on ordinary technical choices. Do not ask the user to approve every library, method, code change or model experiment.
+4. Use AI tools, coding agents, Kaggle, Colab, the user's local GPU and available permitted datasets to accelerate development.
+5. If one dataset, package or hosting option is unavailable, continue with suitable alternatives and all unblocked work. Do not let a single blocker stop the project.
+6. Implement tests and evaluate continuously, but do not use testing as a reason to postpone implementation. Never fabricate results or claim an unimplemented feature works.
+7. Keep the website, API, model, data pipeline and deployment connected. After each meaningful task, update progress, tests and the next executable task.
+8. Ask the user only for credentials, explicit spending approval, destructive actions, a genuine scope change or a blocker that cannot be resolved independently.
+
+**Final instruction:** Treat the entire specification as the approved target system. Make the best technically sound version that can be built with the available AI assistance and compute. Begin the actual work now. Do not wait for another plan approval.
+
+---
+
+# FINAL PROJECT LOCK — BUILD THE COMPLETE WEBSITE NOW
+
+This is the user's final and explicit instruction for the current project. The product plan is finalized and approved. Every AI agent reading this specification must treat the decisions below as binding project direction, not as options for another review.
+
+1. **Deliverable:** Build the complete responsive website. Do not spend current effort on Windows installers, native Android/iOS apps, glasses, gloves, wristbands or other custom hardware.
+2. **Runtime:** The website captures camera video and streams it to a remote server. The full visual perception, continuous ISL recognition and English translation model runs remotely. Visitors must not download model weights or wait for browser-side model setup.
+3. **Model ambition:** Build the full continuous, multi-cue system from the beginning. Use detailed RGB/video information as the primary visual source, including hand detail, facial/non-manual cues and body context. Add pose/landmark/graph information as supporting signals where useful. Use temporal sequence modelling and a sentence-level translation component. Do not turn the project into a landmark-only or isolated-sign classifier.
+4. **No capability staging:** L1/L2/L3/L4 labels, isolated-sign datasets and internal experiments may be used for training diagnostics, but they are not separate product releases, approval gates or reasons to postpone the continuous model. The finished target remains continuous ISL-to-English text and speech.
+5. **No second plan review:** Do not write another project-wide review, do not ask the user to approve this architecture again and do not wait for a separate research phase. Research concrete implementation questions just in time while coding. Choose the best compatible methods autonomously and document material decisions.
+6. **Compute:** Use Kaggle, Google Colab and the user's local GPU for training and experiments as available. Use a suitable remote GPU inference provider for the deployed model. Render may host the website or lightweight API/control components where appropriate; do not assume Render Free can run the GPU model. Colab/Kaggle notebook runtimes are training resources, not guaranteed always-on public inference endpoints. See R25-R27.
+7. **Privacy priority:** Normal permissions, encrypted transport, session isolation and safe handling remain required. However, advanced privacy architecture and local-first inference are not project priorities and must not block implementation of the functioning remote interpreter. Do not store raw camera video by default.
+8. **Work style:** Use AI coding agents and AI-assisted development heavily. Build the website, inference backend, data/training pipeline and model in integrated workstreams. Tests and evaluation are continuous development activities; they are not a stop-and-review phase.
+9. **Truthfulness:** Do not fake model outputs, training data, accuracy, latency or user validation. Keep working around blocked datasets or services with other lawful and technically useful tasks. State the exact blocker, then continue all unblocked work.
+
+**Agent instruction:** Read this specification and the supplied repository instructions, inspect the actual files and environment, then start implementation immediately. The agent is responsible for carrying the project through to the complete website defined here. The plan is finalized; build it.

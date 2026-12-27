@@ -1,46 +1,35 @@
-"""Checks that the scaffold and plan stay consistent."""
+"""Repository consistency checks."""
+import csv
 import json
-import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = ROOT / ".planr/specs/SPEC-001-isl-interpreter"
-
-
-def field(text: str, name: str) -> str:
-    match = re.search(rf"^{name}: (.*)$", text, re.MULTILINE)
-    assert match, name
-    return match.group(1)
-
-
-def tasks() -> dict[str, str]:
-    return {field(t, "id"): t for t in (p.read_text("utf-8") for p in SPEC.glob("tasks/*.md"))}
 
 
 def test_required_files_exist() -> None:
-    for name in ("README.md", "AGENTS.md", "DECISIONS.md", "AGENT_PROMPT.md", ".env.example",
-                 ".gitignore", "isl_interpreter_agent_build_plan.md"):
+    for name in ("README.md", "START.bat", "TRAIN.bat", "DECISIONS.md", ".env.example", "docs/progress.md",
+                 "isl_interpreter_agent_build_plan.md", "frontend/package.json"):
         assert (ROOT / name).is_file(), name
 
 
 def test_env_template_has_no_secret() -> None:
-    assert "HF_TOKEN=\n" in (ROOT / ".env.example").read_text("utf-8")
+    text = (ROOT / ".env.example").read_text("utf-8")
+    assert "HF_TOKEN=\n" in text and "ISL_ACCESS_TOKEN=\n" in text
 
 
-def test_every_acceptance_criterion_has_a_task() -> None:
-    all_tasks = tasks().values()
-    for story in SPEC.glob("stories/*.md"):
-        text = story.read_text("utf-8")
-        sid = field(text, "id")
-        covered = {r for t in all_tasks if field(t, "storyId") == sid
-                   for r in json.loads(field(t, "acceptanceRefs"))}
-        assert set(re.findall(r"^  - id: (AC-\d+)$", text, re.MULTILINE)) == covered, sid
+def test_bat_files_use_crlf() -> None:
+    for bat in ROOT.glob("*.bat"):
+        data = bat.read_bytes()
+        assert data.count(b"\n") == data.count(b"\r\n"), bat.name
 
 
-def test_task_dependencies_exist_and_are_acyclic() -> None:
-    graph = {tid: json.loads(field(t, "dependsOn")) for tid, t in tasks().items()}
-    done: set[str] = set()
-    while len(done) < len(graph):
-        ready = {t for t, deps in graph.items() if t not in done and set(deps) <= done}
-        assert ready, f"cycle or unknown dependency: {sorted(set(graph) - done)}"
-        done |= ready
+def test_register_rows_and_schema() -> None:
+    with (ROOT / "ml/manifests/rights-register.csv").open() as fh:
+        assert {r["dataset"] for r in csv.DictReader(fh)} >= {"include", "isign", "own-recordings"}
+    json.loads((ROOT / "models/manifest.schema.json").read_text())
+
+
+def test_frontend_never_loads_model_weights() -> None:
+    for path in (ROOT / "frontend/src").rglob("*.ts*"):
+        source = path.read_text("utf-8")
+        assert "onnxruntime" not in source and ".safetensors" not in source, path

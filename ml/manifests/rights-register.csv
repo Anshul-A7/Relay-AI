@@ -1,1 +1,4 @@
 dataset,version,rights_holder,source_url,licence,source_video_rights,consent,research_use,commercial_use,weights_distribution,lane,verified_on,verified_by,status
+include,zenodo-4010759,INCLUDE authors (AI4Bharat / IIT Madras),https://zenodo.org/records/4010759,CC-BY-4.0,recorded for the dataset,per dataset authors,yes,yes with attribution,yes with attribution,research,2026-12-26,agent (search excerpts; re-read at source before release),approved
+isign,v1.1,Exploration Lab (IIT Kanpur),https://huggingface.co/datasets/Exploration-Lab/iSign,CC-BY-NC-SA-4.0 (gated; no re-upload),third-party broadcast sources,not stated per signer,yes,no,non-commercial share-alike,research,2026-12-26,agent (search excerpts; user must accept terms),approved
+own-recordings,1,the recording contributor,local,contributor consent,contributor,ticked per recording,yes,no,research only,research,2026-12-26,agent,approved

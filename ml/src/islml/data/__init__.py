@@ -1,1 +1,1 @@
-"""islml.data."""
+"""Dataset rights, manifests, downloaders and loaders."""

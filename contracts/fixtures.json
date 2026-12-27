@@ -1,0 +1,1 @@
+{"protocol": 1, "frame": {"seq": 7, "captureMs": 1234.5, "payload": [255, 216], "bytes": [1, 1, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 74, 147, 64, 255, 216]}, "transcript": {"type": "transcript", "segmentId": 1, "final": true, "kind": "signs", "status": "uncertain", "text": "hello", "signs": ["hello"], "confidence": 0.4, "latencyMs": 12.0}}

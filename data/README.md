@@ -1,1 +1,2 @@
-Local datasets only. Ignored by Git. Register rights first.
+# data
+Datasets, cache and recordings. Never committed.

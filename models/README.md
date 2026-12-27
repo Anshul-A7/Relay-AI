@@ -1,1 +1,2 @@
-Exported models, ignored by Git. Each needs a manifest matching `manifest.schema.json`.
+# models
+`perception/` vision model (downloaded). `current/` served model (manifest.json, model.safetensors, tokenizer.json). `runs/` training.

@@ -1,0 +1,8 @@
+.venv
+.git
+**/node_modules
+frontend/.next
+frontend/out
+data
+models/runs
+.env
