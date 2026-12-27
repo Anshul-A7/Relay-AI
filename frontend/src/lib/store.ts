@@ -10,7 +10,7 @@ export type HistoryItem = { at: number; text: string; source: "signed" | "typed"
 
 export const defaults = {
   settings: {
-    voice: "", rate: 1, autoSpeak: false, textSize: 28, theme: "system", camera: "", fps: 15,
+    voice: "", rate: 1, autoSpeak: false, textSize: 28, theme: "light", camera: "", fps: 15,
     serverUrl: process.env.NEXT_PUBLIC_ISL_SERVER ?? "", accessCode: "", saveHistory: false,
   } as Settings,
   phrases: [

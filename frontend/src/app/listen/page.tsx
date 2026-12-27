@@ -1,8 +1,9 @@
 "use client";
-import { Mic, MicOff, Trash2 } from "lucide-react";
+import { Mic, Square, Trash2 } from "lucide-react";
+import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
-import { PageHead } from "@/components/Shell";
+import { PageHead } from "@/components/ui";
 import { remember } from "@/lib/store";
 
 type Result = { isFinal: boolean; 0: { transcript: string } };
@@ -46,8 +47,8 @@ export default function Listen() {
     r.onerror = (e) => {
       if (e.error === "no-speech") return;
       wanted.current = false;
-      setError(e.error === "not-allowed" ? "Microphone access was blocked. Allow it in the address bar."
-        : `Speech recognition stopped: ${e.error}`);
+      setError(e.error === "not-allowed" ? "Allow the microphone in the address bar, then tap again."
+        : `Listening stopped: ${e.error}`);
     };
     r.onend = () => { if (wanted.current) r.start(); else setOn(false); };
     rec.current = r;
@@ -58,22 +59,23 @@ export default function Listen() {
   };
 
   return (
-    <>
-      <PageHead title="Listen">Turn a hearing partner&apos;s speech into large captions. This is separate from sign interpretation.</PageHead>
-      <p className="note">Your browser&apos;s speech service does the recognition and may send audio to the browser maker.</p>
-      {!supported && <p className="note bad">This browser has no speech recognition. Try Chrome or Edge.</p>}
-      {error && <p className="note bad" role="alert">{error}</p>}
-      <div className="row" style={{ marginBottom: 16 }}>
-        {on ? <button className="btn danger" onClick={stop}><MicOff size={18} />Stop listening</button>
-          : <button className="btn primary" disabled={!supported} onClick={start}><Mic size={18} />Start listening</button>}
-        <button className="btn" disabled={!lines.length} onClick={() => setLines([])}><Trash2 size={18} />Clear</button>
-        {on && <span className="chip signing" role="status">Microphone is on</span>}
-      </div>
-      <div className="panel captions" aria-live="polite">
-        {lines.map((line, i) => <p key={i}>{line}</p>)}
+    <div className="listen">
+      <PageHead title={on ? "Listening" : "Tap to listen"} />
+      <button className={`mic ${on ? "on" : ""}`} disabled={!supported} aria-label={on ? "Stop listening" : "Start listening"} onClick={on ? stop : start}>
+        {on && [0, 1, 2].map((i) => (
+          <motion.i key={i} initial={{ scale: 1, opacity: 0.7 }} animate={{ scale: 2, opacity: 0 }} transition={{ duration: 2.1, delay: i * 0.7, repeat: Infinity, ease: "easeOut" }} />
+        ))}
+        {on ? <Square size={34} /> : <Mic size={44} />}
+      </button>
+      {!supported && <p className="notice">This browser can’t caption speech. Try Chrome or Edge.</p>}
+      {error && <p className="notice" role="alert">{error}</p>}
+      <div className="captions" aria-live="polite">
+        {lines.map((line, i) => <motion.p key={i} initial={{ opacity: 0, y: 16 }} animate={{ opacity: i === lines.length - 1 ? 1 : 0.5, y: 0 }}>{line}</motion.p>)}
         {interim && <p className="muted">{interim}</p>}
-        {!lines.length && !interim && <p className="muted">Captions appear here.</p>}
+        {!lines.length && !interim && <p className="muted">Their words appear here.</p>}
       </div>
-    </>
+      {lines.length > 0 && <button className="btn" onClick={() => setLines([])}><Trash2 size={17} />Clear</button>}
+      <p className="muted" style={{ fontSize: 13 }}>Your browser’s speech service processes the audio.</p>
+    </div>
   );
 }

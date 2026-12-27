@@ -40,7 +40,7 @@ def _load_model(settings: Settings) -> tuple[Any, str]:
 
 def create_app(settings: Settings, perception_factory: Callable[[], Perception] | None = None,
                interpreter: Any = None) -> FastAPI:
-    app = FastAPI(title="ISL Interpreter", docs_url="/api/docs", openapi_url="/api/openapi.json")
+    app = FastAPI(title="Relay", docs_url="/api/docs", openapi_url="/api/openapi.json")
     if settings.allowed_origins:  # website hosted separately from this service
         app.add_middleware(CORSMiddleware, allow_origins=list(settings.allowed_origins),
                            allow_methods=["GET", "POST", "DELETE"],

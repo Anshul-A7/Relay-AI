@@ -1,43 +1,63 @@
-import { Hand } from "lucide-react";
+"use client";
+import { ArrowRight, Ear, Hand, MessagesSquare, Video } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+
+import Magnet from "@/components/bits/Magnet";
+import SplitText from "@/components/bits/SplitText";
+import SpotlightCard from "@/components/bits/SpotlightCard";
+import LivingHands from "@/components/LivingHands";
+import { api } from "@/lib/store";
+
+const SAID = ["Nice to meet you.", "Thank you.", "Good morning.", "Where is the library?", "See you soon."];
+const DOORS = [
+  { href: "/listen/", icon: Ear, title: "Listen", text: "Read what they say, in large type." },
+  { href: "/phrases/", icon: MessagesSquare, title: "Phrases", text: "Say the everyday things in one tap." },
+  { href: "/record/", icon: Video, title: "Teach Relay", text: "Record your own signs." },
+];
 
 export default function Home() {
+  const [pose, setPose] = useState(0);
+  const [model, setModel] = useState<boolean | null>(null);
+  useEffect(() => { api<{ model: boolean }>("/api/health").then((h) => setModel(h.model)).catch(() => setModel(null)); }, []);
+
   return (
     <>
       <div className="hero">
         <div>
-          <h1>Sign naturally. Be heard in English.</h1>
-          <p className="lead">A camera-based interpreter for Indian Sign Language. Your browser sends frames to the
-            interpreter server, which watches your hands, face and upper body and returns text you can read or speak.</p>
+          <SplitText tag="h1" text="Your hands, heard." splitType="words" trigger="load" textAlign="left" delay={110} duration={0.9} effect="rise" />
+          <p className="lead">Sign to your camera. Relay turns Indian Sign Language into English and says it aloud.</p>
           <div className="row">
-            <Link href="/interpret/" className="btn primary"><Hand size={18} aria-hidden="true" />Start interpreting</Link>
-            <Link href="/about/" className="btn">What it can and cannot do</Link>
+            <Magnet padding={50} magnetStrength={5}>
+              <Link href="/interpret/" className="btn clay big"><Hand size={20} aria-hidden="true" />Start signing</Link>
+            </Magnet>
+            <Link href="/phrases/" className="btn big">Just speak<ArrowRight size={18} aria-hidden="true" /></Link>
           </div>
-          <p className="note" style={{ marginTop: 22 }}>Translation needs a trained sign model. Without one, the camera,
-            tracking, phrase detection, typing and speech work, and nothing is guessed. <Link href="/model/">Check this server</Link></p>
+          {model !== null && (
+            <p className={`status ${model ? "good" : "warn"}`}>{model ? "Ready to translate" : "Tracking works. Translation needs a model."}</p>
+          )}
         </div>
-        <div className="hands">
-          <svg viewBox="0 0 360 300" role="img" aria-label="Two hands drawn as tracking points: left in indigo, right in marigold">
-            {[["#93a0ff", "translate(0 0)"], ["#ffbd45", "translate(360 0) scale(-1 1)"]].map(([c, t]) => (
-              <g key={c} transform={t} stroke={c} fill={c} strokeWidth="3" strokeLinecap="round">
-                <path d="M96 262 62 214 36 190 22 166 14 142M96 262 66 150 58 108 54 80 52 52M96 262 94 140 94 92 95 60 96 30M96 262 120 146 128 102 133 74 138 48M96 262 142 170 154 138 164 116 172 94M66 150 94 140 120 146 142 170" fill="none" />
-                {[[96,262],[62,214],[36,190],[22,166],[14,142],[66,150],[58,108],[54,80],[52,52],[94,140],[94,92],[95,60],[96,30],[120,146],[128,102],[133,74],[138,48],[142,170],[154,138],[164,116],[172,94]].map(([x, y]) => (
-                  <circle key={`${x}-${y}`} cx={x} cy={y} r="5.5" stroke="none" />
-                ))}
-              </g>
-            ))}
-          </svg>
-        </div>
+        <figure className="living" style={{ margin: 0 }} aria-label="Illustration of two moving hands turning into words">
+          <small>Illustration</small>
+          <LivingHands onPose={setPose} />
+          <div className="said" aria-hidden="true">
+            <AnimatePresence mode="wait">
+              <motion.span key={pose} initial={{ opacity: 0, y: 14, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, y: -14, filter: "blur(6px)" }} transition={{ duration: 0.35 }}>{SAID[pose % SAID.length]}</motion.span>
+            </AnimatePresence>
+          </div>
+        </figure>
       </div>
-      <section aria-labelledby="how">
-        <h2 id="how">How a sentence travels</h2>
-        <ol className="flow">
-          <li><h3>Capture</h3><p>Your camera sends up to 15 small frames a second. Old frames are dropped, never queued.</p></li>
-          <li><h3>See</h3><p>The server crops both hands, the face and the body, and tracks their positions.</p></li>
-          <li><h3>Interpret</h3><p>When you pause, our sign model reads the whole phrase and writes English.</p></li>
-          <li><h3>Speak</h3><p>You check the text. Your device reads it aloud.</p></li>
-        </ol>
-      </section>
+      <div className="trio">
+        {DOORS.map(({ href, icon: Icon, title, text }) => (
+          <Link key={href} href={href}>
+            <SpotlightCard theme="light" spotlightColor="#c2603b" intensity={0.3}>
+              <Icon size={26} aria-hidden="true" /><h3>{title}</h3><p>{text}</p>
+            </SpotlightCard>
+          </Link>
+        ))}
+      </div>
     </>
   );
 }

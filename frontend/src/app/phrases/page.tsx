@@ -1,41 +1,51 @@
 "use client";
-import { Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Pencil, Plus, RotateCcw, Trash2, Volume2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
-import { PageHead } from "@/components/Shell";
-import { speak } from "@/lib/speech";
+import SpotlightCard from "@/components/bits/SpotlightCard";
+import { PageHead, Wave } from "@/components/ui";
+import { speak, useSpeaking } from "@/lib/speech";
 import { defaults, remember, useStored } from "@/lib/store";
 
 export default function Phrases() {
   const [phrases, setPhrases] = useStored("phrases");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
-  const [said, setSaid] = useState("");
+  const [failed, setFailed] = useState(false);
+  const speaking = useSpeaking();
   return (
     <>
-      <PageHead title="Phrases">Tap a phrase to say it aloud. Works without the camera or the server.</PageHead>
-      <p className="chip" role="status" style={{ marginBottom: 16 }}>{said ? `Said: ${said}` : "Ready"}</p>
-      <div className="cards">
-        {phrases.map((p, i) => (
-          <button key={`${p}-${i}`} className={`btn phrase ${editing ? "danger" : ""}`} onClick={() => {
-            if (editing) return setPhrases(phrases.filter((_, j) => j !== i));
-            setSaid(speak(p) ? p : "speech is not available in this browser");
-            remember(p, "typed");
-          }}>
-            {editing && <Trash2 size={18} aria-label="Delete" />}{p}
-          </button>
-        ))}
-        {!phrases.length && <p className="muted">No phrases. Add one below.</p>}
+      <PageHead title="Tap to say it">
+        {editing && <button className="btn" onClick={() => setPhrases(defaults.phrases)}><RotateCcw size={17} />Restore</button>}
+        <button className="btn" onClick={() => setEditing(!editing)}><Pencil size={17} />{editing ? "Finish" : "Edit"}</button>
+      </PageHead>
+      {failed && <p className="notice" role="alert" style={{ marginBottom: 16 }}>This browser can’t speak text.</p>}
+      <div className="tiles">
+        <AnimatePresence>
+          {phrases.map((p, i) => (
+            <motion.div key={p} layout initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }} whileTap={{ scale: 0.96 }} transition={{ delay: i * 0.03 }}>
+              <SpotlightCard theme="light" spotlightColor="#c2603b" intensity={0.3}>
+                <button className="tile" onClick={() => {
+                  if (editing) return setPhrases(phrases.filter((x) => x !== p));
+                  setFailed(!speak(p));
+                  remember(p, "typed");
+                }}>
+                  <span>{p}</span>
+                  {editing ? <Trash2 size={20} aria-label="Delete" style={{ color: "var(--danger)" }} />
+                    : speaking === p ? <Wave /> : <Volume2 size={20} aria-hidden="true" />}
+                </button>
+              </SpotlightCard>
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
-      <form className="row" style={{ marginTop: 22, flexWrap: "nowrap" }} onSubmit={(e) => { e.preventDefault();
-        if (draft.trim()) setPhrases([...phrases, draft.trim()]); setDraft(""); }}>
-        <input aria-label="New phrase" placeholder="Add a phrase you use often" value={draft} maxLength={200} onChange={(e) => setDraft(e.target.value)} />
-        <button className="btn primary" disabled={!draft.trim()}><Plus size={18} />Add</button>
+      <form className="composer narrow" style={{ marginTop: 32 }} onSubmit={(e) => { e.preventDefault();
+        const text = draft.trim(); if (text && !phrases.includes(text)) setPhrases([...phrases, text]); setDraft(""); }}>
+        <input aria-label="New phrase" placeholder="Add your own" value={draft} maxLength={200} onChange={(e) => setDraft(e.target.value)} />
+        <button className="icon" aria-label="Add" disabled={!draft.trim()}><Plus size={19} /></button>
       </form>
-      <div className="row" style={{ marginTop: 14 }}>
-        <button className="btn" onClick={() => setEditing(!editing)}><Pencil size={18} />{editing ? "Finish editing" : "Remove phrases"}</button>
-        {editing && <button className="btn" onClick={() => setPhrases(defaults.phrases)}><RotateCcw size={18} />Restore defaults</button>}
-      </div>
     </>
   );
 }

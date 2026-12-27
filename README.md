@@ -1,6 +1,6 @@
-# ISL Interpreter
+# Relay
 
-Indian Sign Language to English text and speech, as a website. The browser captures the camera; a Python
+Indian Sign Language to English text and speech. The browser captures the camera; a Python
 server does all vision and model inference.
 
 > **No trained sign model is included.** Camera, tracking, phrase detection, transcript, typing, speech,

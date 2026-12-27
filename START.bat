@@ -1,8 +1,8 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title ISL Interpreter
-echo === ISL Interpreter: setup and start ===
+title Relay
+echo === Relay: setup and start ===
 echo First run downloads Python and libraries (a few hundred MB). Later runs are quick.
 echo.
 set "PATH=%USERPROFILE%\.local\bin;%PATH%"

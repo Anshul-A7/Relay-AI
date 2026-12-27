@@ -1,8 +1,9 @@
 "use client";
-import { Circle, Square, Trash2, Upload } from "lucide-react";
+import { Trash2, Upload } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { PageHead } from "@/components/Shell";
+import { PageHead, Switch } from "@/components/ui";
 import { api, read } from "@/lib/store";
 
 type Item = { id: string; text: string; signer: string };
@@ -56,36 +57,36 @@ export default function Record() {
 
   return (
     <>
-      <PageHead title="Record training clips">Build your own sentence data. Clips are stored on the interpreter server.</PageHead>
-      {message && <p className="note" role="status">{message}</p>}
-      <div className="two">
-        <div className="stack">
-          <div className="stage"><div className="screen">
+      <PageHead title="Teach Relay" note="Record a sentence, then tell Relay what it means." />
+      {message && <p className="notice" role="status" style={{ marginBottom: 16 }}>{message}</p>}
+      <div className="split">
+        <div style={{ display: "grid", gap: 16, justifyItems: "center" }}>
+          <div className="stage" style={{ width: "100%" }}>
             <video ref={video} muted playsInline aria-label="Recording preview" />
-            {!recording && <div className="idle"><p>{clip ? "Clip ready to save." : "Up to 12 seconds per clip."}</p></div>}
-          </div></div>
-          <div className="row">
-            {recording ? <button className="btn danger" onClick={() => recorder.current?.stop()}><Square size={18} />Stop recording</button>
-              : <button className="btn primary" disabled={!consent} onClick={() => void begin()}><Circle size={18} />Record</button>}
-            <button className="btn" disabled={!clip || !consent || !text.trim() || !signer.trim()} onClick={() => void save()}><Upload size={18} />Save clip</button>
+            {!recording && <div className="idle"><h2>{clip ? "Got it." : "Your turn."}</h2><p className="muted">{clip ? "Add the meaning, then save." : "Up to 12 seconds."}</p></div>}
+            {recording && <motion.div className="progress" initial={{ width: 0 }} animate={{ width: "100%" }} transition={{ duration: 12, ease: "linear" }} />}
           </div>
+          <button className={`shutter ${recording ? "on" : ""}`} disabled={!consent} aria-label={recording ? "Stop recording" : "Record"}
+            onClick={() => (recording ? recorder.current?.stop() : void begin())}><i /></button>
         </div>
-        <div className="panel stack">
-          <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-            <span>I am an adult, this video shows me, and I agree to it being stored and used to train a research model. I can delete it here.</span></label>
+        <div className="card" style={{ display: "grid", gap: 18 }}>
+          <Switch label="I’m an adult, this is me, and Relay may store this clip and train on it." checked={consent} onChange={setConsent} />
           <label className="field">English meaning<input value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder="Where is the hospital?" /></label>
-          <label className="field">Signer code <small>Same code every time you record, never your name.</small>
-            <input value={signer} maxLength={40} onChange={(e) => setSigner(e.target.value)} placeholder="s01" /></label>
-          <label className="field">Signs in order, optional <small>Space separated, if you know them.</small>
-            <input value={gloss} maxLength={500} onChange={(e) => setGloss(e.target.value)} placeholder="hospital where" /></label>
+          <label className="field">Signer code<input value={signer} maxLength={40} onChange={(e) => setSigner(e.target.value)} placeholder="s01, not your name" /></label>
+          <label className="field">Signs in order (optional)<input value={gloss} maxLength={500} onChange={(e) => setGloss(e.target.value)} placeholder="hospital where" /></label>
+          <button className="btn primary" disabled={!clip || !consent || !text.trim() || !signer.trim()} onClick={() => void save()}><Upload size={17} />Save clip</button>
         </div>
       </div>
-      <section className="panel scroll">
+      <section style={{ marginTop: 40 }}>
         <h2>Saved clips: {items.length}</h2>
-        <table className="table"><tbody>{items.map((i) => (
-          <tr key={i.id}><td>{i.text}</td><td>{i.signer}</td><td><button className="btn small danger" aria-label={`Delete ${i.text}`}
-            onClick={() => void api(`/api/recordings/${i.id}`, { method: "DELETE" }).then(refresh)}><Trash2 size={16} /></button></td></tr>
-        ))}</tbody></table>
+        <AnimatePresence>
+          {items.map((i) => (
+            <motion.div key={i.id} className="entry" layout initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 30 }}>
+              <time>{i.signer}</time><p>{i.text}</p>
+              <button className="icon" aria-label={`Delete ${i.text}`} onClick={() => void api(`/api/recordings/${i.id}`, { method: "DELETE" }).then(refresh)}><Trash2 size={17} /></button>
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </section>
     </>
   );

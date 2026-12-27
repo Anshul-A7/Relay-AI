@@ -19,5 +19,10 @@ speech recognition on real devices; Deaf signer review.
 
 Old `.planr` tasks describe the superseded in-browser design and are kept for history only.
 
+## Redesign as Relay (same day)
+White theme, new type, motion, shorter copy, ten pages restyled. Verified in headless Chromium at 1440x900 and
+390x844: no overflow or console errors; session, typing, pause, stop, record, delete and phrase editing work.
+Not measured: animation performance on low-end devices.
+
 ## Next task
 Run START.bat on Windows, then train the Greetings + Pronouns baseline on a GPU and record per-split results.

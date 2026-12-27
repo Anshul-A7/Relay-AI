@@ -1,25 +1,29 @@
-# Design system
-Tokens live in `frontend/src/app/globals.css`. Light by default, dark via device or Settings.
+# Relay design system
+Source of truth: `frontend/src/app/globals.css`. White by default; dark and system are optional.
 
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| primary / left | #2b3a9e / #4656d8 | #aab6ff / #93a0ff | actions, left hand |
-| right | #e79b12 | #ffbd45 | right hand, notes (never body text) |
-| signing | #0b6e66 | #5fd0c4 | signing activity |
-| text / muted | #17213f / #525d7a | #eaedf8 / #aab3d0 | copy |
-
-Type: Bricolage Grotesque (headings), Atkinson Hyperlegible Next (body, transcript 20-40 px), both
-self-hosted (OFL). Radius 10-20. Targets 48 px (small 38 px). No looping motion.
-Signature: the stage, with two-colour hand tracking and the signing-activity ribbon.
-Components: btn (primary, danger, small), chip, panel, note, field, stage, transcript line
-(pending, final, uncertain, discarded), phrase tile, table.
-
-## Critique, 2026-12-27 (screenshots at 1280x800 and 390x780)
-| Finding | Severity | Status |
+| Token | Value | Use |
 |---|---|---|
-| Session controls below the fold | critical | fixed: above the camera, camera height capped |
-| "Say it" label wrapped | minor | fixed |
-| Hero hands overlapped | minor | fixed |
-| Record/Model hard to reach on phones | moderate | fixed: links under More |
-| "More" opens Settings, not a menu | minor | open |
-Not done: screen-reader pass, automated contrast audit, Deaf-user testing.
+| bg / soft / line | #ffffff / #faf9f6 / #e9e5de | paper, panels, hairlines |
+| ink / muted | #1f1e1b / #6e6a62 | text |
+| clay | #b4532f | primary action |
+| left / right | #3f63a8 / #c2603b | the two hands, everywhere |
+| sage | #3c7453 | signing, success |
+
+Type: Source Serif 4 (headings, transcript), Instrument Sans (interface). Pills 99px, panels 24-32px.
+Signature: the two "living hands". Components: btn, icon, pills, status, notice, stage + dock, line,
+composer, tile, switch, segmented, entry, group, steps.
+
+Motion: GSAP for the hands and headline; Motion for navigation, feed, lists and state changes.
+`prefers-reduced-motion` turns it off. Vendored from React Bits (MIT + Commons Clause, licence beside the
+files): SplitText, Magnet, SpotlightCard. GSAP uses its own no-charge licence, not an OSI licence.
+This departs from the "CSS motion first" UI rule by owner request.
+
+Copy: short, plain, one idea per line. Say what works; never imply translation without a model.
+
+## Critique, 2026-12-27
+| Finding | Status |
+|---|---|
+| Newest message scrolled out of view | fixed |
+| "0 ms" shown before the tracker had loaded | fixed: shows "Starting" |
+| Hero hands too small | fixed |
+| Screen reader pass, contrast audit, Deaf-user testing, performance profile | not done |
