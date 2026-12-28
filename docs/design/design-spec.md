@@ -20,6 +20,9 @@ This departs from the "CSS motion first" UI rule by owner request.
 
 Copy: short, plain, one idea per line. Say what works; never imply translation without a model.
 
+Layouts: public site (cinematic scroll story), sign-in split screen, dashboard (sidebar 248/80 px, drawer and
+bottom bar on phones).
+
 ## Critique, 2026-12-27
 | Finding | Status |
 |---|---|

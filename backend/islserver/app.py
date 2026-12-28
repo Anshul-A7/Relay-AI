@@ -20,6 +20,7 @@ from islml.features import FEATURE_SCHEMA
 from islml.perception import HolisticPerception
 from islml.runtime import Interpreter
 
+from .auth import SupabaseAuth
 from .config import Settings
 from .protocol import PROTOCOL, Control, Frame, TranscriptEvent, parse_frame
 from .recordings import RecordingStore
@@ -44,13 +45,17 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
     if settings.allowed_origins:  # website hosted separately from this service
         app.add_middleware(CORSMiddleware, allow_origins=list(settings.allowed_origins),
                            allow_methods=["GET", "POST", "DELETE"],
-                           allow_headers=["content-type", "x-access-token"])
+                           allow_headers=["content-type", "x-access-token", "authorization"])
     factory = perception_factory or (lambda: HolisticPerception(settings.perception_model))
     perception_ready = perception_factory is not None or settings.perception_model.is_file()
     model, model_problem = (interpreter, "") if interpreter else _load_model(settings)
     model_lock = asyncio.Lock()
     store = RecordingStore(settings.data_root)
     active: set[str] = set()
+    accounts = (SupabaseAuth(settings.supabase_url, settings.supabase_key)
+                if settings.supabase_url and settings.supabase_key else None)
+    if bool(settings.supabase_url) != bool(settings.supabase_key):
+        raise ValueError("set both SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, or neither")
 
     def authorised(token: str | None) -> bool:
         return not settings.access_token or hmac.compare_digest(token or "", settings.access_token)
@@ -66,6 +71,12 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
                 "sessions": len(active), "protocol": PROTOCOL, "recording": settings.enable_recording,
                 "tokenRequired": bool(settings.access_token)}
 
+    @app.get("/api/config")
+    def public_config() -> dict[str, Any]:
+        """Read by the website at run time, so one build works with any Supabase project."""
+        return {"auth": accounts is not None, "supabaseUrl": settings.supabase_url if accounts else "",
+                "supabaseKey": settings.supabase_key if accounts else ""}
+
     @app.get("/api/model")
     def model_info() -> dict[str, Any]:
         if model is None:
@@ -75,23 +86,29 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
         return {"installed": True, **{k: model.manifest.get(k) for k in keys},
                 "labels": model.manifest.get("labels", []), "device": str(model.device)}
 
-    def require_recording(request: Request) -> None:
+    def require_recording(request: Request) -> str | None:
+        """Returns the signed-in user id (None when accounts are off)."""
         if not settings.enable_recording:
             raise HTTPException(403, "Recording is disabled on this server")
         if not authorised(request.headers.get("x-access-token")):
             raise HTTPException(401, "Wrong access code")
         if not origin_ok(request.headers.get("origin"), request.headers.get("host")):
             raise HTTPException(403, "Origin not allowed")
+        if accounts is None:
+            return None
+        user = accounts.user_id(request.headers.get("authorization", "").removeprefix("Bearer "))
+        if user is None:
+            raise HTTPException(401, "Sign in again")
+        return user
 
     @app.get("/api/recordings")
     def list_recordings(request: Request) -> list[dict[str, object]]:
-        require_recording(request)
-        return store.list()
+        return store.list(require_recording(request))
 
     @app.post("/api/recordings", status_code=201)
     async def add_recording(request: Request, consent: bool = False, text: str = "", signer: str = "",
                             gloss: str = "") -> dict[str, str]:
-        require_recording(request)
+        owner = await asyncio.to_thread(require_recording, request)
         if not consent:
             raise HTTPException(400, "Consent is required")
         if not text.strip() or not signer.strip() or max(len(text), len(gloss)) > 500 or len(signer) > 40:
@@ -103,15 +120,14 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
                 raise HTTPException(413, "Recording too large")
         try:
             rid = await asyncio.to_thread(store.add, bytes(body), text.strip(), signer.strip(),
-                                          gloss.lower().split())
+                                          gloss.lower().split(), owner)
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         return {"id": rid}
 
     @app.delete("/api/recordings/{rid}")
     def delete_recording(rid: str, request: Request) -> dict[str, bool]:
-        require_recording(request)
-        if not store.delete(rid):
+        if not store.delete(rid, require_recording(request)):
             raise HTTPException(404, "No such recording")
         return {"deleted": True}
 
@@ -132,6 +148,8 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
             return await fail(ws, "protocol", "Refresh the page: protocol version mismatch")
         if not authorised(hello.token):
             return await fail(ws, "auth", "Wrong access code. Check Settings.")
+        if accounts and await asyncio.to_thread(accounts.user_id, hello.jwt) is None:
+            return await fail(ws, "signin", "Please sign in again, then start.")
         if not perception_ready:
             return await fail(ws, "perception_missing", "Vision model missing. Run START.bat again.")
         if len(active) >= settings.max_sessions:

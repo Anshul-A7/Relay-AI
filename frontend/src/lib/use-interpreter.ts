@@ -2,6 +2,7 @@
 /** Camera + WebSocket lifecycle. Frames are sent only while fewer than N are unacknowledged. */
 import { useCallback, useEffect, useReducer, useRef } from "react";
 
+import { getToken } from "./auth";
 import { encodeFrame, parseMessage, PROTOCOL } from "./protocol";
 import { initialState, reducer } from "./session";
 import { read, serverBase } from "./store";
@@ -62,8 +63,12 @@ export function useInterpreter() {
       }, "image/jpeg", 0.75);
     };
 
-    socket.onopen = () => socket.send(JSON.stringify(
-      { type: "start", protocol: PROTOCOL, token: read("settings").accessCode || null }));
+    socket.onopen = () => {
+      void getToken().then((jwt) => {
+        if (socket.readyState === WebSocket.OPEN)
+          socket.send(JSON.stringify({ type: "start", protocol: PROTOCOL, token: read("settings").accessCode || null, jwt }));
+      });
+    };
     socket.onmessage = (event) => {
       if (r.id !== id || typeof event.data !== "string") return;
       const message = parseMessage(event.data);

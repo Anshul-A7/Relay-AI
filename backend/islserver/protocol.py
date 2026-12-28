@@ -33,7 +33,8 @@ class Control(BaseModel):
     model_config = ConfigDict(extra="forbid")
     type: Literal["start", "pause", "resume", "done", "stop", "ping"]
     protocol: int | None = None
-    token: str | None = None
+    token: str | None = None  # server access code
+    jwt: str | None = None  # Supabase access token
     t: float | None = None
 
 

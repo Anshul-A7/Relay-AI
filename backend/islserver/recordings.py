@@ -21,10 +21,11 @@ class RecordingStore:
             r.video = Path(r.video).name
         return records
 
-    def list(self) -> list[dict[str, object]]:
-        return [{"id": r.id, "text": r.text, "signer": r.signer_id, "gloss": r.gloss} for r in self._raw()]
+    def list(self, owner: str | None = None) -> list[dict[str, object]]:
+        return [{"id": r.id, "text": r.text, "signer": r.signer_id, "gloss": r.gloss}
+                for r in self._raw() if owner is None or r.owner == owner]
 
-    def add(self, video: bytes, text: str, signer: str, gloss: list[str]) -> str:
+    def add(self, video: bytes, text: str, signer: str, gloss: list[str], owner: str | None = None) -> str:
         if not video.startswith(b"\x1aE\xdf\xa3") and video[4:8] != b"ftyp":
             raise ValueError("not a WebM or MP4 video")
         self.dir.mkdir(parents=True, exist_ok=True)
@@ -33,15 +34,15 @@ class RecordingStore:
         (self.dir / name).write_bytes(video)
         record = R.Record(id=rid, video=name, dataset="own-recordings", lane="research",
                           source_id=f"{signer}-{time.strftime('%Y%m%d')}", signer_id=signer,
-                          text=text or None, gloss=gloss or None)
+                          text=text or None, gloss=gloss or None, owner=owner)
         records = [*self._raw(), record]
         R.assign_splits(records)
         R.write(self.manifest, records)
         return rid
 
-    def delete(self, rid: str) -> bool:
+    def delete(self, rid: str, owner: str | None = None) -> bool:
         records = self._raw()
-        match = next((r for r in records if r.id == rid), None)
+        match = next((r for r in records if r.id == rid and (owner is None or r.owner == owner)), None)
         if not match:
             return False
         (self.dir / Path(match.video).name).unlink(missing_ok=True)

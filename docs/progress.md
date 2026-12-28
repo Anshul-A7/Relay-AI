@@ -24,5 +24,11 @@ White theme, new type, motion, shorter copy, ten pages restyled. Verified in hea
 390x844: no overflow or console errors; session, typing, pause, stop, record, delete and phrase editing work.
 Not measured: animation performance on low-end devices.
 
+## Accounts, dashboard, landing (same day)
+Added: Supabase Auth (email/password, email link, reset), server token checks, per-account recordings;
+dashboard with collapsible sidebar and system check; scroll-driven landing; live mic meter.
+Verified against Supabase Auth v2.200.0 run locally with a test gateway and mail catcher, **not** a hosted
+project: see docs/feature-check.md. Not verified: hosted Supabase, live captions, audible speech.
+
 ## Next task
 Run START.bat on Windows, then train the Greetings + Pronouns baseline on a GPU and record per-split results.

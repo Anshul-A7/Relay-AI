@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { PageHead, Segmented, Switch } from "@/components/ui";
@@ -71,11 +70,6 @@ export default function SettingsPage() {
         </div></details>
         <button className="btn danger" style={{ justifySelf: "start" }} onClick={() => { setHistory([]); set(defaults.settings); }}>Reset and delete history</button>
       </div></section>
-      <nav className="row" aria-label="More pages" style={{ borderTop: "1px solid var(--line)", paddingTop: 24 }}>
-        {[["record", "Teach Relay"], ["model", "Model"], ["about", "About"], ["privacy", "Privacy"]].map(([page, label]) => (
-          <Link key={page} className="btn small" href={`/${page}/`}>{label}</Link>
-        ))}
-      </nav>
     </div>
   );
 }

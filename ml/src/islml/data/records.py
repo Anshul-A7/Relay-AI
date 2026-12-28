@@ -25,6 +25,7 @@ class Record:
     label: str | None = None        # isolated sign
     gloss: list[str] | None = None  # continuous gloss sequence, only if annotated
     text: str | None = None         # English translation
+    owner: str | None = None        # account that recorded it, when accounts are on
 
 
 def require_rights(dataset: str, lane: str, register: Path = REGISTER) -> None:

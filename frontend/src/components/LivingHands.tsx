@@ -7,7 +7,7 @@ import { useRef } from "react";
 gsap.registerPlugin(useGSAP);
 
 type Pose = { t: number; i: number; m: number; r: number; p: number; spread: number; tilt: number; lift: number };
-const POSES: Pose[] = [
+export const POSES: Pose[] = [
   { t: 0, i: 0, m: 0, r: 0, p: 0, spread: 1, tilt: 0, lift: 0 },
   { t: 0.9, i: 0, m: 0, r: 1, p: 1, spread: 1.5, tilt: 12, lift: -14 },
   { t: 0, i: 1, m: 1, r: 1, p: 0, spread: 1.3, tilt: -10, lift: 6 },
@@ -18,10 +18,10 @@ const FINGERS = [ // base angle, knuckle distance, segment lengths
   { key: "i", angle: -0.27, palm: 88, len: [42, 30, 25] }, { key: "m", angle: -0.04, palm: 90, len: [47, 34, 27] },
   { key: "r", angle: 0.19, palm: 84, len: [43, 31, 26] }, { key: "p", angle: 0.42, palm: 76, len: [33, 25, 22] },
 ] as const;
-const EDGES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
+export const EDGES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
   [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]] as const;
 
-function points(pose: Pose): [number, number][] {
+export function points(pose: Pose): [number, number][] {
   const at = (x: number, y: number, a: number, d: number): [number, number] => [x + Math.sin(a) * d, y - Math.cos(a) * d];
   const out: [number, number][] = [[0, 0]];
   let [x, y] = [0, 0];

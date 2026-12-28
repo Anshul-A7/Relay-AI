@@ -23,12 +23,24 @@ type Store = typeof defaults;
 
 const cache = new Map<string, unknown>();
 const listeners = new Set<() => void>();
+let scope = "";
+let tokenProvider: () => Promise<string | null> = async () => null;
+
+/** History and phrases belong to the signed-in account; settings stay with the browser. */
+export function setScope(userId: string): void {
+  if (userId === scope) return;
+  scope = userId;
+  cache.clear();
+  listeners.forEach((l) => l());
+}
+export const setTokenProvider = (provider: () => Promise<string | null>) => { tokenProvider = provider; };
+const storageKey = (key: keyof Store) => (key === "settings" || !scope ? `isl:${key}` : `isl:${scope}:${key}`);
 
 export function read<K extends keyof Store>(key: K): Store[K] {
   if (!cache.has(key)) {
     let value: unknown = defaults[key];
     try {
-      const raw = localStorage.getItem(`isl:${key}`);
+      const raw = localStorage.getItem(storageKey(key));
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
         value = Array.isArray(defaults[key])
@@ -43,7 +55,7 @@ export function read<K extends keyof Store>(key: K): Store[K] {
 
 export function write<K extends keyof Store>(key: K, value: Store[K]): void {
   cache.set(key, value);
-  try { localStorage.setItem(`isl:${key}`, JSON.stringify(value)); } catch { /* keep in memory */ }
+  try { localStorage.setItem(storageKey(key), JSON.stringify(value)); } catch { /* keep in memory */ }
   listeners.forEach((l) => l());
 }
 
@@ -65,8 +77,10 @@ export function serverBase(): string {
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const code = read("settings").accessCode;
+  const jwt = await tokenProvider();
   const response = await fetch(`${serverBase()}${path}`, {
-    ...init, headers: { ...init.headers, ...(code ? { "x-access-token": code } : {}) },
+    ...init, headers: { ...init.headers, ...(code ? { "x-access-token": code } : {}),
+      ...(jwt ? { authorization: `Bearer ${jwt}` } : {}) },
   });
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { detail?: string };

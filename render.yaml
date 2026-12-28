@@ -20,5 +20,7 @@ services:
     envVars:
       - key: ISL_ALLOWED_ORIGINS
         sync: false # https URL of the isl-web service
-      - key: ISL_ACCESS_TOKEN
-        generateValue: true
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

@@ -13,6 +13,9 @@ Double-click **`START.bat`**. First run installs `uv`, Python 3.12, the librarie
 
 macOS/Linux: `uv venv --python 3.12 && uv pip install -c requirements.lock -e . && .venv/bin/python scripts/setup.py && .venv/bin/python -m islserver --open`
 
+## Accounts (optional)
+Add two Supabase values to `.env` to require sign-in: [docs/supabase.md](docs/supabase.md).
+
 ## Get translation working
 1. **`TRAIN.bat`** (NVIDIA GPU) or `ml/notebooks/train_isl.ipynb` (Colab/Kaggle).
 2. The trained model lands in `models/current/`. Restart `START.bat`. The Model page shows what it can do.

@@ -5,7 +5,7 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
-import Shell from "@/components/Shell";
+import Providers from "@/components/Providers";
 
 export const metadata: Metadata = {
   title: { default: "Relay", template: "%s | Relay" },
@@ -16,7 +16,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
-      <body><Shell>{children}</Shell></body>
+      <body><Providers>{children}</Providers></body>
     </html>
   );
 }
