@@ -22,11 +22,11 @@ const ART: Record<"login" | "signup" | "reset", { src: string; alt: string; kick
   },
   signup: {
     src: "/images/signup-tracked.jpg",
-    alt: "Different sign language signer tracked with Relay MediaPipe Holistic keypoints for hands, face, and pose.",
+    alt: "Sign language signer tracked with Relay MediaPipe Holistic keypoints for hands, face, and upper body.",
     kicker: "Live Perception · 81 Landmarks",
     headline: "Built for your hands.",
     caption: "Keep your Teach Relay recordings and session history private to your account.",
-    pos: "35% 22%",
+    pos: "50% 28%",
   },
   reset: {
     src: "/images/login-tracked.jpg",

@@ -1,10 +1,10 @@
 "use client";
 /** Relay landing page: asymmetric editorial hero, GSAP pipeline scroll, vetted real photography, honest scope. */
-import { ArrowDown, ArrowRight, Cpu, Hand, Layers, ShieldCheck, Video } from "lucide-react";
-import { motion } from "motion/react";
+import { Activity, ArrowDown, ArrowRight, ArrowUp, Cpu, Hand, Layers, ShieldCheck, Video } from "lucide-react";
+import { AnimatePresence, motion, useScroll, useSpring, useTransform } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Magnet from "@/components/bits/Magnet";
 import SpotlightCard from "@/components/bits/SpotlightCard";
@@ -13,6 +13,7 @@ import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/store";
 
 type HealthState = { ok: boolean; model: boolean; perception: boolean } | null;
+type LiveModel = { installed: boolean; metrics?: Record<string, Record<string, number>>; labels?: string[]; threshold?: number } | null;
 
 const PRESETS = [
   { name: "tiny", mode: "RGB + KP", dim: "64 / 4h / 2L", params: "1.25M", note: "Pipeline verification" },
@@ -42,6 +43,15 @@ export default function Landing() {
   const router = useRouter();
   const { status } = useAuth();
   const [health, setHealth] = useState<HealthState>(null);
+  const [modelInfo, setModelInfo] = useState<LiveModel>(null);
+  const [showTop, setShowTop] = useState(false);
+
+  const heroRef = useRef<HTMLElement>(null);
+  const { scrollYProgress, scrollY } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
+  const { scrollYProgress: heroProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  const heroPhotoY = useTransform(heroProgress, [0, 1], [0, 42]);
+  const heroFloatY = useTransform(heroProgress, [0, 1], [0, -24]);
 
   // Returning signed-in users go straight to their workspace until they explicitly sign out.
   useEffect(() => {
@@ -52,12 +62,23 @@ export default function Landing() {
     api<{ status: string; model: boolean; perception: boolean }>("/api/health")
       .then((h) => setHealth({ ok: h.status === "ok", model: h.model, perception: h.perception }))
       .catch(() => setHealth(null));
+    api<{ installed: boolean; metrics?: Record<string, Record<string, number>>; labels?: string[]; threshold?: number }>("/api/model")
+      .then((m) => setModelInfo(m))
+      .catch(() => setModelInfo(null));
   }, []);
+
+  useEffect(() => scrollY.on("change", (v) => setShowTop(v > 420)), [scrollY]);
 
   if (status === "in") return <div className="boot" role="status">Opening Relay</div>;
 
   // Logged-out users must authenticate before entering workspace routes.
   const gate = (target: string) => `/login/?next=${encodeURIComponent(target)}`;
+  const liveTop1 = modelInfo?.installed
+    ? (modelInfo.metrics?.test?.isolated_top1 ?? modelInfo.metrics?.val?.isolated_top1 ?? null)
+    : null;
+  const liveTop5 = modelInfo?.installed
+    ? (modelInfo.metrics?.test?.isolated_top5 ?? modelInfo.metrics?.val?.isolated_top5 ?? null)
+    : null;
 
   const statusTone = health?.model ? "good" : health?.ok ? "warn" : "";
   const statusText = health?.model
@@ -68,8 +89,25 @@ export default function Landing() {
 
   return (
     <div className="landing-page">
+      <motion.div className="scroll-progress" style={{ scaleX: smoothProgress }} aria-hidden="true" />
+      <AnimatePresence>
+        {showTop && (
+          <motion.button
+            type="button"
+            className="move-top"
+            aria-label="Back to top"
+            initial={{ opacity: 0, y: 18, scale: 0.85 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 18, scale: 0.85 }}
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          >
+            <ArrowUp size={18} aria-hidden="true" />
+          </motion.button>
+        )}
+      </AnimatePresence>
+
       {/* HERO — Asymmetric Editorial Split with Vetted Real Photography */}
-      <section className="hero-shell">
+      <section ref={heroRef} className="hero-shell">
         <div className="hero-grid-bg" aria-hidden="true" />
         <div className="hero-inner">
           <motion.div className="hero-copy" variants={heroContainer} initial="hidden" animate="show">
@@ -112,13 +150,14 @@ export default function Landing() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: "spring", stiffness: 190, damping: 24, delay: 0.14 }}
           >
-            <div className="hero-photo-frame">
-              <img
+            <div className="hero-photo-frame" style={{ overflow: "hidden" }}>
+              <motion.img
                 src="/images/signing-interpreter.jpg"
-                alt="Sign language interpreter using both hands and facial expression to communicate clearly."
+                alt="Smiling young Indian woman raising both hands in a clear sign-language gesture inside a warm sunlit studio."
                 width={1280}
-                height={720}
+                height={853}
                 className="hero-photo"
+                style={{ y: heroPhotoY, scale: 1.06 }}
               />
               <div className="hero-photo-scrim" aria-hidden="true" />
               <div className="hero-photo-caption">
@@ -129,6 +168,7 @@ export default function Landing() {
 
             <motion.div
               className="hero-float-card"
+              style={{ y: heroFloatY }}
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.42, type: "spring", stiffness: 220, damping: 24 }}
@@ -257,6 +297,109 @@ export default function Landing() {
                 </div>
               ))}
             </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* BENCHMARKS — Real Published References + Live Relay Status */}
+      <section id="benchmarks" className="band" aria-labelledby="bench-heading">
+        <motion.div {...reveal} className="arch-head compact">
+          <div>
+            <p className="eyebrow-tag">Benchmarks &amp; Transparency</p>
+            <h2 id="bench-heading" className="display left">Measured honestly.<br />Never fabricated.</h2>
+          </div>
+          <p className="arch-lead">
+            Published ISL literature baselines alongside Relay’s live evaluation slot—populated automatically the
+            moment trained weights are verified.
+          </p>
+        </motion.div>
+
+        <div className="bench-grid">
+          <motion.div {...reveal} className="bench-card">
+            <div className="bench-head">
+              <h3>Published reference baselines</h3>
+              <span className="status">External literature</span>
+            </div>
+            <div className="bench-rows">
+              <div className="bench-row">
+                <div className="bench-row-top">
+                  <strong>INCLUDE-50 (Isolated · 50 signs)</strong>
+                  <span>94.5% top-1</span>
+                </div>
+                <div className="bench-track">
+                  <motion.div className="bench-fill sage" initial={{ scaleX: 0 }} whileInView={{ scaleX: 0.945 }} viewport={{ once: true }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
+                </div>
+                <small>IIT Madras &amp; AI4Bharat — pretrained video networks on official non-signer-disjoint split.</small>
+              </div>
+              <div className="bench-row">
+                <div className="bench-row-top">
+                  <strong>INCLUDE-263 (Isolated · 263 signs)</strong>
+                  <span>85.6% top-1</span>
+                </div>
+                <div className="bench-track">
+                  <motion.div className="bench-fill blue" initial={{ scaleX: 0 }} whileInView={{ scaleX: 0.856 }} viewport={{ once: true }} transition={{ duration: 0.9, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} />
+                </div>
+                <small>Full everyday lexicon reference; studio recordings before webcam adaptation.</small>
+              </div>
+              <div className="bench-row">
+                <div className="bench-row-top">
+                  <strong>iSign (Continuous · 118k sentence clips)</strong>
+                  <span>≤ 1.5 BLEU-4</span>
+                </div>
+                <div className="bench-track">
+                  <motion.div className="bench-fill clay" initial={{ scaleX: 0 }} whileInView={{ scaleX: 0.04 }} viewport={{ once: true }} transition={{ duration: 0.9, delay: 0.2, ease: [0.22, 1, 0.36, 1] }} />
+                </div>
+                <small>IIT Kanpur baselines — shows why Relay prioritizes honest isolated-sign recognition + composition.</small>
+              </div>
+            </div>
+          </motion.div>
+
+          <motion.div {...reveal} transition={{ ...reveal.transition, delay: 0.08 }} className="bench-card featured">
+            <div className="bench-head">
+              <h3>Relay <span className="hero-accent">lite</span> (10.4M)</h3>
+              <span className={`status ${modelInfo?.installed ? "good" : "warn"}`}>
+                {modelInfo?.installed ? "Live evaluation" : "Training pending"}
+              </span>
+            </div>
+            <div className="bench-live-stats">
+              <div className="bench-stat">
+                <span>Top-1 accuracy</span>
+                <strong>{liveTop1 !== null ? `${(liveTop1 * 100).toFixed(1)}%` : "Pending"}</strong>
+                <small>{modelInfo?.installed ? "Measured on held-out split" : "Populates after training"}</small>
+              </div>
+              <div className="bench-stat">
+                <span>Top-5 accuracy</span>
+                <strong>{liveTop5 !== null ? `${(liveTop5 * 100).toFixed(1)}%` : "Pending"}</strong>
+                <small>{modelInfo?.installed ? "Measured on held-out split" : "Populates after training"}</small>
+              </div>
+              <div className="bench-stat">
+                <span>Feature schema</span>
+                <strong>81 × 4</strong>
+                <small>isl-mc-v1 · 653 dims/frame</small>
+              </div>
+              <div className="bench-stat">
+                <span>False-accept cap</span>
+                <strong>≤ 5.0%</strong>
+                <small>Validation-only threshold</small>
+              </div>
+            </div>
+            {!modelInfo?.installed && (
+              <div className="bench-row">
+                <div className="bench-row-top">
+                  <strong>Pipeline training status</strong>
+                  <span>Awaiting weights</span>
+                </div>
+                <div className="bench-track"><div className="bench-fill pending" /></div>
+                <small>
+                  Real accuracy scores are never fabricated. Once training finishes and weights pass SHA-256
+                  verification, measured numbers appear here and inside <Link href="/docs/#benchmarks">Docs</Link>.
+                </small>
+              </div>
+            )}
+            <Link href="/docs/#benchmarks" className="btn small" style={{ justifySelf: "start" }}>
+              <Activity size={15} aria-hidden="true" />
+              View benchmark details
+            </Link>
           </motion.div>
         </div>
       </section>

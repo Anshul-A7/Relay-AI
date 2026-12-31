@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import Logo from "@/components/Logo";
+import RelayFooter from "@/components/RelayFooter";
 import { useAuth } from "@/lib/auth";
 
 export default function SiteLayout({ children }: { children: ReactNode }) {
@@ -24,14 +25,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
         </nav>
       </header>
       <main className="site">{children}</main>
-      <footer className="sitefoot">
-        <span>Not for emergencies or medical use.</span>
-        <Link href="/docs/">Docs</Link>
-        <Link href="/docs/#sitemap">Site map</Link>
-        <a href="/sitemap.xml">sitemap.xml</a>
-        <Link href="/about/">About</Link>
-        <Link href="/privacy/">Privacy</Link>
-      </footer>
+      <RelayFooter />
     </>
   );
 }
