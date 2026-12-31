@@ -21,11 +21,15 @@ function set(next: AuthState): void {
 }
 const fromUser = (user: User | null | undefined): AuthState => (user ? { status: "in", user } : { status: "out", user: null });
 
+function envConfig(): Config | null {
+  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
+  const key = (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "").trim();
+  return url && key ? { auth: true, supabaseUrl: url, supabaseKey: key } : null;
+}
+
 export function initAuth(): Promise<void> {
   started ??= (async () => {
-    try {
-      const config = (await (await fetch(`${serverBase()}/api/config`)).json()) as Config;
-      if (!config.auth) return set({ status: "off", user: null });
+    const startClient = (config: Config) => {
       client = createClient(config.supabaseUrl, config.supabaseKey, {
         auth: {
           persistSession: true,
@@ -34,11 +38,23 @@ export function initAuth(): Promise<void> {
         },
       });
       client.auth.onAuthStateChange((_event, session) => set(fromUser(session?.user)));
-      const { data } = await client.auth.getSession();
-      set(fromUser(data.session?.user));
+      return client.auth.getSession().then(({ data }) => set(fromUser(data.session?.user)));
+    };
+    try {
+      const res = await fetch(`${serverBase()}/api/config`);
+      if (res.ok) {
+        const config = (await res.json()) as Config;
+        if (!config.auth) {
+          const fallback = envConfig();
+          return fallback ? startClient(fallback) : set({ status: "off", user: null });
+        }
+        return startClient(config);
+      }
     } catch {
-      set({ status: "off", user: null }); // server unreachable: it still enforces auth on every call
+      // Backend unreachable or not deployed yet — fall back to public NEXT_PUBLIC_SUPABASE_* vars.
     }
+    const fallback = envConfig();
+    return fallback ? startClient(fallback) : set({ status: "off", user: null });
   })();
   return started;
 }
