@@ -71,7 +71,9 @@ def write(path: Path, records: Iterable[Record]) -> None:
 def read(path: Path) -> list[Record]:
     records = [Record(**json.loads(line)) for line in path.read_text("utf-8").splitlines() if line.strip()]
     for r in records:
-        video = Path(r.video)
+        if r.dataset == "own-recordings" and not r.label and r.gloss and len(r.gloss) == 1:
+            r.label = r.gloss[0]  # a single recorded sign is an isolated-sign example
+        video = Path(r.video.replace("\\", "/"))
         if not video.is_absolute():
             r.video = str((path.parent / video).resolve())
     return records

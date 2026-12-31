@@ -40,7 +40,15 @@ def package(checkpoint: Path, manifests: list[Path], cache: Path, out: Path, nam
                                       torch.device(device), glosses, tokenizer)
     val = results.get("val", {})
     # Threshold is chosen on validation only; test never influences it. No validation -> accept nothing.
-    threshold = threshold_for_false_acceptance(val.get("_confidences", []), val.get("_correct", []))
+    isolated = not tokenizer and "_cls_confidences" in val
+    threshold = threshold_for_false_acceptance(
+        val.get("_cls_confidences" if isolated else "_confidences", []),
+        val.get("_cls_correct" if isolated else "_correct", []))
+    if isolated and not val.get("_cls_confidences"):
+        threshold = 0.5  # no validation clips to calibrate on
+    if isolated:
+        for metrics in results.values():
+            metrics.pop("gloss_error_rate", None)
     out.mkdir(parents=True, exist_ok=True)
     weights = out / "model.safetensors"
     save_file({k: v.cpu().contiguous() for k, v in model.state_dict().items()}, weights)
@@ -53,7 +61,9 @@ def package(checkpoint: Path, manifests: list[Path], cache: Path, out: Path, nam
     manifest = {
         "name": name, "version": version, "sha256": hashlib.sha256(weights.read_bytes()).hexdigest(),
         "lane": state["lane"], "featureSchema": FEATURE_SCHEMA, "labels": glosses, "threshold": threshold,
-        "temperature": 1.0, "languages": ["en"], "capabilities": capabilities, "config": cfg.to_dict(),
+        "temperature": 1.0, "languages": ["en"], "capabilities": capabilities,
+        "mode": "isolated" if isolated else "continuous", "parameters": sum(p.numel() for p in model.parameters()),
+        "samples": {s: sum(r.split == s for r in records) for s in ("train", "val", "test")}, "config": cfg.to_dict(),
         "metrics": {s: {k: v for k, v in m.items() if not k.startswith("_")} for s, m in results.items()},
         "evaluation": {**report, "signerReviewed": False, "createdAt": time.strftime("%Y-%m-%d")},
     }

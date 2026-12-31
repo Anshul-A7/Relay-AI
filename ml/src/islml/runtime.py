@@ -24,6 +24,7 @@ class Interpretation:
     accepted: bool
     kind: str  # "translation" | "signs" | "none"
     latency_ms: float = field(default=0.0)
+    alternatives: list[str] = field(default_factory=list)
 
 
 class Interpreter:
@@ -55,6 +56,14 @@ class Interpreter:
         batch["lengths"] = torch.tensor([len(data["mask"])], device=self.device)
         with torch.autocast(self.device.type, torch.float16, enabled=self.device.type == "cuda"):
             memory, pad = self.model.encode(batch)
+            if self.manifest.get("mode") == "isolated":  # one sign per segment
+                scores = self.model.classify(memory, pad)[0].float().softmax(-1)
+                top = scores.topk(min(3, len(scores)))
+                words = [self.manifest["labels"][i] for i in top.indices.tolist()]
+                confidence = float(top.values[0])
+                return Interpretation(words[0], words[:1], round(confidence, 4),
+                                      confidence >= self.manifest["threshold"], "signs",
+                                      round((time.perf_counter() - started) * 1000, 1), words[1:])
             ids, confidence = ctc_greedy(self.model.ctc_head(memory)[0], self.manifest.get("temperature", 1.0))
             signs = [self.manifest["labels"][i] for i in ids]
             text, kind = ", ".join(signs), "signs" if signs else "none"

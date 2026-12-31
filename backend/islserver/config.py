@@ -28,6 +28,7 @@ class Settings:
     perception_model: Path = ROOT / "models/perception/holistic_landmarker.task"
     data_root: Path = ROOT / "data"
     web_dir: Path = ROOT / "frontend/out"
+    phrases: Path = ROOT / "config/sentences.json"
     device: str = "auto"
     allowed_origins: tuple[str, ...] = field(default_factory=tuple)
     access_token: str = ""

@@ -16,18 +16,11 @@ macOS/Linux: `uv venv --python 3.12 && uv pip install -c requirements.lock -e . 
 ## Accounts (optional)
 Add two Supabase values to `.env` to require sign-in: [docs/supabase.md](docs/supabase.md).
 
-## Get translation working
-1. **`TRAIN.bat`** (NVIDIA GPU) or `ml/notebooks/train_isl.ipynb` (Colab/Kaggle).
-2. The trained model lands in `models/current/`. Restart `START.bat`. The Model page shows what it can do.
-
-| Data | Gives | Note |
-|---|---|---|
-| INCLUDE Greetings + Pronouns, `include50` | 6 signs, proves the loop | over 5 GB download |
-| INCLUDE, all | 263 isolated signs | 57 GB |
-| iSign | sentence translation | gated, research only, very large |
-| Your own clips (Record page) | your domain | add more manifests to `train --manifest` |
-
-Single-sign data does not teach sentences. Expect weak results for new signers.
+## Get sign recognition working
+Run `START.bat` once, then `TRAIN.bat`. Full instructions: [docs/TRAINING_GUIDE.md](docs/TRAINING_GUIDE.md).
+It trains on INCLUDE (263 signs, CC BY 4.0), then a demo model on `config/demo_signs.txt`. Signs are recognised
+one at a time (hands down between them) and composed into sentences with `config/sentences.json`.
+This is not open-domain translation. Frontend work: [docs/ANTIGRAVITY_HANDOFF.md](docs/ANTIGRAVITY_HANDOFF.md).
 
 ## Layout
 ```

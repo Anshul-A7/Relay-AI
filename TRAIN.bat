@@ -3,29 +3,39 @@ setlocal
 cd /d "%~dp0"
 title Relay model training
 set "PATH=%USERPROFILE%\.local\bin;%PATH%"
-if not exist ".venv\Scripts\python.exe" (echo Run START.bat once first. & goto fail)
+if not exist ".venv\Scripts\python.exe" (echo Run START.bat once first, then close it. & goto fail)
+if not exist "models\perception\holistic_landmarker.task" (echo Run START.bat once first. & goto fail)
 set "PY=.venv\Scripts\python.exe"
-uv pip install --python "%PY%" -e ".[train]" || goto fail
-where nvidia-smi >nul 2>nul
-if errorlevel 1 (
-  echo No NVIDIA GPU found. Training the base model on a CPU is not practical.
-  echo Use ml\notebooks\train_isl.ipynb on Colab or Kaggle instead.
-  goto fail
-)
+where nvidia-smi >nul 2>nul || (echo No NVIDIA driver found. Update your NVIDIA driver, restart, try again. & goto fail)
+"%PY%" -c "import torch,sys; sys.exit(0 if torch.cuda.is_available() else 1)" && goto gpuok
+echo Installing the GPU version of PyTorch (about 3 GB, one time)...
 uv pip install --python "%PY%" --torch-backend=auto --reinstall-package torch torch || goto fail
+"%PY%" -c "import torch,sys; sys.exit(0 if torch.cuda.is_available() else 1)" || (echo PyTorch still cannot see the GPU. Update the NVIDIA driver. & goto fail)
+:gpuok
 echo.
-echo This downloads the INCLUDE "Greetings" and "Pronouns" archives from Zenodo.
-echo It is more than 5 GB; keep about 20 GB of disk free. Licence: CC BY 4.0.
-choice /m "Continue"
+echo This downloads about 57 GB from Zenodo (INCLUDE, licence CC BY 4.0), one part at a time.
+echo Keep the laptop plugged in. It is safe to stop and run TRAIN.bat again: it continues.
+choice /m "Start"
 if errorlevel 2 exit /b 0
-"%PY%" -m islml prepare-include --categories Greetings Pronouns --yes || goto fail
-"%PY%" -m islml extract --manifest data\include\manifest.jsonl || goto fail
-"%PY%" -m islml train --manifest data\include\manifest.jsonl --batch-size 2 --accumulate 8 || goto fail
-"%PY%" -m islml package --checkpoint models\runs\run1\best.pt --manifest data\include\manifest.jsonl || goto fail
+powercfg /change standby-timeout-ac 0 >nul
+powercfg /change hibernate-timeout-ac 0 >nul
+echo Sleep on mains power is now off. Re-enable it later in Windows Power settings.
+set "attempt=0"
+:run
+set /a attempt+=1
+"%PY%" -m islml auto %* && goto done
+if %attempt% GEQ 5 goto fail
 echo.
-echo Model installed in models\current. Run START.bat again.
+echo Something stopped it. Retrying in 60 seconds (attempt %attempt% of 5)...
+timeout /t 60 /nobreak >nul
+goto run
+:done
+echo.
+echo DONE. Your model is in models\current. Start the site with START.bat.
 pause
 exit /b 0
 :fail
+echo.
+echo Training stopped. Copy the last 30 lines above and send them for help. Running again continues.
 pause
 exit /b 1

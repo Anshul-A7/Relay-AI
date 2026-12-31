@@ -35,6 +35,7 @@ class ModelConfig:
     num_glosses: int = 0
     vocab_size: int = 0
     grad_checkpoint: bool = True
+    video: bool = True  # False: landmark-only encoder, small enough for a 4 GB laptop GPU
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -47,6 +48,8 @@ class ModelConfig:
 PRESETS: dict[str, dict] = {
     "tiny": dict(name="tiny", body_size=64, part_size=48, width=8, blocks=(1, 1, 1, 1), dim=64, heads=4,
                  conformer_layers=2, decoder_layers=1, fusion_layers=1, grad_checkpoint=False),
+    "lite": dict(name="lite", video=False, body_size=8, part_size=8, dim=256, heads=4, conformer_layers=6,
+                 decoder_layers=0, fusion_layers=0, dropout=0.2, grad_checkpoint=False),
     "base": dict(name="base"),
     "large": dict(name="large", body_size=224, width=64, blocks=(3, 4, 6, 3), dim=768, heads=12,
                   conformer_layers=14, decoder_layers=6, fusion_layers=3),
@@ -157,17 +160,19 @@ class SignModel(nn.Module):
             raise ValueError("num_glosses must be >= 1")
         self.cfg = cfg
         d = cfg.dim
-        self.body = VisualEncoder(cfg)
-        self.hand = VisualEncoder(cfg)  # shared by both hands; stream embedding says which
-        self.face = VisualEncoder(cfg)
-        self.kp_in = nn.Sequential(nn.Linear(KP_DIM, d), nn.LayerNorm(d), nn.SiLU())
+        # position, frame-to-frame velocity, and which cues were detected
+        self.kp_in = nn.Sequential(nn.Linear(KP_DIM * 2 + len(STREAMS), d), nn.LayerNorm(d), nn.SiLU())
         self.kp_temporal = nn.Sequential(nn.Conv1d(d, d, 5, padding=2), nn.SiLU(), nn.Conv1d(d, d, 5, padding=2))
-        self.stream_embed = nn.Parameter(torch.randn(len(STREAMS), d) * 0.02)
-        self.missing = nn.Parameter(torch.randn(len(STREAMS), d) * 0.02)
-        layer = nn.TransformerEncoderLayer(d, cfg.heads, d * 2, cfg.dropout, "gelu",
-                                           batch_first=True, norm_first=True)
-        self.fusion = nn.TransformerEncoder(layer, cfg.fusion_layers, enable_nested_tensor=False)
-        self.gate = nn.Linear(d, 1)
+        if cfg.video:
+            self.body = VisualEncoder(cfg)
+            self.hand = VisualEncoder(cfg)  # shared by both hands; stream embedding says which
+            self.face = VisualEncoder(cfg)
+            self.stream_embed = nn.Parameter(torch.randn(len(STREAMS), d) * 0.02)
+            self.missing = nn.Parameter(torch.randn(len(STREAMS), d) * 0.02)
+            layer = nn.TransformerEncoderLayer(d, cfg.heads, d * 2, cfg.dropout, "gelu",
+                                               batch_first=True, norm_first=True)
+            self.fusion = nn.TransformerEncoder(layer, cfg.fusion_layers, enable_nested_tensor=False)
+            self.gate = nn.Linear(d, 1)
         self.downsample = nn.Conv1d(d, d, 3, stride=2, padding=1)
         self.temporal = nn.ModuleList(
             ConformerBlock(d, cfg.heads, cfg.dropout) for _ in range(cfg.conformer_layers))
@@ -189,18 +194,25 @@ class SignModel(nn.Module):
         def video(name: str) -> Tensor:
             return batch[name].permute(0, 1, 4, 2, 3).float().div(127.5).sub(1)
 
-        kp = self.kp_in(batch["keypoints"].float().flatten(2))
-        kp = kp + self.kp_temporal(kp.transpose(1, 2)).transpose(1, 2)
-        streams = torch.stack([
-            self.body(video("body")), self.hand(video("left_hand")), self.hand(video("right_hand")),
-            self.face(video("face")), kp,
-        ], dim=2)
-        b, t, s, d = streams.shape
+        points = batch["keypoints"].float().flatten(2)
+        velocity = torch.zeros_like(points)
+        velocity[:, 1:] = points[:, 1:] - points[:, :-1]
         present = batch["mask"].bool()
-        tokens = torch.where(present[..., None], streams, self.missing) + self.stream_embed
-        tokens = self.fusion(tokens.reshape(b * t, s, d)).reshape(b, t, s, d)
-        score = self.gate(tokens).squeeze(-1)
-        fused = (tokens * score.softmax(-1)[..., None]).sum(2)
+        kp = self.kp_in(torch.cat([points, velocity, present.float()], -1))
+        kp = kp + self.kp_temporal(kp.transpose(1, 2)).transpose(1, 2)
+        if self.cfg.video:
+            streams = torch.stack([
+                self.body(video("body")), self.hand(video("left_hand")), self.hand(video("right_hand")),
+                self.face(video("face")), kp,
+            ], dim=2)
+            b, t, n, d = streams.shape
+            tokens = torch.where(present[..., None], streams, self.missing) + self.stream_embed
+            tokens = self.fusion(tokens.reshape(b * t, n, d)).reshape(b, t, n, d)
+            score = self.gate(tokens).squeeze(-1)
+            fused = (tokens * score.softmax(-1)[..., None]).sum(2)
+        else:
+            fused = kp
+        d = self.cfg.dim
         x = self.downsample(fused.transpose(1, 2)).transpose(1, 2)
         lengths = (batch["lengths"] + 1) // 2
         pad = torch.arange(x.shape[1], device=x.device)[None] >= lengths[:, None]

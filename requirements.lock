@@ -70,6 +70,8 @@ jinja2==3.1.6
     # via torch
 kiwisolver==1.5.1
     # via matplotlib
+lxml==6.2.1
+    # via python-docx
 markupsafe==3.0.4
     # via jinja2
 matplotlib==3.11.2
@@ -152,6 +154,8 @@ pyparsing==3.3.4
     # via matplotlib
 python-dateutil==4.0.0
     # via matplotlib
+python-docx==1.2.0
+    # via isl-interpreter (pyproject.toml)
 python-dotenv==1.2.5
     # via uvicorn
 pyyaml==6.0.5
@@ -189,6 +193,7 @@ typing-extensions==4.16.0
     #   opentelemetry-api
     #   pydantic
     #   pydantic-core
+    #   python-docx
     #   starlette
     #   torch
     #   typing-inspection

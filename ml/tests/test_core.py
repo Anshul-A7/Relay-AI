@@ -1,3 +1,5 @@
+import random
+
 import numpy as np
 import pytest
 import torch
@@ -5,6 +7,7 @@ import torch
 from islml import features as F
 from islml import metrics
 from islml.data import records as R
+from islml.data.dataset import augment
 from islml.data.prepare import SplitFile, clean_label, index_include
 from islml.model import PRESETS, SignModel, ctc_greedy, preset
 
@@ -100,4 +103,21 @@ def test_model_shapes_and_pad_invariance() -> None:
         assert memory.shape == (2, 4, cfg.dim) and pad[1].tolist() == [False, False, False, True]
         ids, conf = model.beam_search(memory[:1], pad[:1], beam=2)
     assert len(ids) < cfg.max_text_len and 0 <= conf <= 1
-    assert set(PRESETS) == {"tiny", "base", "large"}
+    assert set(PRESETS) == {"tiny", "lite", "base", "large"}
+
+
+def test_lite_model_needs_only_landmarks() -> None:
+    model = SignModel(preset("lite", num_glosses=4, vocab_size=0)).eval()
+    batch = {"keypoints": torch.zeros(1, 12, F.NUM_POINTS, 4), "mask": torch.ones(1, 12, 5, dtype=torch.bool),
+             "lengths": torch.tensor([12])}
+    with torch.no_grad():
+        memory, pad = model.encode(batch)
+        assert model.classify(memory, pad).shape == (1, 4)
+    assert not hasattr(model, "body")
+
+
+def test_augmentation_never_invents_points() -> None:
+    sample = {"keypoints": np.zeros((30, F.NUM_POINTS, 4), np.float16), "mask": np.ones((30, 5), bool)}
+    sample["keypoints"][:, :15] = 1
+    out = augment(sample, random.Random(3))
+    assert not out["keypoints"][:, 15:].any() and len(out["mask"]) == len(out["keypoints"])

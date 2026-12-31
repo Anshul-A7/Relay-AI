@@ -1,6 +1,7 @@
 """Training: self-supervised pretraining then multi-task supervised training, resumable."""
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from functools import partial
@@ -28,7 +29,7 @@ def pretrain_loss(model: SignModel, batch: dict, mask_ratio: float = 0.4) -> tor
     hidden = spans.repeat_interleave(8, 1)[:, :t]
     target = batch["keypoints"].float().flatten(2)
     masked = dict(batch)
-    for k in (*VIDEO_KEYS, "keypoints"):
+    for k in (*(v for v in VIDEO_KEYS if v in batch), "keypoints"):
         masked[k] = batch[k].masked_fill(hidden.view(b, t, *([1] * (batch[k].dim() - 2))), 0)
     masked["mask"] = batch["mask"] & ~hidden[..., None]
     memory, _ = model.encode(masked)
@@ -65,7 +66,10 @@ def supervised_loss(model: SignModel, batch: dict) -> torch.Tensor:
 def evaluate(model: SignModel, loader: DataLoader, device: torch.device, glosses: list[str],
              tokenizer: TextTokenizer | None) -> dict:
     model.eval()
-    correct = total = 0
+    correct = total = top5 = 0
+    cls_conf: list[float] = []
+    cls_ok: list[bool] = []
+    per_class: dict[int, list[int]] = {}
     refs_g: list[list[int]] = []
     hyps_g: list[list[int]] = []
     refs_t: list[str] = []
@@ -76,7 +80,9 @@ def evaluate(model: SignModel, loader: DataLoader, device: torch.device, glosses
         batch = to_device(batch, device)
         memory, pad = model.encode(batch)
         ctc = model.ctc_head(memory)
-        cls = model.classify(memory, pad).argmax(-1)
+        scores = model.classify(memory, pad).float().softmax(-1)
+        confidence, cls = scores.max(-1)
+        best5 = scores.topk(min(5, scores.shape[-1]), -1).indices
         for i in range(len(batch["cls"])):
             n = int((~pad[i]).sum())
             if batch["ctc"][i]:
@@ -87,8 +93,14 @@ def evaluate(model: SignModel, loader: DataLoader, device: torch.device, glosses
                 confidences.append(conf)
                 accepted.append(hyp == ref)
             if batch["cls"][i] >= 0:
+                label = int(batch["cls"][i])
                 total += 1
-                correct += int(cls[i] == batch["cls"][i])
+                hit = int(cls[i]) == label
+                correct += hit
+                top5 += label in best5[i].tolist()
+                per_class.setdefault(label, []).append(hit)
+                cls_conf.append(float(confidence[i]))
+                cls_ok.append(hit)
             if batch["text"] is not None and tokenizer and model.decoder and batch["text"][i, 0] != PAD:
                 ids, _ = model.beam_search(memory[i:i + 1, :n], pad[i:i + 1, :n])
                 ref_ids = [t for t in batch["text"][i].tolist() if t > 2]
@@ -97,6 +109,9 @@ def evaluate(model: SignModel, loader: DataLoader, device: torch.device, glosses
     result: dict = {"samples": len(loader.dataset)}  # type: ignore[arg-type]
     if total:
         result["isolated_top1"] = correct / total
+        result["isolated_top5"] = top5 / total
+        result["macro_accuracy"] = sum(sum(v) / len(v) for v in per_class.values()) / len(per_class)
+        result["_cls_confidences"], result["_cls_correct"] = cls_conf, cls_ok
     if refs_g:
         result["gloss_error_rate"] = error_rate(refs_g, hyps_g)
     if refs_t:
@@ -107,6 +122,8 @@ def evaluate(model: SignModel, loader: DataLoader, device: torch.device, glosses
 
 def score(metrics: dict) -> float:
     """Higher is better."""
+    if "isolated_top1" in metrics:
+        return metrics["isolated_top1"]
     if "bleu4" in metrics:
         return metrics["bleu4"] - 100 * metrics.get("gloss_error_rate", 0)
     return -metrics.get("gloss_error_rate", 1.0)
@@ -115,11 +132,15 @@ def score(metrics: dict) -> float:
 def train(manifests: list[Path], cache: Path, out: Path, config: str = "base", epochs: int = 40,
           pretrain_epochs: int = 5, batch_size: int = 4, accumulate: int = 4, lr: float = 3e-4,
           stitch: float = 0.3, vocab_size: int = 8000, workers: int = 2, device: str = "auto",
-          max_minutes: float = 0) -> Path:
+          max_minutes: float = 0, labels: list[str] | None = None, init: Path | None = None,
+          patience: int = 0) -> Path:
     torch.manual_seed(0)
     dev = torch.device("cuda" if device == "auto" and torch.cuda.is_available() else
                        "cpu" if device == "auto" else device)
     records = [r for m in manifests for r in R.read(m)]
+    if labels:  # a smaller demo vocabulary is far more reliable than all signs at once
+        wanted = set(labels)
+        records = [r for r in records if r.label in wanted]
     if len({r.lane for r in records}) != 1:
         raise ValueError("data lanes must not be mixed in one run")
     lane = records[0].lane
@@ -128,6 +149,12 @@ def train(manifests: list[Path], cache: Path, out: Path, config: str = "base", e
     out.mkdir(parents=True, exist_ok=True)
     last = out / "last.pt"
     state = torch.load(last, map_location="cpu", weights_only=True) if last.exists() else None
+    ids = "|".join(sorted(f"{r.id}:{r.label}:{r.split}" for r in records))
+    fingerprint = hashlib.sha256(ids.encode()).hexdigest()
+    if state and state.get("data", fingerprint) != fingerprint:
+        print("training data changed since the last run: starting this model again")
+        state = None
+        (out / "best.pt").unlink(missing_ok=True)
     tok_path = out / "tokenizer.json"
     texts = [r.text for r in records if r.split == "train" and r.text]
     if state:
@@ -151,6 +178,12 @@ def train(manifests: list[Path], cache: Path, out: Path, config: str = "base", e
     if not len(train_loader.dataset):  # type: ignore[arg-type]
         raise SystemExit("no cached training samples: run `python -m islml extract` first")
     model = SignModel(cfg).to(dev)
+    if init and not state:  # start from our own earlier model; heads of a different size are skipped
+        source = torch.load(init, map_location="cpu", weights_only=True)["model"]
+        target = model.state_dict()
+        kept = {k: v for k, v in source.items() if k in target and target[k].shape == v.shape}
+        model.load_state_dict(kept, strict=False)
+        print(f"initialised {len(kept)}/{len(target)} tensors from {init}")
     optimiser = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.05)
     amp = dev.type == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=amp)
@@ -160,12 +193,12 @@ def train(manifests: list[Path], cache: Path, out: Path, config: str = "base", e
     schedule = torch.optim.lr_scheduler.LambdaLR(
         optimiser, lambda s: min((s + 1) / warmup, 0.5 * (1 + torch.cos(torch.tensor(
             min(1.0, max(0, s - warmup) / max(1, steps - warmup)) * torch.pi)).item())))
-    start, best = 0, float("-inf")
+    start, best, stale = 0, float("-inf"), 0
     if state:
         model.load_state_dict(state["model"])
         optimiser.load_state_dict(state["optimiser"])
         schedule.load_state_dict(state["schedule"])
-        start, best = state["epoch"], state["best"]
+        start, best, stale = state["epoch"], state["best"], state.get("stale", 0)
     print(f"model {cfg.name}: {parameter_count(model) / 1e6:.1f}M parameters on {dev}; "
           f"splits {R.split_report(records)}")
     began = time.monotonic()
@@ -197,13 +230,17 @@ def train(manifests: list[Path], cache: Path, out: Path, config: str = "base", e
                           "loss": round(running / len(train_loader), 4), **metrics}), flush=True)
         improved = bool(metrics) and score(metrics) > best
         best = score(metrics) if improved else best
+        stale = 0 if improved or pre else stale + 1
         checkpoint = {"model": model.state_dict(), "optimiser": optimiser.state_dict(),
                       "schedule": schedule.state_dict(), "config": cfg.to_dict(), "glosses": glosses,
-                      "epoch": epoch + 1, "best": best, "lane": lane}
+                      "epoch": epoch + 1, "best": best, "stale": stale, "lane": lane, "data": fingerprint}
         torch.save(checkpoint, last.with_suffix(".tmp"))
         last.with_suffix(".tmp").replace(last)
         if improved or (not pre and not len(val_loader.dataset)):  # type: ignore[arg-type]
             torch.save({k: checkpoint[k] for k in ("model", "config", "glosses", "lane")}, out / "best.pt")
+        if patience and stale >= patience:
+            print(f"no improvement for {patience} epochs: stopping early")
+            break
         if max_minutes and (time.monotonic() - began) / 60 > max_minutes:
             print("time limit reached; re-run the same command to resume")
             break

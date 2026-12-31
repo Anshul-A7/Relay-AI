@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import cv2
@@ -14,7 +15,7 @@ from .records import Record
 
 
 def cache_path(cache: Path, record: Record, body: int, part: int) -> Path:
-    key = f"{F.FEATURE_SCHEMA}|{body}|{part}|{record.video}"
+    key = f"{F.FEATURE_SCHEMA}|{body}|{part}|{record.id}"  # by id, so a cache can move between machines
     return cache / f"{hashlib.sha256(key.encode()).hexdigest()[:24]}.npz"
 
 
@@ -43,18 +44,36 @@ def read_video(path: str) -> tuple[list[np.ndarray], list[float]]:
 
 
 def extract(records: list[Record], cache: Path, perception_model: Path, body: int, part: int,
-            make: Callable[[Path], HolisticPerception] = HolisticPerception) -> list[str]:
+            make: Callable[[Path], HolisticPerception] = HolisticPerception, save_video: bool = True,
+            workers: int = 1) -> list[str]:
     """Returns ids that failed. Already-cached videos are skipped."""
     cache.mkdir(parents=True, exist_ok=True)
-    failed = []
-    for i, record in enumerate(records):
-        out = cache_path(cache, record, body, part)
-        if out.exists():
-            continue
-        frames, times = read_video(record.video)
+    todo = [r for r in records if not cache_path(cache, r, body, part).exists()]
+    jobs = [(r.id, r.video, cache_path(cache, r, body, part), perception_model, body, part, make, save_video)
+            for r in todo]
+    failed: list[str] = []
+    if workers > 1 and len(jobs) > 1:
+        with ProcessPoolExecutor(workers) as pool:
+            results = pool.map(_extract_one, jobs, chunksize=2)
+            for i, (rid, ok) in enumerate(results, 1):
+                failed += [] if ok else [rid]
+                if i % 50 == 0 or i == len(jobs):
+                    print(f"  features {i}/{len(jobs)}", flush=True)
+    else:
+        for i, job in enumerate(jobs, 1):
+            rid, ok = _extract_one(job)
+            failed += [] if ok else [rid]
+            if i % 50 == 0 or i == len(jobs):
+                print(f"  features {i}/{len(jobs)}", flush=True)
+    return failed
+
+
+def _extract_one(job: tuple) -> tuple[str, bool]:
+    rid, video, out, perception_model, body, part, make, save_video = job
+    try:
+        frames, times = read_video(video)
         if len(frames) < 4:
-            failed.append(record.id)
-            continue
+            return rid, False
         perception = make(perception_model)
         try:
             feats = [F.build_features(f, perception.detect(f, int(t)), body, part)
@@ -63,8 +82,12 @@ def extract(records: list[Record], cache: Path, perception_model: Path, body: in
             perception.close()
         data = F.stack(feats)
         data["keypoints"] = data["keypoints"].astype(np.float16)
+        if not save_video:
+            data = {"keypoints": data["keypoints"], "mask": data["mask"]}
         tmp = out.with_suffix(".tmp.npz")
         np.savez_compressed(tmp, **data)
         tmp.replace(out)
-        print(f"[{i + 1}/{len(records)}] {record.id}: {len(frames)} frames")
-    return failed
+        return rid, True
+    except (OSError, ValueError, RuntimeError, cv2.error) as exc:
+        print(f"  skipped {rid}: {exc}", flush=True)
+        return rid, False

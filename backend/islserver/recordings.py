@@ -35,8 +35,9 @@ class RecordingStore:
         record = R.Record(id=rid, video=name, dataset="own-recordings", lane="research",
                           source_id=f"{signer}-{time.strftime('%Y%m%d')}", signer_id=signer,
                           text=text or None, gloss=gloss or None, owner=owner)
+        # Own clips teach the model your signing: mostly training, a few held out for validation.
+        record.split = "val" if R.hash_split(rid, val=0.15, test=0.0) == "val" else "train"
         records = [*self._raw(), record]
-        R.assign_splits(records)
         R.write(self.manifest, records)
         return rid
 

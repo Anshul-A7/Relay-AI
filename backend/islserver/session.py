@@ -47,6 +47,7 @@ class SignerSession:
         self.segment_id = 0
         self.last_capture = -1.0
         self._since_partial = 0
+        self.partials = True
 
     def process(self, frame: Frame) -> tuple[list[dict[str, Any]], Job | None]:
         if frame.capture_ms <= self.last_capture:
@@ -76,7 +77,7 @@ class SignerSession:
         elif self.segmenter.signing:
             self.buffer.append(item)
             self._since_partial += 1
-            if self._since_partial >= PARTIAL_EVERY:
+            if self.partials and self._since_partial >= PARTIAL_EVERY:
                 self._since_partial = 0
                 job = self._job(final=False)
         elif event == "end":

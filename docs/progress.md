@@ -30,5 +30,11 @@ dashboard with collapsible sidebar and system check; scroll-driven landing; live
 Verified against Supabase Auth v2.200.0 run locally with a test gateway and mail catcher, **not** a hosted
 project: see docs/feature-check.md. Not verified: hosted Supabase, live captions, audible speech.
 
+## Laptop training path (2026-12-28)
+Added the 10.4M-parameter landmark model, resumable one-command pipeline (`islml auto`), sign-by-sign server mode
+with sentence composition, demo-vocabulary fine-tuning, cloud bundle. Verified on synthetic clips with an
+interrupting mock download server; 37 Python tests pass. No real data has been trained: accuracy unmeasured.
+Lite inference: 24 ms median per 3 s sign, one CPU thread. The RGB `base` model is kept for larger GPUs.
+
 ## Next task
 Run START.bat on Windows, then train the Greetings + Pronouns baseline on a GPU and record per-split results.

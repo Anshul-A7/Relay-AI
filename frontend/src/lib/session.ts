@@ -99,7 +99,7 @@ export function reducer(state: SessionState, action: Action): SessionState {
             settled(e) ? e : { ...e, state: m.state === "started" ? "capturing" : "interpreting",
               durationMs: m.durationMs }) };
         case "transcript":
-          return { ...state, entries: upsert(state.entries, key(m.segmentId), action.now, (e) =>
+          return { ...state, error: "", entries: upsert(state.entries, key(m.segmentId), action.now, (e) =>
             settled(e) ? e : { ...e, state: m.final ? "final" : "provisional", text: m.text, signs: m.signs,
               kind: m.kind, status: m.status, confidence: m.confidence, latencyMs: m.latencyMs }) };
         case "error":

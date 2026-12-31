@@ -1,0 +1,31 @@
+# Signs for the demo model, one per line. Must match INCLUDE names or your Teach Relay labels.
+hello
+how are you
+good morning
+good evening
+good night
+thank you
+i
+you
+we
+he
+she
+happy
+sad
+good
+nice
+pleased
+friend
+teacher
+student
+university
+school
+library
+hospital
+doctor
+mother
+father
+today
+tomorrow
+yesterday
+computer

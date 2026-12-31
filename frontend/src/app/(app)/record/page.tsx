@@ -73,7 +73,7 @@ export default function Record() {
           <Switch label="I’m an adult, this is me, and Relay may store this clip and train on it." checked={consent} onChange={setConsent} />
           <label className="field">English meaning<input value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder="Where is the hospital?" /></label>
           <label className="field">Signer code<input value={signer} maxLength={40} onChange={(e) => setSigner(e.target.value)} placeholder="s01, not your name" /></label>
-          <label className="field">Signs in order (optional)<input value={gloss} maxLength={500} onChange={(e) => setGloss(e.target.value)} placeholder="hospital where" /></label>
+          <label className="field">Sign name (needed to train). Commas between several<input value={gloss} maxLength={500} onChange={(e) => setGloss(e.target.value)} placeholder="thank you" /></label>
           <button className="btn primary" disabled={!clip || !consent || !text.trim() || !signer.trim()} onClick={() => void save()}><Upload size={17} />Save clip</button>
         </div>
       </div>

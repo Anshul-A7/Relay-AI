@@ -8,7 +8,7 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
-from ..features import MAX_FRAMES
+from ..features import MAX_FRAMES, POSE_IDX
 from ..model import BOS, EOS, PAD
 from ..text import TextTokenizer
 from .cache import cache_path
@@ -18,18 +18,33 @@ VIDEO_KEYS = ("body", "left_hand", "right_hand", "face")
 
 
 def augment(sample: dict[str, np.ndarray], rng: random.Random) -> dict[str, np.ndarray]:
-    """Speed, brightness/contrast and stream dropout only. Never flip or rotate: handedness is meaning."""
+    """Speed, framing, camera noise and cue dropout. Never mirrored: handedness carries meaning."""
     n = len(sample["mask"])
-    m = max(4, min(MAX_FRAMES, round(n / rng.uniform(0.85, 1.15))))
-    idx = np.linspace(0, n - 1, m).round().astype(int)
+    lo, hi = int(rng.uniform(0, 0.08) * n), n - int(rng.uniform(0, 0.08) * n)
+    m = max(4, min(MAX_FRAMES, round((hi - lo) / rng.uniform(0.75, 1.3))))
+    idx = np.linspace(lo, max(hi - 1, lo), m).round().astype(int)
     out = {k: v[idx] for k, v in sample.items()}
-    gain, bias = rng.uniform(0.8, 1.2), rng.uniform(-20, 20)
-    for k in VIDEO_KEYS:
-        out[k] = np.clip(out[k].astype(np.float32) * gain + bias, 0, 255).astype(np.uint8)
-    if rng.random() < 0.1:  # simulate a lost cue
-        stream = rng.randrange(1, 5)
+
+    points = out["keypoints"].astype(np.float32)
+    seen = np.abs(points).sum(-1, keepdims=True) > 0  # keep undetected points at zero
+    angle, scale = np.radians(rng.uniform(-9, 9)), rng.uniform(0.85, 1.15)
+    spin = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]], np.float32) * scale
+    points[..., :2] = points[..., :2] @ spin + np.array([rng.uniform(-.15, .15), rng.uniform(-.15, .15)], np.float32)
+    points[..., :2] += np.random.default_rng(rng.randrange(2**31)).normal(0, 0.012, points[..., :2].shape)
+    out["keypoints"] = (points * seen).astype(np.float32)
+
+    if "body" in out:
+        gain, bias = rng.uniform(0.8, 1.2), rng.uniform(-20, 20)
+        for k in VIDEO_KEYS:
+            out[k] = np.clip(out[k].astype(np.float32) * gain + bias, 0, 255).astype(np.uint8)
+    if rng.random() < 0.15:  # short tracking loss of one hand
+        start = rng.randrange(m)
+        span = slice(start, start + max(1, m // 8))
+        hand = rng.randrange(2)
         out["mask"] = out["mask"].copy()
-        out["mask"][:, stream] = False
+        out["mask"][span, 1 + hand] = False
+        first = len(POSE_IDX) + 21 * hand
+        out["keypoints"][span, first:first + 21] = 0
     return out
 
 
@@ -77,7 +92,7 @@ def collate(items: list[dict], max_text: int = 64) -> dict[str, object]:
     lengths = torch.tensor([len(x["mask"]) for x in items])
     t = int(lengths.max())
     batch: dict[str, object] = {"lengths": lengths}
-    for k in (*VIDEO_KEYS, "keypoints", "mask"):
+    for k in (*(v for v in VIDEO_KEYS if v in items[0]), "keypoints", "mask"):
         first = items[0][k]
         out = torch.zeros((len(items), t, *first.shape[1:]), dtype=torch.from_numpy(first[:1]).dtype)
         for i, x in enumerate(items):

@@ -45,7 +45,7 @@ export default function Interpret() {
               {state.connection === "paused"
                 ? <button className="btn" onClick={() => control("resume")}><Play size={18} />Resume</button>
                 : <button className="btn" disabled={state.connection !== "live"} onClick={() => control("pause")}><Pause size={18} />Pause</button>}
-              <button className="btn primary" disabled={!state.signing} onClick={() => control("done")}><Check size={18} />Done</button>
+              <button className="btn primary" disabled={!state.signing && !state.entries.some((e) => e.state === "provisional")} onClick={() => control("done")}><Check size={18} />Done</button>
               <button className="btn danger" onClick={() => { stopSpeaking(); stop(); }}><Square size={16} />Stop</button>
             </>
           )}

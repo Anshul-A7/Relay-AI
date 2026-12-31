@@ -21,6 +21,7 @@ from islml.perception import HolisticPerception
 from islml.runtime import Interpreter
 
 from .auth import SupabaseAuth
+from .composer import SentenceBuilder, load_phrases
 from .config import Settings
 from .protocol import PROTOCOL, Control, Frame, TranscriptEvent, parse_frame
 from .recordings import RecordingStore
@@ -51,6 +52,7 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
     model, model_problem = (interpreter, "") if interpreter else _load_model(settings)
     model_lock = asyncio.Lock()
     store = RecordingStore(settings.data_root)
+    phrases = load_phrases(settings.phrases)
     active: set[str] = set()
     accounts = (SupabaseAuth(settings.supabase_url, settings.supabase_key)
                 if settings.supabase_url and settings.supabase_key else None)
@@ -120,7 +122,7 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
                 raise HTTPException(413, "Recording too large")
         try:
             rid = await asyncio.to_thread(store.add, bytes(body), text.strip(), signer.strip(),
-                                          gloss.lower().split(), owner)
+                                          [g.strip() for g in gloss.lower().split(",") if g.strip()], owner)
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         return {"id": rid}
@@ -165,6 +167,13 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
         perception = await asyncio.to_thread(factory)
         sizes = (model.cfg.body_size, model.cfg.part_size) if model else (160, 112)
         session = SignerSession(perception, sizes)
+        # A sign-by-sign model: each pause ends a sign; a longer rest (or Done) ends the sentence.
+        builder = (SentenceBuilder(phrases)
+                   if model is not None and model.manifest.get("mode") == "isolated" else None)
+        if builder:
+            session.partials = False
+            session.segmenter.pause_ms, session.segmenter.max_ms = 600, 5000
+        last_sign_end = 0.0
         send_lock = asyncio.Lock()
         jobs: set[asyncio.Task[None]] = set()
         finalised: set[int] = set()
@@ -174,6 +183,13 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
         async def send(message: dict[str, Any]) -> None:
             async with send_lock:
                 await ws.send_json(message)
+
+        async def finish_sentence() -> None:
+            if builder and builder.words:
+                number, text, words, confidence, complete = builder.close()
+                await send(TranscriptEvent(
+                    segmentId=number, final=True, kind="translation" if complete else "signs", status="ok",
+                    text=text, signs=words, confidence=confidence, latencyMs=0).model_dump())
 
         async def infer(job: Job) -> None:
             try:
@@ -194,6 +210,17 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
                                     "message": "The server could not interpret that phrase"})
                         return
                 if not job.final and job.segment_id in finalised:
+                    return
+                if builder:
+                    if result.accepted:
+                        builder.add(result.text, result.confidence)
+                        await send(TranscriptEvent(
+                            segmentId=builder.number, final=False, kind="signs", status="ok",
+                            text=" ".join(builder.words), signs=builder.words, confidence=result.confidence,
+                            latencyMs=result.latency_ms).model_dump())
+                    else:
+                        await send({"type": "error", "code": "retry", "recoverable": True,
+                                    "message": f"Not sure about that sign (maybe “{result.text}”). Try it again."})
                     return
                 await send(TranscriptEvent(
                     segmentId=job.segment_id, final=job.final, kind=result.kind,
@@ -252,8 +279,12 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
                     elif c.type == "done":
                         messages, job = session.finish()
                         for m in messages:
-                            await send(m)
+                            if not builder:
+                                await send(m)
                         schedule(job)
+                        if builder:
+                            await asyncio.gather(*jobs, return_exceptions=True)
+                            await finish_sentence()
                     elif c.type == "stop":
                         stop = True
                     elif c.type == "ping":
@@ -270,8 +301,14 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
                 for m in messages:
                     if m["type"] == "frame":
                         m["dropped"] = state["dropped"]
-                    await send(m)
+                    if not (builder and m["type"] == "segment"):  # sentences, not single signs, are entries
+                        await send(m)
                 schedule(job)
+                if job is not None and job.final:
+                    last_sign_end = frame.capture_ms
+                if builder and not session.segmenter.signing and not jobs \
+                        and builder.due(frame.capture_ms, last_sign_end):
+                    await finish_sentence()
         except (WebSocketDisconnect, RuntimeError):
             log.info("session %s closed by client", sid)
         finally:
