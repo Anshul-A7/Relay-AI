@@ -1,6 +1,7 @@
 "use client";
-import { RefreshCw } from "lucide-react";
+import { BookOpen, RefreshCw } from "lucide-react";
 import { motion } from "motion/react";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { PageHead } from "@/components/ui";
@@ -31,7 +32,12 @@ export default function ModelPage() {
   ] : [];
   return (
     <>
-      <PageHead title="Model"><button className="btn" onClick={load}><RefreshCw size={17} />Refresh</button></PageHead>
+      <PageHead title="Model">
+        <div className="row">
+          <Link href="/docs/#benchmarks" className="btn"><BookOpen size={16} />Docs &amp; benchmarks</Link>
+          <button className="btn" onClick={load}><RefreshCw size={17} />Refresh</button>
+        </div>
+      </PageHead>
       {error && <p className="notice" role="alert">{error}</p>}
       {!data && !error && <p role="status">Checking</p>}
       <div className="stats">
@@ -56,12 +62,12 @@ export default function ModelPage() {
       )}
       {m && !m.installed && (
         <div className="narrow">
-          <h2 style={{ marginBottom: 16 }}>Add a model</h2>
-          <ol className="steps">
-            <li><h3>Train</h3><p>Run <code>TRAIN.bat</code> on an NVIDIA GPU, or <code>ml/notebooks/train_isl.ipynb</code> on Colab.</p></li>
-            <li><h3>Place</h3><p>The model lands in <code>models/current</code>.</p></li>
-            <li><h3>Restart</h3><p>Run <code>START.bat</code> again, then refresh.</p></li>
-          </ol>
+          <h2 style={{ marginBottom: 16 }}>Model pending</h2>
+          <p className="muted" style={{ marginBottom: 18 }}>
+            No trained sign model is active yet. Once training and verification finish, live accuracy metrics,
+            abstention threshold, and vocabulary details will appear here automatically.
+          </p>
+          <Link href="/docs/#benchmarks" className="btn primary">View documentation &amp; benchmarks</Link>
         </div>
       )}
     </>

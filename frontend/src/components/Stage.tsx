@@ -1,8 +1,7 @@
 "use client";
+import { Camera } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
-
-import LivingHands from "@/components/LivingHands";
 
 import type { Hint, Point, Points } from "@/lib/protocol";
 import { RIBBON, type SessionState } from "@/lib/session";
@@ -13,13 +12,26 @@ const HINTS: Record<Hint, string> = {
 };
 const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
   [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]] as const;
+const FINGERTIPS = new Set([4, 8, 12, 16, 20]);
 // indices into the server's 15-point upper-body list
 const BODY = [[7, 8], [7, 9], [9, 11], [8, 10], [10, 12], [7, 13], [8, 14], [13, 14]] as const;
+// exact contours for the 24-point FACE_IDX list: brows (0-4, 5-9), eyes (10-13, 14-17), mouth (18-23)
+const FACE = [
+  [0, 1], [1, 2], [2, 3], [3, 4],
+  [5, 6], [6, 7], [7, 8], [8, 9],
+  [10, 12], [12, 11], [11, 13], [13, 10],
+  [14, 16], [16, 15], [15, 17], [17, 14],
+  [18, 22], [22, 19], [19, 23], [23, 18],
+  [18, 20], [20, 19], [19, 21], [21, 18],
+] as const;
 
 export default function Stage({ state, videoRef, status, tone, children }:
   { state: SessionState; videoRef: RefObject<HTMLVideoElement | null>; status: string; tone: string; children: ReactNode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pointsRef = useRef<Points | null>(state.points);
   const live = state.connection === "live" || state.connection === "paused" || state.connection === "reconnecting";
+
+  pointsRef.current = state.points;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -27,13 +39,28 @@ export default function Stage({ state, videoRef, status, tone, children }:
     if (canvas) paint(canvas, video?.videoWidth || 640, video?.videoHeight || 480, state.points);
   }, [state.points, videoRef]);
 
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      const video = videoRef.current;
+      paint(canvas, video?.videoWidth || 640, video?.videoHeight || 480, pointsRef.current);
+    });
+    ro.observe(canvas);
+    return () => ro.disconnect();
+  }, [videoRef]);
+
   return (
     <div className="stage">
       <video ref={videoRef} playsInline muted aria-label="Your camera, mirrored" />
       <canvas ref={canvasRef} aria-hidden="true" />
       {!live && (
         <div className="idle">
-          <LivingHands />
+          <div className="reticle" aria-hidden="true">
+            <span className="r-corner tl" /><span className="r-corner tr" />
+            <span className="r-corner bl" /><span className="r-corner br" />
+            <Camera size={28} strokeWidth={1.5} />
+          </div>
           <h2>Ready when you are.</h2>
           <p className="muted">Keep your face, shoulders and both hands in view.</p>
         </div>
@@ -58,25 +85,88 @@ export default function Stage({ state, videoRef, status, tone, children }:
   );
 }
 
-function paint(canvas: HTMLCanvasElement, width: number, height: number, frame: Points | null): void {
+function paint(canvas: HTMLCanvasElement, videoW: number, videoH: number, frame: Points | null): void {
+  const rect = canvas.getBoundingClientRect();
+  const cssW = Math.max(1, Math.round(rect.width));
+  const cssH = Math.max(1, Math.round(rect.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const targetW = Math.round(cssW * dpr);
+  const targetH = Math.round(cssH * dpr);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  canvas.width = width;
-  canvas.height = height;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
   if (!frame) return;
-  const xy = ([x, y]: Point): Point => [(1 - x) * width, y * height]; // mirrored like the preview
-  const draw = (points: Point[], edges: readonly (readonly [number, number])[], colour: string, dot: number) => {
-    ctx.strokeStyle = ctx.fillStyle = colour;
-    ctx.lineWidth = Math.max(2, width / 260);
+
+  // Match the exact <video> object-fit: contain box so landmarks lock pixel-exact onto every feature.
+  const scale = Math.min(cssW / videoW, cssH / videoH);
+  const drawW = videoW * scale;
+  const drawH = videoH * scale;
+  const ox = (cssW - drawW) / 2;
+  const oy = (cssH - drawH) / 2;
+  const xy = ([x, y]: Point): Point => [ox + (1 - x) * drawW, oy + y * drawH];
+
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  const strokeEdges = (points: Point[], edges: readonly (readonly [number, number])[]) => {
+    ctx.beginPath();
     for (const [a, b] of edges) {
       const p = points[a], q = points[b];
       if (!p || !q) continue;
-      ctx.beginPath(); ctx.moveTo(...xy(p)); ctx.lineTo(...xy(q)); ctx.stroke();
+      ctx.moveTo(...xy(p));
+      ctx.lineTo(...xy(q));
     }
-    for (const p of points) { ctx.beginPath(); ctx.arc(...xy(p), dot, 0, 7); ctx.fill(); }
+    ctx.stroke();
   };
-  draw(frame.pose, BODY, "rgba(255,255,255,0.6)", 2);
-  draw(frame.face, [], "rgba(255,255,255,0.85)", 1.6);
-  draw(frame.leftHand, BONES, "#8fb0ff", 3);
-  draw(frame.rightHand, BONES, "#ff9a6b", 3);
+
+  const drawLayer = (
+    points: Point[],
+    edges: readonly (readonly [number, number])[],
+    lineColor: string,
+    dotColor: string,
+    lineWidth: number,
+    dotRadius: number,
+    highlightTips = false,
+  ) => {
+    if (!points.length) return;
+    if (edges.length) {
+      ctx.strokeStyle = "rgba(18, 16, 14, 0.48)";
+      ctx.lineWidth = lineWidth + 1.8;
+      strokeEdges(points, edges);
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = lineWidth;
+      strokeEdges(points, edges);
+    }
+    for (let i = 0; i < points.length; i++) {
+      const pt = points[i];
+      if (!pt) continue;
+      const [px, py] = xy(pt);
+      const tip = highlightTips && FINGERTIPS.has(i);
+      const r = tip ? dotRadius + 1.15 : dotRadius;
+      ctx.beginPath();
+      ctx.arc(px, py, r + 1.1, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(18, 16, 14, 0.62)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fillStyle = tip ? "#ffffff" : dotColor;
+      ctx.fill();
+      if (tip) {
+        ctx.beginPath();
+        ctx.arc(px, py, r * 0.48, 0, Math.PI * 2);
+        ctx.fillStyle = dotColor;
+        ctx.fill();
+      }
+    }
+  };
+
+  drawLayer(frame.pose, BODY, "rgba(255, 255, 255, 0.58)", "rgba(255, 255, 255, 0.88)", 1.5, 2.3);
+  drawLayer(frame.face, FACE, "rgba(210, 242, 222, 0.58)", "rgba(226, 248, 234, 0.96)", 1.05, 1.55);
+  drawLayer(frame.leftHand, BONES, "rgba(143, 176, 255, 0.92)", "#8fb0ff", 1.75, 2.6, true);
+  drawLayer(frame.rightHand, BONES, "rgba(255, 154, 107, 0.92)", "#ff9a6b", 1.75, 2.6, true);
 }

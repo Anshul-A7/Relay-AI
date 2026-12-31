@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { PageHead, Segmented, Switch } from "@/components/ui";
@@ -23,7 +24,9 @@ export default function SettingsPage() {
 
   return (
     <div className="narrow">
-      <PageHead title="Settings" />
+      <PageHead title="Settings">
+        <Link href="/account/" className="btn">Manage account</Link>
+      </PageHead>
       <section className="group"><h2>Voice</h2><div>
         <label className="field">English voice
           <select value={s.voice} onChange={(e) => update("voice", e.target.value)}>

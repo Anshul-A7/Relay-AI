@@ -1,10 +1,11 @@
 "use client";
-import { Ear, Hand, History, LayoutGrid, LogOut, Menu, MessagesSquare, PanelLeft, Settings, Sparkles, Video, X } from "lucide-react";
+import { BookOpen, Ear, Hand, History, LayoutGrid, LogOut, Menu, MessagesSquare, PanelLeft, Settings, Sparkles, User, Video, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { AccountAvatar } from "@/components/AccountAvatar";
 import Logo from "@/components/Logo";
 import { supabase, useAuth } from "@/lib/auth";
 
@@ -18,6 +19,8 @@ const MAIN = [
 const MORE = [
   { href: "/record/", label: "Teach Relay", icon: Video },
   { href: "/model/", label: "Model", icon: Sparkles },
+  { href: "/docs/", label: "Docs", icon: BookOpen },
+  { href: "/account/", label: "Account", icon: User },
   { href: "/settings/", label: "Settings", icon: Settings },
 ];
 
@@ -43,11 +46,27 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     </Link>
   );
   const signOut = () => void supabase()?.auth.signOut().then(() => router.replace("/"));
+  const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
+  const displayName = (typeof meta.full_name === "string" && meta.full_name.trim())
+    || (typeof meta.name === "string" && meta.name.trim())
+    || user?.email
+    || "";
+  const avatar = (typeof meta.avatar_url === "string" && meta.avatar_url)
+    || (typeof meta.picture === "string" && meta.picture)
+    || "";
   const account = user ? (
-    <div className="account">
-      <b aria-hidden="true">{(user.email ?? "?")[0]?.toUpperCase()}</b>
-      <span title={user.email}>{user.email}</span>
-      <button className="icon" aria-label="Sign out" title="Sign out" onClick={signOut}><LogOut size={17} /></button>
+    <div className="account-dock">
+      <Link href="/account/" className="account-link" aria-current={path === "/account/" ? "page" : undefined} title="Open account settings">
+        <AccountAvatar avatar={avatar} label={displayName} size={36} />
+        <span className="account-meta">
+          <strong>{displayName}</strong>
+          <small>View account</small>
+        </span>
+      </Link>
+      <button className="btn-signout" aria-label="Sign out" title="Sign out" onClick={signOut}>
+        <LogOut size={15} aria-hidden="true" />
+        <span>Sign out</span>
+      </button>
     </div>
   ) : (
     <div className="account"><b aria-hidden="true">G</b><span>Guest mode</span></div>

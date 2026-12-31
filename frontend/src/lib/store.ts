@@ -11,11 +11,15 @@ export type HistoryItem = { at: number; text: string; source: "signed" | "typed"
 export const defaults = {
   settings: {
     voice: "", rate: 1, autoSpeak: false, textSize: 28, theme: "light", camera: "", fps: 15,
-    serverUrl: process.env.NEXT_PUBLIC_ISL_SERVER ?? "", accessCode: "", saveHistory: false,
+    serverUrl: process.env.NEXT_PUBLIC_ISL_SERVER ?? "", accessCode: "", saveHistory: true,
   } as Settings,
   phrases: [
-    "I am Deaf. I use Indian Sign Language.", "Please speak slowly.", "Can you write that down?",
-    "Please wait a moment.", "Yes.", "No.", "Thank you.", "I need help.",
+    "Hello.",
+    "Thank you.",
+    "Yes.",
+    "No.",
+    "Please wait.",
+    "I need help.",
   ],
   history: [] as HistoryItem[],
 };
@@ -68,7 +72,13 @@ export function useStored<K extends keyof Store>(key: K): [Store[K], (value: Sto
 }
 
 export function remember(text: string, source: HistoryItem["source"]): void {
-  if (read("settings").saveHistory) write("history", [...read("history"), { at: Date.now(), text, source }].slice(-500));
+  const clean = text.trim();
+  if (!clean || !read("settings").saveHistory) return;
+  const list = read("history");
+  const prev = list[list.length - 1];
+  const now = Date.now();
+  if (prev && prev.text === clean && prev.source === source && now - prev.at < 2000) return;
+  write("history", [...list, { at: now, text: clean, source }].slice(-500));
 }
 
 export function serverBase(): string {

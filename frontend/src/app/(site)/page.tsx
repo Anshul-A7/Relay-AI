@@ -1,74 +1,350 @@
 "use client";
-import { ArrowRight, Ear, Hand, MessagesSquare, Mic, Square, Video, Volume2 } from "lucide-react";
+/** Relay landing page: asymmetric editorial hero, GSAP pipeline scroll, vetted real photography, honest scope. */
+import { ArrowDown, ArrowRight, Cpu, Hand, Layers, ShieldCheck, Video } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import Magnet from "@/components/bits/Magnet";
 import SpotlightCard from "@/components/bits/SpotlightCard";
 import Story from "@/components/Story";
-import { Wave } from "@/components/ui";
-import { speak, useSpeaking } from "@/lib/speech";
+import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/store";
-import { useMic } from "@/lib/use-mic";
 
-const SAY = ["Nice to meet you.", "Can you write that down?", "Thank you."];
-const FEATURES = [
-  { icon: Hand, title: "Interpret", text: "Live tracking of both hands, face and posture, with a transcript you can correct." },
-  { icon: Ear, title: "Listen", text: "Their speech, captioned large, with a mic you can see working." },
-  { icon: MessagesSquare, title: "Phrases", text: "Everyday sentences, said in one tap." },
-  { icon: Video, title: "Teach Relay", text: "Record your own signs and their meaning." },
-];
-const inView = { initial: { opacity: 0, y: 40 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-80px" },
-  transition: { type: "spring" as const, bounce: 0.2, duration: 0.8 } };
+type HealthState = { ok: boolean; model: boolean; perception: boolean } | null;
+
+const PRESETS = [
+  { name: "tiny", mode: "RGB + KP", dim: "64 / 4h / 2L", params: "1.25M", note: "Pipeline verification" },
+  { name: "lite", mode: "KP only", dim: "256 / 4h / 6L", params: "10.4M", note: "Compact landmark model", active: true },
+  { name: "base", mode: "RGB + KP", dim: "384 / 6h / 8L", params: "65.8M", note: "Full multi-cue (2+1)D CNN" },
+  { name: "large", mode: "RGB + KP", dim: "768 / 12h / 14L", params: "346M", note: "High-capacity research" },
+] as const;
+
+const heroContainer = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { staggerChildren: 0.05, delayChildren: 0.02 } },
+};
+
+const heroItem = {
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 320, damping: 28 } },
+};
+
+const reveal = {
+  initial: { opacity: 0, y: 32 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: "-60px" },
+  transition: { type: "spring" as const, stiffness: 230, damping: 26 },
+};
 
 export default function Landing() {
-  const speaking = useSpeaking();
-  const mic = useMic();
-  const [model, setModel] = useState<boolean | null>(null);
-  useEffect(() => { api<{ model: boolean }>("/api/health").then((h) => setModel(h.model)).catch(() => setModel(null)); }, []);
+  const router = useRouter();
+  const { status } = useAuth();
+  const [health, setHealth] = useState<HealthState>(null);
+
+  // Returning signed-in users go straight to their workspace until they explicitly sign out.
+  useEffect(() => {
+    if (status === "in") router.replace("/dashboard/");
+  }, [status, router]);
+
+  useEffect(() => {
+    api<{ status: string; model: boolean; perception: boolean }>("/api/health")
+      .then((h) => setHealth({ ok: h.status === "ok", model: h.model, perception: h.perception }))
+      .catch(() => setHealth(null));
+  }, []);
+
+  if (status === "in") return <div className="boot" role="status">Opening Relay</div>;
+
+  // Logged-out users must authenticate before entering workspace routes.
+  const gate = (target: string) => `/login/?next=${encodeURIComponent(target)}`;
+
+  const statusTone = health?.model ? "good" : health?.ok ? "warn" : "";
+  const statusText = health?.model
+    ? "System online · sign model ready"
+    : health?.ok
+      ? "System online · tracking ready · model pending training"
+      : "Status unavailable · preview mode";
 
   return (
-    <>
-      <Story />
-      <section className="band">
-        <motion.h2 className="display" {...inView}>Try it before you sign up.</motion.h2>
-        <div className="try">
-          <motion.div className="card" {...inView}>
-            <h3>Tap, and hear it</h3>
-            {SAY.map((p) => (
-              <button key={p} className="say" onClick={() => speak(p)}><span>{p}</span>{speaking === p ? <Wave /> : <Volume2 size={18} aria-hidden="true" />}</button>
-            ))}
-          </motion.div>
-          <motion.div className="card mic-demo" {...inView}>
-            <h3>See your mic</h3>
-            <button className={`mic small ${mic.status === "on" ? "on" : ""}`} aria-label={mic.status === "on" ? "Stop microphone" : "Test microphone"}
-              onClick={() => (mic.status === "on" ? mic.stop() : void mic.start())}>
-              {mic.status === "on" ? <Square size={24} /> : <Mic size={30} />}
-            </button>
-            <canvas ref={mic.canvasRef} width={360} height={60} className="scope wide" role="img" aria-label="Microphone level" />
-            <p className="muted" role="status">{{ off: "Tap the mic", asking: "Allow the microphone", on: "Say something", blocked: "Blocked in the address bar", missing: "No mic found" }[mic.status]}</p>
-          </motion.div>
-        </div>
-      </section>
-      <section className="band">
-        <div className="features">
-          {FEATURES.map(({ icon: Icon, title, text }, i) => (
-            <motion.div key={title} {...inView} transition={{ ...inView.transition, delay: i * 0.08 }}>
-              <SpotlightCard theme="light" spotlightColor="#c2603b" intensity={0.3}>
-                <Icon size={28} aria-hidden="true" /><h3>{title}</h3><p>{text}</p>
-              </SpotlightCard>
+    <div className="landing-page">
+      {/* HERO — Asymmetric Editorial Split with Vetted Real Photography */}
+      <section className="hero-shell">
+        <div className="hero-grid-bg" aria-hidden="true" />
+        <div className="hero-inner">
+          <motion.div className="hero-copy" variants={heroContainer} initial="hidden" animate="show">
+            <motion.div variants={heroItem} className={`status hero-status ${statusTone}`} role="status">
+              {statusText}
             </motion.div>
-          ))}
+
+            <motion.h1 variants={heroItem} className="hero-title">
+              Relay, built<br />
+              <span className="hero-accent">for signers.</span>
+            </motion.h1>
+
+            <motion.blockquote variants={heroItem} className="hero-quote">
+              “Every handshape carries meaning. Every pause shapes the sentence. Relay reads Indian Sign
+              Language the way it is actually signed—hands, posture, and expression together.”
+            </motion.blockquote>
+
+            <motion.div variants={heroItem} className="row hero-cta">
+              <Magnet padding={40} magnetStrength={4}>
+                <Link href={gate("/interpret/")} className="btn clay big">
+                  <Hand size={19} aria-hidden="true" />
+                  Start signing
+                </Link>
+              </Magnet>
+              <a href="#how-it-works" className="btn big">
+                How it works
+                <ArrowDown size={17} aria-hidden="true" />
+              </a>
+            </motion.div>
+
+            <motion.p variants={heroItem} className="hero-footnote">
+              Privacy-first ISL recognition powered by landmark geometry. Dedicated voice API coming next.
+            </motion.p>
+          </motion.div>
+
+          {/* Editorial photography frame + crisp floating spec ribbon */}
+          <motion.div
+            className="hero-media"
+            initial={{ opacity: 0, y: 28, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: "spring", stiffness: 190, damping: 24, delay: 0.14 }}
+          >
+            <div className="hero-photo-frame">
+              <img
+                src="/images/signing-interpreter.jpg"
+                alt="Sign language interpreter using both hands and facial expression to communicate clearly."
+                width={1280}
+                height={720}
+                className="hero-photo"
+              />
+              <div className="hero-photo-scrim" aria-hidden="true" />
+              <div className="hero-photo-caption">
+                <span className="cap-kicker">Schema isl-mc-v1 · PROTOCOL v1</span>
+                <strong>Both hands, posture &amp; face read together.</strong>
+              </div>
+            </div>
+
+            <motion.div
+              className="hero-float-card"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.42, type: "spring", stiffness: 220, damping: 24 }}
+            >
+              <div className="hf-item">
+                <span>Landmarks</span>
+                <strong>81 × 4</strong>
+              </div>
+              <i className="hf-sep" aria-hidden="true" />
+              <div className="hf-item">
+                <span>Model (lite)</span>
+                <strong>10.4M</strong>
+              </div>
+              <i className="hf-sep" aria-hidden="true" />
+              <div className="hf-item">
+                <span>Dataset</span>
+                <strong>263 signs</strong>
+              </div>
+            </motion.div>
+          </motion.div>
         </div>
       </section>
-      <motion.section className="closing" {...inView}>
-        <h2 className="display">Say it your way.</h2>
-        <Magnet padding={60} magnetStrength={4}>
-          <Link href="/dashboard/" className="btn clay big">Open Relay<ArrowRight size={19} aria-hidden="true" /></Link>
-        </Magnet>
-        {model === false && <p className="muted">This server has no sign model yet. Captions, phrases and tracking work; translation doesn’t.</p>}
+
+      {/* GSAP SCROLL-LINKED PIPELINE */}
+      <div id="how-it-works">
+        <Story />
+      </div>
+
+      {/* EDITORIAL PHOTO BAND — Camera Capture & Model Focus */}
+      <section className="band editorial-band" aria-labelledby="capture-heading">
+        <motion.div {...reveal} className="editorial-card">
+          <div className="editorial-photo-wrap">
+            <img
+              src="/images/studio-laptop.jpg"
+              alt="Minimalist desk setup in natural daylight representing Relay webcam capture and signing sessions."
+              width={1280}
+              height={853}
+              className="editorial-photo"
+              loading="lazy"
+            />
+          </div>
+          <div className="editorial-copy">
+            <p className="eyebrow-tag">Built for Real Hardware</p>
+            <h2 id="capture-heading" className="display left small-display">
+              One webcam.<br />Built for everyday use.
+            </h2>
+            <p className="muted">
+              Record consented takes directly from your browser in <strong>Teach Relay</strong>. Every video is
+              processed with the exact same MediaPipe Holistic feature pipeline used during live recognition,
+              so training and inference never drift apart.
+            </p>
+            <ul className="editorial-list">
+              <li><ShieldCheck size={16} aria-hidden="true" /><span>SHA-256 weight verification at startup</span></li>
+              <li><ShieldCheck size={16} aria-hidden="true" /><span>Validation-only confidence threshold (FA target ≤ 0.05)</span></li>
+              <li><ShieldCheck size={16} aria-hidden="true" /><span>Custom recordings weighted 3× during demo fine-tuning</span></li>
+            </ul>
+            <div className="row" style={{ marginTop: 8 }}>
+              <Link href={gate("/record/")} className="btn primary">
+                <Video size={16} aria-hidden="true" />
+                Open Teach Relay
+              </Link>
+              <Link href="/docs/" className="btn">Read docs</Link>
+            </div>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* MODEL PRESETS & HONEST SCOPE WITH ARCHITECTURAL PHOTO */}
+      <section className="band model-band" aria-labelledby="presets-heading">
+        <div className="model-split">
+          <motion.div {...reveal} className="model-copy">
+            <p className="eyebrow-tag">Model Engineering</p>
+            <h2 id="presets-heading" className="display left">
+              Compact, honest,<br />and reproducible.
+            </h2>
+            <p className="muted model-desc">
+              Relay defines four presets in one shared PyTorch architecture. Production inference runs on the{" "}
+              <code>lite</code> landmark-only Conformer (10.4M parameters), enabling fast real-time recognition
+              of both the 263-sign base vocabulary and the 30-sign everyday demo model using FP16 precision.
+            </p>
+            <div className="honesty-note">
+              <Cpu size={18} aria-hidden="true" />
+              <div>
+                <strong>Scope transparency</strong>
+                <p>
+                  Isolated-sign recognition over a closed vocabulary with rule-based sentence composition—not
+                  open-domain continuous translation. Voice synthesis moves to a dedicated API after model
+                  training is complete.
+                </p>
+              </div>
+            </div>
+          </motion.div>
+
+          <motion.div {...reveal} className="preset-stack">
+            <div className="preset-photo-strip">
+              <img
+                src="/images/architecture-study.jpg"
+                alt="Monochrome architectural geometry study reflecting Relay's structured multi-cue model design."
+                width={1024}
+                height={683}
+                className="preset-banner-img"
+                loading="lazy"
+              />
+              <div className="preset-banner-overlay">
+                <span>SignModel(ModelConfig)</span>
+                <strong>Random init · zero downloaded sign weights</strong>
+              </div>
+            </div>
+
+            <div className="preset-card">
+              <div className="preset-head">
+                <span>Preset</span>
+                <span>Streams</span>
+                <span>Width</span>
+                <span className="right">Params</span>
+              </div>
+              {PRESETS.map((p) => (
+                <div key={p.name} className={`preset-row ${"active" in p && p.active ? "active" : ""}`}>
+                  <div>
+                    <strong>{p.name}</strong>
+                    <small>{p.note}</small>
+                  </div>
+                  <span className="mono-cell">{p.mode}</span>
+                  <span className="mono-cell">{p.dim}</span>
+                  <strong className="mono-cell right">{p.params}</strong>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* CORE WORKSPACE ACTIONS — Focused on Model & Recognition */}
+      <section className="band" aria-labelledby="workflow-heading">
+        <motion.div {...reveal} className="arch-head compact">
+          <div>
+            <p className="eyebrow-tag">Primary Workspace</p>
+            <h2 id="workflow-heading" className="display left">Focus where it counts.</h2>
+          </div>
+          <p className="arch-lead">
+            Live tracking, consented recording for model fine-tuning, and verified model inspection.
+          </p>
+        </motion.div>
+
+        <div className="workflow-grid">
+          <motion.div {...reveal} transition={{ ...reveal.transition, delay: 0.04 }}>
+            <SpotlightCard theme="light" spotlightColor="#b4532f" intensity={0.22}>
+              <Link href={gate("/interpret/")} className="wf-card">
+                <Hand size={26} aria-hidden="true" />
+                <h3>Interpret</h3>
+                <p>
+                  Live camera session with MediaPipe Holistic skeleton overlay, framing
+                  hints, pause segmentation, and honest confidence states.
+                </p>
+                <span className="wf-link">
+                  Open interpreter <ArrowRight size={16} aria-hidden="true" />
+                </span>
+              </Link>
+            </SpotlightCard>
+          </motion.div>
+
+          <motion.div {...reveal} transition={{ ...reveal.transition, delay: 0.1 }}>
+            <SpotlightCard theme="light" spotlightColor="#3f63a8" intensity={0.22}>
+              <Link href={gate("/record/")} className="wf-card">
+                <Video size={26} aria-hidden="true" />
+                <h3>Teach Relay</h3>
+                <p>
+                  Record consented webcam takes of your demo signs. Custom clips are extracted with the same
+                  pipeline and weighted 3× during demo model fine-tuning.
+                </p>
+                <span className="wf-link">
+                  Record training clips <ArrowRight size={16} aria-hidden="true" />
+                </span>
+              </Link>
+            </SpotlightCard>
+          </motion.div>
+
+          <motion.div {...reveal} transition={{ ...reveal.transition, delay: 0.16 }}>
+            <SpotlightCard theme="light" spotlightColor="#3c7453" intensity={0.22}>
+              <Link href={gate("/model/")} className="wf-card">
+                <Layers size={26} aria-hidden="true" />
+                <h3>Model Inspector</h3>
+                <p>
+                  Check installed weights, SHA-256 integrity, feature schema compatibility, validation
+                  threshold, and evaluation metrics straight from the service.
+                </p>
+                <span className="wf-link">
+                  Inspect model <ArrowRight size={16} aria-hidden="true" />
+                </span>
+              </Link>
+            </SpotlightCard>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* CLOSING CTA */}
+      <motion.section className="closing" {...reveal}>
+        <p className="eyebrow-tag">Relay · Indian Sign Language</p>
+        <h2 className="display">Built for signing.<br />Trained on truth.</h2>
+        <div className="row" style={{ justifyContent: "center" }}>
+          <Magnet padding={50} magnetStrength={4}>
+            <Link href="/signup/" className="btn clay big">
+              Create free account
+              <ArrowRight size={19} aria-hidden="true" />
+            </Link>
+          </Magnet>
+          <Link href="/docs/" className="btn big">
+            Read documentation
+          </Link>
+        </div>
+        {health?.model === false && (
+          <p className="muted closing-note">
+            Model training is currently in progress. Sign in to explore camera tracking, Live Captions, and documentation.
+          </p>
+        )}
       </motion.section>
-    </>
+    </div>
   );
 }

@@ -1,20 +1,29 @@
 "use client";
-import { Download, Trash2, Volume2 } from "lucide-react";
+/** Conversation History: auto-saved locally per account, filterable by source, per-entry delete & export. */
+import { Download, Trash2, Volume2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 
-import { PageHead, Switch } from "@/components/ui";
+import { PageHead, Segmented, Switch } from "@/components/ui";
 import { speak } from "@/lib/speech";
 import { useStored } from "@/lib/store";
 
 const SOURCE = { signed: "Signed", typed: "Typed", heard: "Heard" } as const;
+type Filter = "all" | keyof typeof SOURCE;
 
 export default function HistoryPage() {
   const [history, setHistory] = useStored("history");
   const [settings, setSettings] = useStored("settings");
+  const [filter, setFilter] = useState<Filter>("all");
   const [confirming, setConfirming] = useState(false);
-  const newest = [...history].reverse();
-  const day = (at: number) => new Date(at).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+
+  const visible = [...history]
+    .map((item, rawIdx) => ({ ...item, rawIdx }))
+    .reverse()
+    .filter((item) => filter === "all" || item.source === filter);
+
+  const day = (at: number) =>
+    new Date(at).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
   const exportText = () => {
     const body = history.map((h) => `${new Date(h.at).toISOString()}\t${SOURCE[h.source]}\t${h.text}`).join("\n");
@@ -23,33 +32,88 @@ export default function HistoryPage() {
     URL.revokeObjectURL(url);
   };
 
+  const removeOne = (rawIdx: number) => {
+    setHistory(history.filter((_, i) => i !== rawIdx));
+  };
+
   return (
     <div className="narrow">
-      <PageHead title="History" note="Stays in this browser.">
-        <Switch label="Save" checked={settings.saveHistory} onChange={(saveHistory) => setSettings({ ...settings, saveHistory })} />
+      <PageHead title="History" note={settings.saveHistory ? "Saving automatically in this browser." : "Saving is paused."}>
+        <Switch
+          label="Save"
+          checked={settings.saveHistory}
+          onChange={(saveHistory) => setSettings({ ...settings, saveHistory })}
+        />
       </PageHead>
-      {!history.length ? (
-        <div className="empty card"><h3>Nothing saved yet.</h3><p>{settings.saveHistory ? "Your next conversation will land here." : "Switch Save on to keep conversations."}</p></div>
-      ) : (
-        <>
-          {newest.map((h, i) => (
-            <div key={`${h.at}-${i}`}>
-              {(i === 0 || day(newest[i - 1]!.at) !== day(h.at)) && <h2 className="day">{day(h.at)}</h2>}
-              <motion.div className="entry" initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i, 12) * 0.04 }}>
-                <time>{new Date(h.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</time>
-                <p>{h.text}<small>{SOURCE[h.source]}</small></p>
-                <button className="icon" aria-label={`Say again: ${h.text}`} onClick={() => speak(h.text)}><Volume2 size={17} /></button>
-              </motion.div>
-            </div>
-          ))}
-          <div className="row" style={{ marginTop: 24 }}>
-            <button className="btn" onClick={exportText}><Download size={17} />Export</button>
-            {confirming
-              ? <><button className="btn danger" onClick={() => { setHistory([]); setConfirming(false); }}>Delete all {history.length}</button>
-                  <button className="btn" onClick={() => setConfirming(false)}>Keep</button></>
-              : <button className="btn danger" onClick={() => setConfirming(true)}><Trash2 size={17} />Delete</button>}
+
+      {history.length > 0 && (
+        <div className="row" style={{ justifyContent: "space-between", marginBottom: 18 }}>
+          <Segmented
+            label="Filter history"
+            options={["all", "signed", "typed", "heard"] as const}
+            value={filter}
+            onChange={setFilter}
+          />
+          <div className="row">
+            <button type="button" className="btn small" onClick={exportText}>
+              <Download size={15} />Export
+            </button>
+            {confirming ? (
+              <>
+                <button type="button" className="btn small danger" onClick={() => { setHistory([]); setConfirming(false); }}>
+                  Delete all {history.length}
+                </button>
+                <button type="button" className="btn small" onClick={() => setConfirming(false)}>Keep</button>
+              </>
+            ) : (
+              <button type="button" className="btn small danger" onClick={() => setConfirming(true)}>
+                <Trash2 size={15} />Clear all
+              </button>
+            )}
           </div>
-        </>
+        </div>
+      )}
+
+      {!history.length ? (
+        <div className="empty card">
+          <h3>Nothing saved yet.</h3>
+          <p>
+            {settings.saveHistory
+              ? "Signed phrases, typed/spoken lines in Phrases, and captions from Listen will appear here automatically."
+              : "Switch Save on to start recording conversations."}
+          </p>
+        </div>
+      ) : !visible.length ? (
+        <div className="empty card">
+          <h3>No {filter} entries.</h3>
+          <p>Try another filter above.</p>
+        </div>
+      ) : (
+        visible.map((h, i) => (
+          <div key={`${h.at}-${h.rawIdx}`}>
+            {(i === 0 || day(visible[i - 1]!.at) !== day(h.at)) && <h2 className="day">{day(h.at)}</h2>}
+            <motion.div
+              className="entry"
+              initial={{ opacity: 0, x: -12 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: Math.min(i, 10) * 0.03 }}
+            >
+              <time>{new Date(h.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</time>
+              <p>
+                {h.text}
+                <small>{SOURCE[h.source]}</small>
+              </p>
+              <div className="row" style={{ gap: 4 }}>
+                <button type="button" className="icon bare" aria-label={`Say again: ${h.text}`} onClick={() => speak(h.text)}>
+                  <Volume2 size={16} />
+                </button>
+                <button type="button" className="icon bare" aria-label={`Delete "${h.text}"`} onClick={() => removeOne(h.rawIdx)}>
+                  <X size={16} />
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        ))
       )}
     </div>
   );

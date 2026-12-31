@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
@@ -132,6 +133,68 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
         if not store.delete(rid, require_recording(request)):
             raise HTTPException(404, "No such recording")
         return {"deleted": True}
+
+    video_exts = {".mp4", ".mov", ".webm"}
+    demo_signs_path = settings.phrases.parent / "demo_signs.txt"
+
+    def _optional_user(request: Request) -> str | None:
+        if accounts is None:
+            return None
+        token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+        return accounts.user_id(token) if token else None
+
+    @app.get("/api/signs")
+    def list_signs(request: Request) -> dict[str, Any]:
+        """Real sign vocabulary, sentence rules, and any locally available reference/recorded clips."""
+        owner = _optional_user(request)
+        demo_signs = [
+            line.strip().lower()
+            for line in (demo_signs_path.read_text("utf-8").splitlines() if demo_signs_path.is_file() else [])
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        clips: dict[str, list[dict[str, str]]] = {}
+        inc_videos = settings.data_root / "include" / "videos"
+        if inc_videos.is_dir():
+            for sign_dir in sorted(inc_videos.iterdir()):
+                if not sign_dir.is_dir():
+                    continue
+                label = sign_dir.name.replace("-", " ").strip().lower()
+                for f in sorted(sign_dir.iterdir()):
+                    if f.is_file() and f.suffix.lower() in video_exts:
+                        rel = f"{sign_dir.name}/{f.name}"
+                        entry = {"source": "include", "url": f"/api/signs/video/include/{rel}", "label": label}
+                        clips.setdefault(label, []).append(entry)
+                        break
+        # Own Teach Relay clips (scoped to owner when accounts are enabled)
+        for rec in store._raw():
+            if accounts is not None and (owner is None or rec.owner != owner):
+                continue
+            fname = Path(rec.video).name
+            fpath = settings.data_root / "recordings" / fname
+            if not fpath.is_file() or fpath.suffix.lower() not in video_exts:
+                continue
+            labels = list(rec.gloss or []) or ([rec.text.strip().lower()] if rec.text else [])
+            for raw_lbl in labels:
+                lbl = " ".join(raw_lbl.lower().split())
+                if lbl:
+                    entry = {"source": "recording", "url": f"/api/signs/video/recording/{fname}", "label": lbl}
+                    clips.setdefault(lbl, []).insert(0, entry)
+        return {"demoSigns": demo_signs, "phrases": phrases, "clips": clips}
+
+    @app.get("/api/signs/video/{source}/{rel_path:path}")
+    def serve_sign_video(source: str, rel_path: str, request: Request) -> FileResponse:
+        if source not in ("include", "recording"):
+            raise HTTPException(404, "Unknown video source")
+        base = (settings.data_root / ("include/videos" if source == "include" else "recordings")).resolve()
+        target = (base / rel_path).resolve()
+        if base not in target.parents or not target.is_file() or target.suffix.lower() not in video_exts:
+            raise HTTPException(404, "Video not found")
+        if source == "recording" and accounts is not None:
+            owner = _optional_user(request)
+            match = next((r for r in store._raw() if Path(r.video).name == target.name), None)
+            if not match or owner is None or match.owner != owner:
+                raise HTTPException(401, "Sign in to view this recording")
+        return FileResponse(target)
 
     async def fail(ws: WebSocket, code: str, message: str) -> None:
         await ws.send_json({"type": "error", "code": code, "message": message, "recoverable": False})

@@ -26,7 +26,13 @@ export function initAuth(): Promise<void> {
     try {
       const config = (await (await fetch(`${serverBase()}/api/config`)).json()) as Config;
       if (!config.auth) return set({ status: "off", user: null });
-      client = createClient(config.supabaseUrl, config.supabaseKey);
+      client = createClient(config.supabaseUrl, config.supabaseKey, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+        },
+      });
       client.auth.onAuthStateChange((_event, session) => set(fromUser(session?.user)));
       const { data } = await client.auth.getSession();
       set(fromUser(data.session?.user));
