@@ -29,6 +29,7 @@ const cache = new Map<string, unknown>();
 const listeners = new Set<() => void>();
 let scope = "";
 let tokenProvider: () => Promise<string | null> = async () => null;
+let historyHook: ((item: HistoryItem) => void) | null = null;
 
 /** History and phrases belong to the signed-in account; settings stay with the browser. */
 export function setScope(userId: string): void {
@@ -38,6 +39,7 @@ export function setScope(userId: string): void {
   listeners.forEach((l) => l());
 }
 export const setTokenProvider = (provider: () => Promise<string | null>) => { tokenProvider = provider; };
+export const setHistoryHook = (hook: ((item: HistoryItem) => void) | null) => { historyHook = hook; };
 const storageKey = (key: keyof Store) => (key === "settings" || !scope ? `isl:${key}` : `isl:${scope}:${key}`);
 
 export function read<K extends keyof Store>(key: K): Store[K] {
@@ -78,7 +80,9 @@ export function remember(text: string, source: HistoryItem["source"]): void {
   const prev = list[list.length - 1];
   const now = Date.now();
   if (prev && prev.text === clean && prev.source === source && now - prev.at < 2000) return;
-  write("history", [...list, { at: now, text: clean, source }].slice(-500));
+  const item: HistoryItem = { at: now, text: clean, source };
+  write("history", [...list, item].slice(-500));
+  historyHook?.(item);
 }
 
 export function serverBase(): string {

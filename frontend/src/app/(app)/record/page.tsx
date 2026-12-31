@@ -4,9 +4,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { PageHead, Switch } from "@/components/ui";
+import { deleteCloudRecording, listCloudRecordings, uploadCloudRecording, type CloudRecording } from "@/lib/cloud";
 import { api, read } from "@/lib/store";
 
-type Item = { id: string; text: string; signer: string };
+type Item = { id: string; text: string; signer: string; storagePath?: string; source?: "cloud" | "local" };
 
 export default function Record() {
   const video = useRef<HTMLVideoElement>(null);
@@ -25,7 +26,23 @@ export default function Record() {
     if (stream instanceof MediaStream) stream.getTracks().forEach((t) => t.stop());
     if (video.current) video.current.srcObject = null;
   }, []);
-  const refresh = useCallback(() => { api<Item[]>("/api/recordings").then(setItems).catch((e: Error) => setMessage(e.message)); }, []);
+  const refresh = useCallback(() => {
+    void Promise.all([
+      api<Item[]>("/api/recordings").catch(() => null),
+      listCloudRecordings(),
+    ]).then(([localItems, cloudItems]) => {
+      const merged: Item[] = [];
+      const seen = new Set<string>();
+      for (const c of (cloudItems ?? []) as CloudRecording[]) {
+        merged.push({ id: c.id, text: c.text, signer: c.signer, storagePath: c.storagePath, source: "cloud" });
+        seen.add(c.id);
+      }
+      for (const l of localItems ?? []) {
+        if (!seen.has(l.id)) merged.push({ ...l, source: "local" });
+      }
+      setItems(merged);
+    });
+  }, []);
   useEffect(() => { refresh(); return () => { if (recorder.current?.state === "recording") recorder.current.stop(); release(); }; }, [refresh, release]);
 
   const begin = async () => {
@@ -49,10 +66,19 @@ export default function Record() {
   const save = async () => {
     if (!clip) return;
     const query = new URLSearchParams({ consent: "true", text, signer, gloss });
-    try {
-      await api(`/api/recordings?${query}`, { method: "POST", body: clip, headers: { "content-type": "video/webm" } });
-      setClip(null); setText(""); setGloss(""); setMessage("Saved."); refresh();
-    } catch (e) { setMessage((e as Error).message); }
+    const [localOk, cloudSaved] = await Promise.all([
+      api(`/api/recordings?${query}`, { method: "POST", body: clip, headers: { "content-type": "video/webm" } })
+        .then(() => true)
+        .catch(() => false),
+      uploadCloudRecording(clip, text, signer, gloss),
+    ]);
+    if (localOk || cloudSaved) {
+      setClip(null); setText(""); setGloss("");
+      setMessage(cloudSaved && localOk ? "Saved locally and to your account." : cloudSaved ? "Saved to your account." : "Saved locally.");
+      refresh();
+    } else {
+      setMessage("Could not save clip right now. Check connection or Supabase schema setup.");
+    }
   };
 
   return (
@@ -83,7 +109,12 @@ export default function Record() {
           {items.map((i) => (
             <motion.div key={i.id} className="entry" layout initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 30 }}>
               <time>{i.signer}</time><p>{i.text}</p>
-              <button className="icon" aria-label={`Delete ${i.text}`} onClick={() => void api(`/api/recordings/${i.id}`, { method: "DELETE" }).then(refresh)}><Trash2 size={17} /></button>
+              <button className="icon" aria-label={`Delete ${i.text}`} onClick={() => {
+                const tasks: Promise<unknown>[] = [];
+                if (i.source === "cloud") tasks.push(deleteCloudRecording(i.id, i.storagePath));
+                else tasks.push(api(`/api/recordings/${i.id}`, { method: "DELETE" }).catch(() => null));
+                void Promise.all(tasks).then(refresh);
+              }}><Trash2 size={17} /></button>
             </motion.div>
           ))}
         </AnimatePresence>

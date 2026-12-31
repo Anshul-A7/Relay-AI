@@ -3,7 +3,7 @@
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { useSyncExternalStore } from "react";
 
-import { serverBase, setScope, setTokenProvider } from "./store";
+import { serverBase, setHistoryHook, setScope, setTokenProvider } from "./store";
 
 export type AuthState = { status: "loading" | "off" | "out" | "in"; user: User | null };
 type Config = { auth: boolean; supabaseUrl: string; supabaseKey: string };
@@ -15,9 +15,19 @@ let started: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
 function set(next: AuthState): void {
+  const prevId = state.user?.id ?? "";
   state = next;
-  setScope(next.user?.id ?? "");
+  const nextId = next.user?.id ?? "";
+  setScope(nextId);
   listeners.forEach((l) => l());
+  if (next.status === "in" && nextId && nextId !== prevId) {
+    void import("./cloud").then((m) => {
+      setHistoryHook((item) => { void m.pushHistoryItem(item); });
+      void m.hydrateFromCloud();
+    });
+  } else if (next.status !== "in") {
+    setHistoryHook(null);
+  }
 }
 const fromUser = (user: User | null | undefined): AuthState => (user ? { status: "in", user } : { status: "out", user: null });
 

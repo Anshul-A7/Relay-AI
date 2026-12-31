@@ -2,9 +2,10 @@
 /** Conversation History: auto-saved locally per account, filterable by source, per-entry delete & export. */
 import { Download, Trash2, Volume2, X } from "lucide-react";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { PageHead, Segmented, Switch } from "@/components/ui";
+import { clearHistoryCloud, deleteHistoryItemCloud, getSyncState, subscribeSyncState } from "@/lib/cloud";
 import { speak } from "@/lib/speech";
 import { useStored } from "@/lib/store";
 
@@ -16,6 +17,7 @@ export default function HistoryPage() {
   const [settings, setSettings] = useStored("settings");
   const [filter, setFilter] = useState<Filter>("all");
   const [confirming, setConfirming] = useState(false);
+  const syncState = useSyncExternalStore(subscribeSyncState, getSyncState, () => "local" as const);
 
   const visible = [...history]
     .map((item, rawIdx) => ({ ...item, rawIdx }))
@@ -33,12 +35,23 @@ export default function HistoryPage() {
   };
 
   const removeOne = (rawIdx: number) => {
+    const target = history[rawIdx];
     setHistory(history.filter((_, i) => i !== rawIdx));
+    if (target) void deleteHistoryItemCloud(target);
   };
 
   return (
     <div className="narrow">
-      <PageHead title="History" note={settings.saveHistory ? "Saving automatically in this browser." : "Saving is paused."}>
+      <PageHead
+        title="History"
+        note={
+          !settings.saveHistory
+            ? "Saving is paused."
+            : syncState === "synced"
+              ? "Synced automatically to your account."
+              : "Saving automatically in this browser."
+        }
+      >
         <Switch
           label="Save"
           checked={settings.saveHistory}
@@ -60,7 +73,7 @@ export default function HistoryPage() {
             </button>
             {confirming ? (
               <>
-                <button type="button" className="btn small danger" onClick={() => { setHistory([]); setConfirming(false); }}>
+                <button type="button" className="btn small danger" onClick={() => { setHistory([]); void clearHistoryCloud(); setConfirming(false); }}>
                   Delete all {history.length}
                 </button>
                 <button type="button" className="btn small" onClick={() => setConfirming(false)}>Keep</button>

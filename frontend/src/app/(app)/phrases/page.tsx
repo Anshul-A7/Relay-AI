@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { PageHead } from "@/components/ui";
 import { getToken } from "@/lib/auth";
+import { savePhrasesCloud } from "@/lib/cloud";
 import { speak } from "@/lib/speech";
 import { api, defaults, remember, serverBase, useStored } from "@/lib/store";
 
@@ -417,7 +418,7 @@ export default function PhrasesPage() {
           </div>
           <div className="row">
             {editing && (
-              <button type="button" className="btn small" onClick={() => setPhrases(defaults.phrases)}>
+              <button type="button" className="btn small" onClick={() => { setPhrases(defaults.phrases); void savePhrasesCloud(defaults.phrases); }}>
                 <RotateCcw size={14} />Reset defaults
               </button>
             )}
@@ -434,7 +435,12 @@ export default function PhrasesPage() {
                 type="button"
                 className="qp-main"
                 onClick={() => {
-                  if (editing) return setPhrases(phrases.filter((x) => x !== p));
+                  if (editing) {
+                    const next = phrases.filter((x) => x !== p);
+                    setPhrases(next);
+                    void savePhrasesCloud(next);
+                    return;
+                  }
                   setQuery(p);
                   translate(p);
                   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -467,7 +473,11 @@ export default function PhrasesPage() {
           onSubmit={(e) => {
             e.preventDefault();
             const text = draft.trim();
-            if (text && !phrases.includes(text)) setPhrases([...phrases, text]);
+            if (text && !phrases.includes(text)) {
+              const next = [...phrases, text];
+              setPhrases(next);
+              void savePhrasesCloud(next);
+            }
             setDraft("");
           }}
         >
