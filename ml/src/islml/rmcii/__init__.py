@@ -29,6 +29,17 @@ from .hf_shards import (
     parse_glosl_index_csv,
     validate_content_range,
 )
+from .isign_multimodal import (
+    ISIGN_REPO,
+    ISignMultimodalDataset,
+    MultimodalSampleConfig,
+    build_isign_audit_manifest,
+    build_word_presence_map,
+    classify_isign_caption,
+    collate_multimodal,
+    download_isign_metadata,
+    reassemble_and_extract_split_parts,
+)
 from .model import RMCIIConfig, RMCIIModel, compute_quality_weighted_translation_loss
 from .pose_encoders import (
     HierarchicalHolisticPoseEncoder,

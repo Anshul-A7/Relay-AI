@@ -80,6 +80,15 @@ def _model_slots(settings: Settings) -> list[dict[str, Any]]:
             "dir": models_root / "experiments/relay_final/rmcii_glosl_flant5_small_v2",
             "selectable": False,
         },
+        {
+            "id": "rmcii_multimodal",
+            "displayName": "Relay RMCII Multimodal",
+            "tag": "RGB + Pose + T5",
+            "description": "End-to-end DINOv2 + landmark-grounded holistic pose + Temporal Conformer + FLAN-T5-base continuous translator (iSign, non-commercial).",
+            "dir": Path(os.environ["ISL_RMCII_MODEL_DIR"]) if os.environ.get("ISL_RMCII_MODEL_DIR") else (models_root / "experiments/rmcii_multimodal/active"),
+            "selectable": True,
+            "kind": "rmcii_multimodal",
+        },
     ]
 
 
@@ -195,6 +204,36 @@ def create_app(settings: Settings | None = None, perception_factory: Callable[[]
         items: list[dict[str, Any]] = []
         for s in slots:
             mfile = s["dir"] / "manifest.json"
+            if s.get("kind") == "rmcii_multimodal":
+                ready = mfile.is_file() and (s["dir"] / "model.pt").is_file() and (s["dir"] / "config.json").is_file()
+                if ready:
+                    try:
+                        data = json.loads(mfile.read_text("utf-8"))
+                        items.append({
+                            "id": s["id"],
+                            "displayName": s["displayName"],
+                            "tag": s["tag"],
+                            "description": s["description"],
+                            "installed": True,
+                            "active": False,
+                            "name": data.get("name"),
+                            "version": data.get("version", "rmcii-mm-v1"),
+                            "labelCount": data.get("word_vocab_size", 0),
+                            "metrics": {"dev": data.get("metrics_dev", {})},
+                            "capabilities": {"videoUploadTranslation": True, "continuousTranslation": True},
+                        })
+                        continue
+                    except Exception:
+                        log.exception("failed to read rmcii multimodal manifest in %s", s["dir"])
+                items.append({
+                    "id": s["id"],
+                    "displayName": s["displayName"],
+                    "tag": s["tag"],
+                    "description": s["description"],
+                    "installed": False,
+                    "active": False,
+                })
+                continue
             if mfile.is_file():
                 try:
                     data = json.loads(mfile.read_text("utf-8"))
@@ -308,6 +347,45 @@ def create_app(settings: Settings | None = None, perception_factory: Callable[[]
         return {"deleted": True}
 
     video_exts = {".mp4", ".mov", ".webm"}
+    rmcii_rt: Any = None
+    rmcii_lock = asyncio.Lock()
+
+    @app.post("/api/translate/video")
+    async def translate_uploaded_video(request: Request, min_confidence: float = 0.25) -> dict[str, Any]:
+        """Translate an uploaded continuous ISL video using the trained RMCII multimodal candidate."""
+        nonlocal rmcii_rt
+        if not authorised(request.headers.get("x-access-token")):
+            raise HTTPException(401, "Wrong access code")
+        if not origin_ok(request.headers.get("origin"), request.headers.get("host")):
+            raise HTTPException(403, "Origin not allowed")
+        mm_slot = next((s for s in slots if s["id"] == "rmcii_multimodal"), None)
+        if mm_slot is None or not (mm_slot["dir"] / "model.pt").is_file():
+            raise HTTPException(
+                503,
+                "Trained RMCII multimodal weights are not installed locally yet. "
+                "Export the Colab/Kaggle candidate bundle to models/experiments/rmcii_multimodal/active "
+                "or set ISL_RMCII_MODEL_DIR.",
+            )
+        body = bytearray()
+        async for chunk in request.stream():
+            body.extend(chunk)
+            if len(body) > settings.max_upload_bytes:
+                raise HTTPException(413, "Video upload too large")
+        if not body:
+            raise HTTPException(400, "Empty video upload")
+        ctype = (request.headers.get("content-type") or "").lower()
+        suffix = ".webm" if "webm" in ctype else (".mov" if "quicktime" in ctype else ".mp4")
+        async with rmcii_lock:
+            if rmcii_rt is None:
+                from .rmcii_runtime import RMCIIMultimodalRuntime
+                rmcii_rt = await asyncio.to_thread(RMCIIMultimodalRuntime, mm_slot["dir"], settings.device)
+        try:
+            perc = await asyncio.to_thread(factory) if perception_ready else None
+            return await asyncio.to_thread(
+                rmcii_rt.translate_video_bytes, bytes(body), suffix, perc, min_confidence=min_confidence
+            )
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
     demo_signs_path = settings.phrases.parent / "demo_signs.txt"
 
     def _optional_user(request: Request) -> str | None:

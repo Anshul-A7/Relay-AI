@@ -58,8 +58,11 @@ class RMCIIConfig:
     # Task head sizes
     num_isolated_classes: int = 262
     num_gloss_classes: int = 0
+    num_word_vocab: int = 0
     num_fingerspell_chars: int = 38
     num_non_manual: int = 8
+    # Anti-collapse alignment settings
+    contrastive_dim: int = 256
     # Explicit provenance / versioning (Spec Section 1.2.E)
     pose_schema: str = SCHEMA_GLOSL_543
     cropper_version: str = CROPPER_VERSION
@@ -173,6 +176,13 @@ class RMCIIModel(nn.Module):
         )
         self.fingerspell_head = nn.Linear(d, cfg.num_fingerspell_chars + 1)
         self.non_manual_head = nn.Linear(d, cfg.num_non_manual)
+        self.sign_presence_head: nn.Linear | None = (
+            nn.Linear(d, cfg.num_word_vocab) if cfg.num_word_vocab > 0 else None
+        )
+        # Anti-collapse CLIP/InfoNCE projection heads (aligns multimodal sign memory <-> FLAN-T5 text space)
+        cd = cfg.contrastive_dim
+        self.contrast_sign_proj = nn.Sequential(nn.Linear(d, cd), nn.LayerNorm(cd))
+        self.contrast_logit_scale = nn.Parameter(torch.tensor(2.6592))  # ln(1/0.07)
 
         # Track honestly which heads have actually received verified supervision
         self.trained_heads: dict[str, bool] = {
@@ -180,6 +190,8 @@ class RMCIIModel(nn.Module):
             "boundary": False,
             "spotting": False,
             "isolated": False,
+            "sign_presence": False,
+            "rgb_grounding": False,
             "gloss_ctc": False,
             "fingerspelling_ctc": False,
             "non_manual": False,
@@ -190,6 +202,7 @@ class RMCIIModel(nn.Module):
         self.t5: Any = None
         self.mem_to_t5: nn.Module | None = None
         self.mem_scale: nn.Parameter | None = None
+        self.contrast_text_proj: nn.Module | None = None
         self.register_buffer("_translation_prompt_ids", torch.empty((1, 0), dtype=torch.long), persistent=False)
         if cfg.use_decoder:
             from transformers import AutoModelForSeq2SeqLM, T5Config, T5ForConditionalGeneration
@@ -215,6 +228,7 @@ class RMCIIModel(nn.Module):
             if cfg.freeze_decoder_embeddings and cfg.decoder_pretrained:
                 for p in self.t5.shared.parameters():
                     p.requires_grad = False
+            self.contrast_text_proj: nn.Module | None = nn.Sequential(nn.Linear(t5_d, cfg.contrastive_dim), nn.LayerNorm(cfg.contrastive_dim))
             # Reduce activation memory for FLAN-T5-base. use_cache and gradient checkpointing
             # are mutually exclusive during teacher-forced training.
             if hasattr(self.t5, "config"):
@@ -260,6 +274,10 @@ class RMCIIModel(nn.Module):
         for k, done in self.trained_heads.items():
             if k == "gloss_ctc" and self.gloss_head is None:
                 out[k] = "omitted_no_gloss_labels"
+            elif k == "sign_presence" and self.sign_presence_head is None:
+                out[k] = "omitted_no_word_presence_labels"
+            elif k == "rgb_grounding" and self.visual is None:
+                out[k] = "omitted_pose_only_mode"
             else:
                 out[k] = "trained" if done else "untrained_structural_only"
         return out
@@ -354,16 +372,60 @@ class RMCIIModel(nn.Module):
         if all_pad.any():
             safe_pad[all_pad, 0] = False
         iso_w = self.isolated_attn(memory).squeeze(-1).masked_fill(safe_pad, -1e4).softmax(dim=-1)
-        iso_logits = self.isolated_head((memory * iso_w.unsqueeze(-1)).sum(dim=1))
+        pooled = (memory * iso_w.unsqueeze(-1)).sum(dim=1)
+        iso_logits = self.isolated_head(pooled)
         return {
+            "pooled_memory": pooled,
             "activity_logits": self.activity_head(memory),
             "boundary_logits": self.boundary_head(memory),
             "spotting_logits": self.spotting_head(memory).squeeze(-1),
             "isolated_logits": iso_logits,
+            "sign_presence_logits": self.sign_presence_head(pooled) if self.sign_presence_head is not None else None,
             "gloss_logits": self.gloss_head(memory) if self.gloss_head is not None else None,
             "fingerspell_logits": self.fingerspell_head(memory),
             "non_manual_logits": self.non_manual_head(memory),
         }
+
+    def pooled_encoder_repr(self, memory: Tensor, enc_pad: Tensor) -> Tensor:
+        """Valid-mask mean-pooled encoder representation [B, D] for contrastive alignment & collapse probes."""
+        valid = (~enc_pad).to(memory.dtype)
+        denom = valid.sum(dim=1, keepdim=True).clamp_min(1.0)
+        return (memory * valid.unsqueeze(-1)).sum(dim=1) / denom
+
+    @torch.no_grad()
+    def encoder_cosine_sim_offdiag(self, memory: Tensor, enc_pad: Tensor) -> float:
+        """Mean off-diagonal cosine similarity across batch; near 1.0 indicates encoder collapse."""
+        if memory.shape[0] < 2:
+            return 0.0
+        pooled = F.normalize(self.pooled_encoder_repr(memory, enc_pad).float(), dim=-1)
+        sim = pooled @ pooled.transpose(0, 1)
+        b = sim.shape[0]
+        mask = ~torch.eye(b, dtype=torch.bool, device=sim.device)
+        return float(sim[mask].mean().item())
+
+    def compute_contrastive_loss(
+        self,
+        memory: Tensor,
+        enc_pad: Tensor,
+        target_labels: Tensor,
+    ) -> Tensor:
+        """Symmetric InfoNCE aligning multimodal sign memory <-> FLAN-T5-encoder target text states."""
+        if self.t5 is None or self.contrast_text_proj is None or memory.shape[0] < 2:
+            return memory.new_zeros(())
+        clean_ids = target_labels.masked_fill(target_labels.eq(-100), int(getattr(self.t5.config, "pad_token_id", 0)))
+        txt_mask = target_labels.ne(-100).long()
+        if not bool(txt_mask.any(dim=1).all()):
+            return memory.new_zeros(())
+        with torch.no_grad():
+            t_out = self.t5.encoder(input_ids=clean_ids, attention_mask=txt_mask, return_dict=True).last_hidden_state
+            t_denom = txt_mask.sum(dim=1, keepdim=True).to(t_out.dtype).clamp_min(1.0)
+            t_pool = (t_out * txt_mask.unsqueeze(-1).to(t_out.dtype)).sum(dim=1) / t_denom
+        s_vec = F.normalize(self.contrast_sign_proj(self.pooled_encoder_repr(memory, enc_pad)).float(), dim=-1)
+        t_vec = F.normalize(self.contrast_text_proj(t_pool.detach().float()).float(), dim=-1)
+        scale = self.contrast_logit_scale.clamp(0.0, 4.6052).exp()
+        logits = (s_vec @ t_vec.transpose(0, 1)) * scale
+        tgt = torch.arange(memory.shape[0], device=memory.device)
+        return 0.5 * (F.cross_entropy(logits, tgt) + F.cross_entropy(logits.transpose(0, 1), tgt))
 
     def _project_memory(self, memory: Tensor) -> Tensor:
         assert self.mem_to_t5 is not None
@@ -408,17 +470,117 @@ class RMCIIModel(nn.Module):
         rgb_frames: Tensor | None = None,
         rgb_mask: Tensor | None = None,
         norm_bounds: Tensor | None = None,
+        region_crop_mask: Tensor | None = None,
+        compute_heads: bool = False,
+        compute_contrastive: bool = False,
     ) -> dict[str, Any]:
         """Unified forward entrypoint so DistributedDataParallel hooks synchronize all gradients."""
         enc = self.encode_sequence(
             lengths=lengths, pose=pose, pose_schema=pose_schema, timestamps=timestamps,
             rgb_frames=rgb_frames, rgb_mask=rgb_mask, norm_bounds=norm_bounds,
+            region_crop_mask=region_crop_mask,
         )
+        if compute_heads:
+            enc["heads"] = self.forward_heads(enc["memory"], enc["enc_pad"])
+        if compute_contrastive and labels is not None:
+            enc["contrastive_loss"] = self.compute_contrastive_loss(enc["memory"], enc["enc_pad"], labels)
         if labels is not None:
             enc["translation_logits"] = self.forward_translation_logits(
                 enc["memory"], enc["enc_pad"], labels, validate_memory=False
             )
         return enc
+
+    @torch.no_grad()
+    def predict_sequence(
+        self,
+        *,
+        lengths: Tensor,
+        tokenizer: Any,
+        pose: Tensor | None = None,
+        pose_schema: str = SCHEMA_GLOSL_543,
+        timestamps: Tensor | None = None,
+        rgb_frames: Tensor | None = None,
+        rgb_mask: Tensor | None = None,
+        norm_bounds: Tensor | None = None,
+        region_crop_mask: Tensor | None = None,
+        word_vocab: list[str] | None = None,
+        max_new_tokens: int = 64,
+        num_beams: int = 4,
+        min_confidence: float = 0.25,
+        presence_threshold: float = 0.45,
+        causal: bool = False,
+    ) -> dict[str, Any]:
+        """Structured single-clip prediction with honest token-prob confidence & abstention."""
+        import time as _time
+        t0 = _time.perf_counter()
+        enc = self.encode_sequence(
+            lengths=lengths, pose=pose, pose_schema=pose_schema, timestamps=timestamps,
+            rgb_frames=rgb_frames, rgb_mask=rgb_mask, norm_bounds=norm_bounds,
+            region_crop_mask=region_crop_mask, causal=causal,
+        )
+        valid_any = bool((~enc["enc_pad"]).any().item())
+        if not valid_any:
+            return {
+                "text": "",
+                "confidence": 0.0,
+                "abstained": True,
+                "abstainReason": "no_valid_sign_input",
+                "activeSigning": False,
+                "detectedWords": [],
+                "headStatus": self.head_status(),
+                "latencyMs": round((_time.perf_counter() - t0) * 1000.0, 2),
+            }
+        detected_words: list[dict[str, Any]] = []
+        if self.sign_presence_head is not None and word_vocab:
+            h = self.forward_heads(enc["memory"], enc["enc_pad"])
+            sp = h["sign_presence_logits"]
+            if sp is not None:
+                probs = sp[0].float().sigmoid().cpu().tolist()
+                hits = [(word_vocab[i], p) for i, p in enumerate(probs) if i < len(word_vocab) and p >= presence_threshold]
+                hits.sort(key=lambda kv: kv[1], reverse=True)
+                detected_words = [{"word": w, "prob": round(float(p), 4)} for w, p in hits[:8]]
+
+        if self.t5 is None:
+            return {
+                "text": "",
+                "confidence": 0.0,
+                "abstained": True,
+                "abstainReason": "decoder_not_loaded",
+                "activeSigning": valid_any,
+                "detectedWords": detected_words,
+                "headStatus": self.head_status(),
+                "latencyMs": round((_time.perf_counter() - t0) * 1000.0, 2),
+            }
+        encoder_context, attn_mask = self._t5_encoder_context(enc["memory"], enc["enc_pad"])
+        gen_out = self.t5.generate(
+            encoder_outputs=encoder_context,
+            attention_mask=attn_mask,
+            max_new_tokens=max_new_tokens,
+            num_beams=num_beams,
+            return_dict_in_generate=True,
+            output_scores=True,
+        )
+        seq = gen_out.sequences[0]
+        text = tokenizer.decode(seq, skip_special_tokens=True).strip()
+        conf = 0.0
+        if getattr(gen_out, "sequences_scores", None) is not None:
+            conf = float(torch.exp(gen_out.sequences_scores[0].float()).clamp(0.0, 1.0).item())
+        elif getattr(gen_out, "scores", None):
+            step_lps = [float(F.log_softmax(sc[0].float(), dim=-1).max().item()) for sc in gen_out.scores]
+            conf = float(torch.exp(torch.tensor(sum(step_lps) / max(len(step_lps), 1))).clamp(0.0, 1.0).item())
+        abstained = (not text) or (conf < min_confidence)
+        reason = "empty_output" if not text else ("below_confidence_threshold" if abstained else "")
+        return {
+            "text": "" if abstained else text,
+            "rawCandidate": text,
+            "confidence": round(conf, 4),
+            "abstained": abstained,
+            "abstainReason": reason,
+            "activeSigning": valid_any,
+            "detectedWords": detected_words,
+            "headStatus": self.head_status(),
+            "latencyMs": round((_time.perf_counter() - t0) * 1000.0, 2),
+        }
 
     @torch.no_grad()
     def generate_translation(
