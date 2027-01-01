@@ -17,6 +17,9 @@ from typing import Any
 import numpy as np
 
 from .features import FEATURE_SCHEMA
+from .features_v2 import FEATURE_SCHEMA_V2, derive_v2_keypoints
+
+SUPPORTED_SCHEMAS = (FEATURE_SCHEMA, FEATURE_SCHEMA_V2)
 
 
 @dataclass(frozen=True)
@@ -70,8 +73,9 @@ def _check_input_quality(data: dict[str, np.ndarray], min_detect_frac: float = 0
 class Interpreter:
     def __init__(self, folder: Path, device: str = "auto") -> None:
         self.manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
-        if self.manifest["featureSchema"] != FEATURE_SCHEMA:
-            raise ValueError(f"model uses features {self.manifest['featureSchema']}, server {FEATURE_SCHEMA}")
+        self.schema = str(self.manifest.get("featureSchema", ""))
+        if self.schema not in SUPPORTED_SCHEMAS:
+            raise ValueError(f"model uses features {self.schema!r}, server supports {SUPPORTED_SCHEMAS}")
 
         onnx_path = folder / "model.onnx"
         weights = folder / "model.safetensors"
@@ -116,13 +120,60 @@ class Interpreter:
         from .text import TextTokenizer
 
         self._backend = "torch"
-        self.cfg = ModelConfig.from_dict(self.manifest["config"])
+        cfg_dict = self.manifest.get("config")
+        if cfg_dict is None:
+            best_pt = folder / "best.pt"
+            if not best_pt.is_file():
+                raise KeyError(f"manifest in {folder} lacks 'config' and {best_pt.name} is missing")
+            pt_meta = torch.load(best_pt, map_location="cpu", weights_only=True)
+            cfg_dict = pt_meta["config"]
+        self.cfg = ModelConfig.from_dict(cfg_dict)
         self.device = torch.device(
             "cuda" if device == "auto" and torch.cuda.is_available()
             else "cpu" if device == "auto" else device
         )
-        self.model = SignModel(self.cfg)
-        self.model.load_state_dict(load_file(weights))
+        base_model = SignModel(self.cfg)
+        state = load_file(weights)
+        if self.schema == FEATURE_SCHEMA_V2:
+            v2_dim = int(state["proj.0.weight"].shape[1])
+
+            class _V2Wrap(torch.nn.Module):
+                def __init__(self, base: SignModel, in_dim: int) -> None:
+                    super().__init__()
+                    self.base = base
+                    self.proj = torch.nn.Sequential(
+                        torch.nn.Linear(in_dim, base.cfg.dim),
+                        torch.nn.LayerNorm(base.cfg.dim),
+                        torch.nn.SiLU(),
+                    )
+                    self.kp_temporal = base.kp_temporal
+                    self.downsample = base.downsample
+                    self.temporal = base.temporal
+                    self.ctc_head = base.ctc_head
+                    self.cls_attn = base.cls_attn
+                    self.cls_head = base.cls_head
+                    self.cfg = base.cfg
+
+                def encode_v2(self, batch: dict[str, torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
+                    from .model import sinusoid
+                    kp = self.proj(batch["keypoints_v2"].float())
+                    kp = kp + self.kp_temporal(kp.transpose(1, 2)).transpose(1, 2)
+                    x = self.downsample(kp.transpose(1, 2)).transpose(1, 2)
+                    lengths = (batch["lengths"] + 1) // 2
+                    pad = torch.arange(x.shape[1], device=x.device)[None] >= lengths[:, None]
+                    x = x + sinusoid(x.shape[1], self.cfg.dim, x.device)
+                    for block in self.temporal:
+                        x = block(x, pad)
+                    return x, pad
+
+                def classify(self, mem: torch.Tensor, pad: torch.Tensor) -> torch.Tensor:
+                    return self.base.classify(mem, pad)
+
+            self.model = _V2Wrap(base_model, v2_dim)
+            self.model.load_state_dict(state)
+        else:
+            self.model = base_model
+            self.model.load_state_dict(state)
         self.model.to(self.device).eval()
         self.tokenizer = (
             TextTokenizer.load(folder / "tokenizer.json")
@@ -189,6 +240,16 @@ class Interpreter:
         from .model import ctc_greedy
 
         with torch.inference_mode():
+            if self.schema == FEATURE_SCHEMA_V2:
+                kp_v2 = derive_v2_keypoints(data["keypoints"], data["mask"])
+                batch = {
+                    "keypoints_v2": torch.from_numpy(kp_v2)[None].to(self.device),
+                    "lengths": torch.tensor([len(data["mask"])], device=self.device),
+                }
+                with torch.autocast(self.device.type, torch.float16, enabled=self.device.type == "cuda"):
+                    memory, pad = self.model.encode_v2(batch)
+                    logits = self.model.classify(memory, pad)[0].float().cpu().numpy()
+                return self._isolated_decision(logits, (time.perf_counter() - started) * 1000, truncated=truncated)
             batch = {k: torch.from_numpy(v)[None].to(self.device) for k, v in data.items()}
             batch["lengths"] = torch.tensor([len(data["mask"])], device=self.device)
             with torch.autocast(self.device.type, torch.float16, enabled=self.device.type == "cuda"):

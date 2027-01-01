@@ -46,6 +46,7 @@ def _model_slots(settings: Settings) -> list[dict[str, Any]]:
             "tag": "Experimental",
             "description": "Focused 30-sign everyday demo model for fast, high-precision live testing.",
             "dir": models_root / "current",
+            "selectable": True,
         },
         {
             "id": "lite",
@@ -53,6 +54,31 @@ def _model_slots(settings: Settings) -> list[dict[str, Any]]:
             "tag": "Lite",
             "description": "Full 262-sign INCLUDE vocabulary landmark model trained from random weights.",
             "dir": models_root / "full",
+            "selectable": True,
+        },
+        {
+            "id": "v2_geom",
+            "displayName": "Relay Sign-1",
+            "tag": "v2 Geometry",
+            "description": "Upgraded 30-sign isl-mc-v2 geometry model (bone vectors, joint angles, T=0.869, thr=0.786, ECE 0.044).",
+            "dir": models_root / "experiments/isolated_v2/v2_geom_s0",
+            "selectable": True,
+        },
+        {
+            "id": "v1_bal",
+            "displayName": "Relay Sign-1",
+            "tag": "v1 Balanced",
+            "description": "Class-balanced 30-sign isl-mc-v1 candidate (seed 2, Macro-F1 94.1%, Balanced Acc 94.9%).",
+            "dir": models_root / "experiments/isolated_v2/v1_bal_s2",
+            "selectable": True,
+        },
+        {
+            "id": "rmcii_v2",
+            "displayName": "Relay RMCII v2",
+            "tag": "Sentence Pilot",
+            "description": "Continuous 543-pt pose -> FLAN-T5-small pilot (0.52% GloSL, BLEU 0.27, non-commercial). Not live webcam-compatible yet.",
+            "dir": models_root / "experiments/relay_final/rmcii_glosl_flant5_small_v2",
+            "selectable": False,
         },
     ]
 
@@ -172,18 +198,32 @@ def create_app(settings: Settings | None = None, perception_factory: Callable[[]
             if mfile.is_file():
                 try:
                     data = json.loads(mfile.read_text("utf-8"))
+                    metrics = data.get("metrics")
+                    if metrics is None:
+                        ev_file = s["dir"] / "eval_report.json"
+                        if ev_file.is_file():
+                            ev = json.loads(ev_file.read_text("utf-8"))
+                            if isinstance(ev.get("test"), dict) and "top1" in ev["test"]:
+                                metrics = {
+                                    "test": {
+                                        "isolated_top1": ev["test"]["top1"],
+                                        "isolated_top5": ev["test"].get("top5", 0.0),
+                                        "macro_accuracy": ev["test"].get("balanced_accuracy", 0.0),
+                                    }
+                                }
+                    selectable = bool(s.get("selectable", True))
                     items.append({
                         "id": s["id"],
                         "displayName": s["displayName"],
                         "tag": s["tag"],
                         "description": s["description"],
-                        "installed": True,
-                        "active": s["id"] == active_model_id and model is not None,
+                        "installed": selectable,
+                        "active": selectable and s["id"] == active_model_id and model is not None,
                         "name": data.get("name"),
-                        "version": data.get("version"),
-                        "parameters": data.get("parameters"),
+                        "version": data.get("version", "exp"),
+                        "parameters": data.get("parameters") or data.get("parameters_total"),
                         "labelCount": len(data.get("labels", [])),
-                        "metrics": data.get("metrics"),
+                        "metrics": metrics,
                         "evaluation": data.get("evaluation"),
                     })
                     continue
@@ -209,6 +249,8 @@ def create_app(settings: Settings | None = None, perception_factory: Callable[[]
         slot = next((s for s in slots if s["id"] == body.id), None)
         if slot is None:
             raise HTTPException(404, "Unknown model id")
+        if not slot.get("selectable", True):
+            raise HTTPException(400, f"{slot['displayName']} ({slot['tag']}) is an offline research candidate and not live webcam-compatible yet")
         if not (slot["dir"] / "manifest.json").is_file():
             raise HTTPException(404, f"{slot['displayName']} ({slot['tag']}) is not installed")
         async with model_lock:
