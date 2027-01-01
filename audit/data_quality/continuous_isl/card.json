@@ -1,0 +1,109 @@
+{
+  "glosl_version": "0.3",
+  "id": "isl",
+  "name": "ISLTranslate / iSign (Indian Sign Language)",
+  "task": "continuous-slt",
+  "domain": "web videos (news, education, stories) with English text",
+  "sign_language": {
+    "code": "ins",
+    "name": "Indian Sign Language (ISL)"
+  },
+  "spoken_language": {
+    "code": "en",
+    "name": "English"
+  },
+  "license": "CC BY-NC 4.0 (README)",
+  "citation": "iSign (Joshi et al., Findings of ACL 2024, aclanthology.org/2024.findings-acl.643); ISLTranslate (Findings of ACL 2023, 2023.findings-acl.665); CISLR (EMNLP 2022, 2022.emnlp-main.707); PoseStitch-SLT (EMNLP 2025, 2025.emnlp-main.698); WSLP 2025 overview (2025.wslp-main.1)",
+  "access": {
+    "visibility": "public",
+    "gated": false,
+    "redistributable": true,
+    "reupload_ok": "public-nc-sa",
+    "video_rehost": "verify",
+    "public_needs_author_auth": false,
+    "obtain_url": "https://github.com/exploration-lab/isltranslate",
+    "note": "Ashutosh Modi (IIT Kanpur), 8 Oct 2026: pose files may be included; do not use the video clips or any privacy-revealing information; cite the five papers above"
+  },
+  "modalities": [
+    "pose",
+    "text"
+  ],
+  "annotation_types": [],
+  "pose": {
+    "estimator": "mediapipe-holistic",
+    "source_keypoints": 543,
+    "points": 543,
+    "components": [
+      "POSE_LANDMARKS 33",
+      "FACE_LANDMARKS 468",
+      "LEFT_HAND_LANDMARKS 21",
+      "RIGHT_HAND_LANDMARKS 21"
+    ],
+    "dims": 3,
+    "format": ".pose",
+    "canonical_subset": "glosl-body-hands-v1",
+    "normalization": "glosl-norm-v1",
+    "coordinates": "pixels of the frame the pose refers to (header width x height, depth 0); z raw",
+    "confidence": "body = MediaPipe visibility (1.0 where the source shipped none); face/hands 1 when detected; missing point = (0,0,0) with confidence 0",
+    "fps": "native, per file (also in annotations.csv)",
+    "layout": "poses/<NNNN>/<id>.pose, <= 9000 files per bucket; on the Hub packed in tars/poses/ (index.csv)",
+    "note": "reused from slt_datasets MediaPipe-Holistic .npy (KB/12); normalization applied at LOAD time (KB/05)"
+  },
+  "video": {
+    "track": "none",
+    "cropped_signer_bbox": false,
+    "note": "source clips are already single-signer (lab recordings / dataset's own per-utterance signer clips); stored at source framing, not additionally YOLO-bbox-cropped. A deterministic active-signer crop (glosl_datasets.pipeline.extract.crop_signer_video) is available if a tighter crop is wanted later.",
+    "hosted": false
+  },
+  "splits": {
+    "train": 101481,
+    "dev": 12683,
+    "test": 12682
+  },
+  "split_policy": {
+    "version": "glosl-splits-v1",
+    "origin": "glosl",
+    "type": "GloSL-defined (grouped_topic): Source-video-disjoint, topic-stratified: TF-IDF + k-means topic per source video, StratifiedGroupKFold over videos. Replaces the GloSL v0.2 row-level split, where 98% of test clips shared a video with train.",
+    "date": "2026-10-09",
+    "partition_file": "splits/glosl_v1.csv",
+    "diagnostics": "diagnostics/summary.json",
+    "method": "grouped_topic",
+    "group": "video_ref",
+    "selection": {
+      "seed": 9,
+      "objective": 0.0001,
+      "strata": "TF-IDF k-means topic of the source video (k=20)",
+      "rule": "size deviation + strata JS (train/test, train/dev) + length JS (train/test)"
+    },
+    "previous": {
+      "type": "deterministic row-level 80/10/10 (sha256 of 'glosl-v1:<id>', glosl_datasets/pipeline/splits.py); NOT video-disjoint: clips of one source video can fall in different splits",
+      "file": "splits/original.csv"
+    }
+  },
+  "samples": 126846,
+  "hours": 269.03,
+  "signers": null,
+  "provenance": {
+    "converted_with": "glosl-datasets build_and_upload.py",
+    "source_paper": "Joshi et al., ISLTranslate ACL-F 2023 / iSign ACL-F 2024",
+    "source_harmonized": "/mnt/disk3Tb/slt-datasets/ISL",
+    "aligned": {
+      "version": "GloSL v0.2",
+      "date": "2026-10-08",
+      "by": "glosl-datasets jobs/align (HF Jobs)",
+      "previous_revision": "01ece383b9c6ec0e28bfbe20c5ff47d58771e75c",
+      "rows_dropped": {
+        "duplicate": 0,
+        "no_text": 0,
+        "no_pose": 0
+      }
+    }
+  },
+  "storage": {
+    "packed": true,
+    "tars": "tars/<dir>/<split>-<NNNNN>.tar",
+    "tar_bytes": 1000000000,
+    "members": "named by their path in the unpacked layout, e.g. poses/0003/<id>.pose",
+    "index": "index.csv: id, then <dir>_tar, <dir>_offset, <dir>_size for each packed dir (poses, poses_<set>, videos); a clip's file is the size bytes at offset of its tar"
+  }
+}

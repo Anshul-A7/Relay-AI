@@ -1,0 +1,20 @@
+{
+  "version": "0.1.0",
+  "license": "MIT",
+  "summary": "Sign language translation corpora in one pose format: build, check, publish and score GloSL datasets",
+  "project_urls": null,
+  "requires_python": ">=3.10",
+  "requires_dist": [
+    "numpy",
+    "pandas",
+    "pyyaml",
+    "huggingface_hub>=0.30",
+    "pose-format",
+    "sacrebleu>=2.4",
+    "scikit-learn",
+    "rapidfuzz",
+    "mediapipe==0.10.21; extra == \"extract\"",
+    "torch; extra == \"torch\"",
+    "pytest; extra == \"test\""
+  ]
+}

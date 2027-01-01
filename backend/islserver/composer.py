@@ -1,4 +1,4 @@
-"""Turn recognised signs into an English sentence. A phrase book plus simple rules, not a translator."""
+"""Turn recognised signs into an English phrase suggestion. A phrase book plus simple rules, NOT a translator."""
 from __future__ import annotations
 
 import json
@@ -46,18 +46,32 @@ def compose(words: list[str], phrases: dict[str, str]) -> tuple[str, bool]:
 
 
 class SentenceBuilder:
-    """Collects signs until the signer rests long enough or presses Done."""
+    """Collects accepted sign events until the signer rests long enough or presses Done.
+
+    Deduplicates duplicate TRANSPORT events strictly by segment_id (never by word equality),
+    so legitimate repeated signs like ["good", "good"] are preserved.
+    """
 
     def __init__(self, phrases: dict[str, str], idle_ms: float = 2500) -> None:
         self.phrases, self.idle_ms = phrases, idle_ms
         self.words: list[str] = []
         self.confidences: list[float] = []
+        self.segment_ids: list[str] = []
+        self._seen_segments: set[str] = set()
         self.number = 1
 
-    def add(self, word: str, confidence: float) -> None:
-        if not self.words or self.words[-1] != word:  # a sign repeated by a pause is one sign
-            self.words.append(word)
-            self.confidences.append(confidence)
+    def add(self, word: str, confidence: float, segment_id: str | int | None = None) -> bool:
+        """Append sign event. Returns False only if the exact same segment_id was already added."""
+        if segment_id is not None:
+            key = str(segment_id)
+            if key in self._seen_segments:
+                return False
+            self._seen_segments.add(key)
+        self.words.append(word)
+        self.confidences.append(confidence)
+        if segment_id is not None:
+            self.segment_ids.append(str(segment_id))
+        return True
 
     def due(self, now_ms: float, last_sign_end_ms: float) -> bool:
         return bool(self.words) and now_ms - last_sign_end_ms >= self.idle_ms
@@ -66,5 +80,6 @@ class SentenceBuilder:
         sentence, complete = compose(self.words, self.phrases)
         result = (self.number, sentence, self.words, min(self.confidences, default=0.0), complete)
         self.number += 1
-        self.words, self.confidences = [], []
+        self.words, self.confidences, self.segment_ids = [], [], []
+        self._seen_segments.clear()
         return result

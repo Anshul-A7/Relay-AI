@@ -1,0 +1,77 @@
+{
+  "id": "pedroodb/glosl-isl",
+  "sha": "4e73941545f5214a53d224626f277d30db663648",
+  "lastModified": "2026-12-15T14:25:24.000Z",
+  "private": false,
+  "gated": false,
+  "disabled": false,
+  "tags": [
+    "task_categories:translation",
+    "language:en",
+    "language:ins",
+    "license:cc-by-nc-4.0",
+    "region:us",
+    "sign-language",
+    "pose",
+    "glosl"
+  ],
+  "cardData": {
+    "license": "cc-by-nc-4.0",
+    "language": [
+      "en",
+      "ins"
+    ],
+    "task_categories": [
+      "translation"
+    ],
+    "tags": [
+      "sign-language",
+      "pose",
+      "glosl"
+    ],
+    "pretty_name": "GloSL \u2014 ISLTranslate / iSign (Indian Sign Language)"
+  },
+  "siblings_count": 243,
+  "siblings_sample": [
+    ".gitattributes",
+    "README.md",
+    "annotations.csv",
+    "card.json",
+    "diagnostics/clip_tags.csv",
+    "diagnostics/joint_train_exclude.csv",
+    "diagnostics/summary.json",
+    "index.csv",
+    "splits/glosl_v1.csv",
+    "splits/original.csv",
+    "tars/poses/dev-00000.tar",
+    "tars/poses/dev-00001.tar",
+    "tars/poses/dev-00002.tar",
+    "tars/poses/dev-00003.tar",
+    "tars/poses/dev-00004.tar",
+    "tars/poses/dev-00005.tar",
+    "tars/poses/dev-00006.tar",
+    "tars/poses/dev-00007.tar",
+    "tars/poses/dev-00008.tar",
+    "tars/poses/dev-00009.tar",
+    "tars/poses/dev-00010.tar",
+    "tars/poses/dev-00011.tar",
+    "tars/poses/dev-00012.tar",
+    "tars/poses/dev-00013.tar",
+    "tars/poses/dev-00014.tar",
+    "tars/poses/dev-00015.tar",
+    "tars/poses/dev-00016.tar",
+    "tars/poses/dev-00017.tar",
+    "tars/poses/dev-00018.tar",
+    "tars/poses/dev-00019.tar",
+    "tars/poses/dev-00020.tar",
+    "tars/poses/dev-00021.tar",
+    "tars/poses/dev-00022.tar",
+    "tars/poses/test-00000.tar",
+    "tars/poses/test-00001.tar",
+    "tars/poses/test-00002.tar",
+    "tars/poses/test-00003.tar",
+    "tars/poses/test-00004.tar",
+    "tars/poses/test-00005.tar",
+    "tars/poses/test-00006.tar"
+  ]
+}

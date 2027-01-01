@@ -8,7 +8,7 @@ export type Entry = {
   state: "capturing" | "interpreting" | "provisional" | "final" | "confirmed" | "typed" | "discarded";
   text: string;
   signs: string[];
-  kind: "translation" | "signs" | "none" | "typed";
+  kind: "translation" | "phrasebook" | "signs" | "none" | "typed";
   status: Status;
   confidence: number;
   durationMs: number;

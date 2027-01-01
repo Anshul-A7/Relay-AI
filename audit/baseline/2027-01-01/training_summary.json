@@ -1,0 +1,35 @@
+{
+  "minutes": 18.4,
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "recipe": "FP32 AdamW (lr=3e-4, wd=0.01, bs=32, cosine, ce+0.05*ctc, label_smoothing=0.05, aug=True)",
+  "metrics": {
+    "full": {
+      "val": {
+        "samples": 292,
+        "isolated_top1": 0.9041095890410958,
+        "isolated_top5": 0.9863013698630136,
+        "macro_accuracy": 0.8960396039603961
+      },
+      "test": {
+        "samples": 709,
+        "isolated_top1": 0.9111424541607899,
+        "isolated_top5": 0.9760225669957687,
+        "macro_accuracy": 0.9121447028423773
+      }
+    },
+    "demo": {
+      "val": {
+        "samples": 45,
+        "isolated_top1": 0.9777777777777777,
+        "isolated_top5": 1.0,
+        "macro_accuracy": 0.9814814814814815
+      },
+      "test": {
+        "samples": 100,
+        "isolated_top1": 0.91,
+        "isolated_top5": 0.99,
+        "macro_accuracy": 0.9321428571428572
+      }
+    }
+  }
+}

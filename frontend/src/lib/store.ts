@@ -89,16 +89,33 @@ export function serverBase(): string {
   return read("settings").serverUrl.trim().replace(/\/+$/, "");
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function api<T>(path: string, init: RequestInit = {}, schema?: { parse: (v: unknown) => T }): Promise<T> {
   const code = read("settings").accessCode;
   const jwt = await tokenProvider();
-  const response = await fetch(`${serverBase()}${path}`, {
-    ...init, headers: { ...init.headers, ...(code ? { "x-access-token": code } : {}),
-      ...(jwt ? { authorization: `Bearer ${jwt}` } : {}) },
-  });
-  if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as { detail?: string };
-    throw new Error(body.detail ?? `Server returned ${response.status}`);
+  const url = `${serverBase()}${path}`;
+  const headers = {
+    ...init.headers,
+    ...(code ? { "x-access-token": code } : {}),
+    ...(jwt ? { authorization: `Bearer ${jwt}` } : {}),
+  };
+  let lastStatus = 0;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const response = await fetch(url, { ...init, headers });
+    lastStatus = response.status;
+    // Graceful Render Free cold-start handling (transient 502 / 503 / 504)
+    if ((response.status === 502 || response.status === 503 || response.status === 504) && attempt < 2) {
+      await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      continue;
+    }
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as { detail?: string };
+      if (response.status === 502 || response.status === 503 || response.status === 504) {
+        throw new Error("The interpreter server is waking up from sleep. Please try again in a few seconds.");
+      }
+      throw new Error(body.detail ?? `Server returned ${response.status}`);
+    }
+    const raw: unknown = await response.json();
+    return schema ? schema.parse(raw) : (raw as T);
   }
-  return (await response.json()) as T;
+  throw new Error(`Server temporarily unavailable (${lastStatus}). Please try again shortly.`);
 }

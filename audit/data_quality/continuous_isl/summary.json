@@ -1,0 +1,128 @@
+{
+ "corpus": "isl",
+ "lang": "en",
+ "splits": {
+  "train": 101481,
+  "dev": 12683,
+  "test": 12682
+ },
+ "hours": {
+  "train": 215.38,
+  "dev": 26.59,
+  "test": 27.06
+ },
+ "n_video_ref": {
+  "train": 4845,
+  "dev": 602,
+  "test": 610
+ },
+ "dev": {
+  "n": 12683,
+  "n_unique_sentences": 12417,
+  "verbatim_in_train_pct": 5.66,
+  "unique_sentences_in_train_pct": 4.18,
+  "oov_token_pct": 1.96,
+  "sentences_with_oov_pct": 17.02,
+  "ngram1_seen_pct": 98.04,
+  "ngram2_seen_pct": 75.29,
+  "ngram3_seen_pct": 37.69,
+  "ngram4_seen_pct": 14.9,
+  "mean_len_tokens": 10.78,
+  "len_js_vs_train": 0.0001,
+  "source_video_in_train_pct": 0.0,
+  "oracle_retrieval_bleu": 19.17,
+  "oracle_retrieval_chrf": 37.95,
+  "train_likeness_mean": 63.56,
+  "train_likeness_ge90_pct": 6.94
+ },
+ "test": {
+  "n": 12682,
+  "n_unique_sentences": 12496,
+  "verbatim_in_train_pct": 4.8,
+  "unique_sentences_in_train_pct": 3.78,
+  "oov_token_pct": 1.83,
+  "sentences_with_oov_pct": 16.23,
+  "ngram1_seen_pct": 98.17,
+  "ngram2_seen_pct": 74.93,
+  "ngram3_seen_pct": 37.28,
+  "ngram4_seen_pct": 14.34,
+  "mean_len_tokens": 10.84,
+  "len_js_vs_train": 0.0001,
+  "source_video_in_train_pct": 0.0,
+  "oracle_retrieval_bleu": 18.55,
+  "oracle_retrieval_chrf": 37.74,
+  "train_likeness_mean": 63.4,
+  "train_likeness_ge90_pct": 6.34
+ },
+ "origin": "glosl",
+ "method": "grouped_topic",
+ "split_info": {
+  "method": "grouped_topic",
+  "strata": "TF-IDF k-means topic of the source video (k=20)",
+  "seed": 9,
+  "objective": 0.0001
+ },
+ "changed": true,
+ "policy": {
+  "origin": "glosl",
+  "method": "grouped_topic",
+  "group": "video_ref",
+  "topics": 20,
+  "criteria": "Source-video-disjoint, topic-stratified: TF-IDF + k-means topic per source video, StratifiedGroupKFold over videos. Replaces the GloSL v0.2 row-level split, where 98% of test clips shared a video with train."
+ },
+ "version": "glosl-splits-v1",
+ "previous_split": {
+  "splits": {
+   "train": 101502,
+   "dev": 12624,
+   "test": 12720
+  },
+  "dev": {
+   "n": 12624,
+   "n_unique_sentences": 12475,
+   "verbatim_in_train_pct": 4.91,
+   "unique_sentences_in_train_pct": 3.91,
+   "oov_token_pct": 1.12,
+   "sentences_with_oov_pct": 10.52,
+   "ngram1_seen_pct": 98.88,
+   "ngram2_seen_pct": 77.26,
+   "ngram3_seen_pct": 39.21,
+   "ngram4_seen_pct": 15.47,
+   "mean_len_tokens": 10.93,
+   "len_js_vs_train": 0.0001,
+   "source_video_in_train_pct": 98.1,
+   "oracle_retrieval_bleu": 19.73,
+   "oracle_retrieval_chrf": 38.99,
+   "train_likeness_mean": 63.98,
+   "train_likeness_ge90_pct": 6.44
+  },
+  "test": {
+   "n": 12720,
+   "n_unique_sentences": 12544,
+   "verbatim_in_train_pct": 5.13,
+   "unique_sentences_in_train_pct": 3.97,
+   "oov_token_pct": 1.1,
+   "sentences_with_oov_pct": 10.14,
+   "ngram1_seen_pct": 98.9,
+   "ngram2_seen_pct": 77.42,
+   "ngram3_seen_pct": 39.76,
+   "ngram4_seen_pct": 15.86,
+   "mean_len_tokens": 10.9,
+   "len_js_vs_train": 0.0,
+   "source_video_in_train_pct": 98.25,
+   "oracle_retrieval_bleu": 19.97,
+   "oracle_retrieval_chrf": 39.16,
+   "train_likeness_mean": 64.13,
+   "train_likeness_ge90_pct": 6.64
+  }
+ },
+ "pose_quality": {
+  "left_hand_missing_pct": 8.17,
+  "right_hand_missing_pct": 10.13,
+  "both_hands_missing_pct": 2.11,
+  "any_hand_missing_pct": 16.19,
+  "face_missing_pct": 0.91,
+  "clips_sampled": 150,
+  "frames": 33022
+ }
+}

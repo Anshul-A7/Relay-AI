@@ -1,0 +1,28 @@
+# Canonical isolated-sign training recipe (reproduces the clean FP32 baseline).
+# Cache-only: NEVER downloads INCLUDE or runs MediaPipe extraction.
+# Exact original script preserved at ml/scripts/retrain_clean_original_2027-01-01.py
+
+name: isolated_v1_baseline
+preset: lite
+feature_schema: isl-mc-v1
+precision: fp32
+optimizer: adamw
+lr: 0.0003
+weight_decay: 0.01
+batch_size: 32
+scheduler: cosine
+grad_clip: 1.0
+label_smoothing: 0.05
+ctc_weight: 0.05
+ce_weight: 1.0
+augment: true
+class_balance: none
+weight_cap: 3.0
+epochs_full: 100
+epochs_demo: 80
+seeds:
+  - 0
+manifest: data/include/manifest.jsonl
+cache_dir: data/cache
+demo_labels_file: config/demo_signs.txt
+output_root: models/experiments

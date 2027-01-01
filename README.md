@@ -85,7 +85,7 @@ Instead of passing raw faces or room backgrounds to the classifier, every frame 
 
 | Dataset | Scale | Licence / Access | Role in Relay AI |
 |---|---|---|---|
-| **INCLUDE** *(IIT Madras & AI4Bharat)* | 4,287 videos · 263 signs (~16 clips/sign) | CC BY 4.0 ([Zenodo 4010759](https://zenodo.org/records/4010759)) | **Primary training corpus.** Enough samples per class for reliable isolated-sign classification. |
+| **INCLUDE** *(IIT Madras & AI4Bharat)* | 4,287 videos · 262 extracted lexical labels (published INCLUDE-263; CTC head has 263 outputs incl. 1 blank) | CC BY 4.0 ([Zenodo 4010759](https://zenodo.org/records/4010759)) | **Primary training corpus.** Isolated-sign classification only (no sentence translations). |
 | **Teach Relay** | Consented user clips (≤ 12 s each) | Private per account | **Adaptation layer.** Weighted **3×** stronger during demo fine-tuning. |
 | **CISLR** | 4,765 words (~1.5 clips/sign) | Research dataset | Excluded — too few examples per class for closed-set training. |
 | **iSign** *(IIT Kanpur)* | 118,000+ sentence videos | Gated research-only | Excluded from standard runs — published baselines score ≤ 1.5 BLEU-4 on cluster GPUs. |
@@ -110,7 +110,7 @@ Instead of passing raw faces or room backgrounds to the classifier, every frame 
 </p>
 
 1. **Data & Landmark Extraction** — Downloads INCLUDE archives one at a time (HTTP Range resume + MD5 check), extracts `isl-mc-v1` `.npz` landmark caches (`< 1 GB` total), keeps reference videos only for the 30 demo signs, and deletes each raw archive immediately after processing.
-2. **Full 263-Sign `lite` Training** — 10 self-supervised masked-span warm-up epochs (`mask_ratio = 0.4`, Smooth L1), followed by up to 150 supervised epochs (`AdamW`, `lr = 6e-4`, `wd = 0.05`, cosine decay, `label_smoothing = 0.1`, FP16 AMP, patience 30).
+2. **Full 262-Sign `lite` Training (clean FP32 recipe)** — FP32 `AdamW` (`lr = 3e-4`, `wd = 0.01`, `bs = 32`, cosine decay, `CE + 0.05 * CTC`, `label_smoothing = 0.05`, augmentation enabled; `100` epochs full, `80` epochs demo). *(Obsolete: the earlier overnight FP16 AMP + pretrain warm-up + `lr = 6e-4` recipe collapsed and is no longer used.)*
 3. **Evaluation & Packaging (`models/full/`)** — Evaluates `best.pt` on official `val`/`test` splits, calibrates the abstention threshold on `val` only (false acceptance ≤ `0.05`), and exports `model.safetensors` with a SHA-256 `manifest.json`.
 4. **Demo Fine-Tuning (`models/current/`)** — Transfers encoder weights to the 30-sign vocabulary in `config/demo_signs.txt`, weights Teach Relay clips **3×**, trains with early stopping (patience 20), and writes `models/training_summary.json`.
 
@@ -166,7 +166,7 @@ uv pip install -c requirements.lock -e .
 ### 3. Train the Sign Model
 
 ```bat
-:: Full resumable run (263 signs + 30-sign demo model)
+:: Full resumable run (262 lexical labels + 30-sign demo model)
 TRAIN.bat
 
 :: Fast pilot check on a smaller subset
@@ -192,7 +192,7 @@ Copy `.env.example` to `.env` (never commit `.env` or secret keys):
 |---|---|---|
 | `SUPABASE_URL` | Backend | Supabase project URL for authentication |
 | `SUPABASE_PUBLISHABLE_KEY` | Backend | Public publishable key (never use `service_role` keys) |
-| `ISL_MODEL_DIR` | Backend | `models/current` (30 demo signs, default) or `models/full` (263 signs) |
+| `ISL_MODEL_DIR` | Backend | `models/current` (30 demo signs, default) or `models/full` (262 lexical labels) |
 | `ISL_ENABLE_RECORDING` | Backend | `1` to enable Teach Relay recording endpoints |
 | `ISL_ALLOWED_ORIGINS` | Backend | Allowed frontend origins (e.g. your Vercel URL) |
 | `NEXT_PUBLIC_ISL_SERVER` | Frontend | Backend HTTPS base URL when hosted separately |

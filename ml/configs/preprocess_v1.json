@@ -1,0 +1,23 @@
+{
+  "feature_schema": "isl-mc-v1",
+  "color_order": "RGB",
+  "max_side_px": 960,
+  "live_capture_max_side_px": 640,
+  "note_resize_drift": "Training cache.py resized max side to 960px; browser use-interpreter.ts captures at 640px max side. Kept explicit for B1 parity auditing without silently changing isl-mc-v1.",
+  "target_fps": 15,
+  "max_frames": 192,
+  "num_points": 81,
+  "pose_indices": [0, 2, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 23, 24],
+  "face_indices": [70, 63, 105, 66, 107, 300, 293, 334, 296, 336, 33, 133, 159, 145, 263, 362, 386, 374, 61, 291, 13, 14, 0, 17],
+  "coord_convention": {
+    "xy": "normalised image coords multiplied by (width/height, 1.0), centred at shoulder midpoint, divided by shoulder span (fallback centre=[0.5*w/h, 0.5], scale=0.3 when span <= 0.05)",
+    "z": "raw MediaPipe z divided by shoulder span (NOTE: aspect ratio not applied to z in isl-mc-v1)",
+    "visibility": "raw MediaPipe visibility/presence channel, unchanged",
+    "clip_range": [-8.0, 8.0]
+  },
+  "cache_dtype": "float16",
+  "live_dtype": "float32",
+  "body_size": 8,
+  "part_size": 8,
+  "streams": ["body", "left_hand", "right_hand", "face", "pose"]
+}

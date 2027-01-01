@@ -258,7 +258,7 @@ export default function DocsPage() {
                 <h3><CheckCircle2 size={18} aria-hidden="true" /> What Relay supports</h3>
                 <ul>
                   <li>Real-time tracking of 81 hand, face, and upper-body landmarks through your webcam.</li>
-                  <li>Recognition of the 30 everyday demo signs (or the full 263-sign research vocabulary).</li>
+                  <li>Recognition of the 30 everyday demo signs (or the 262-sign lexical research vocabulary; CTC head has 263 outputs including 1 blank token).</li>
                   <li>Natural English output for common phrases, plus honest word-joining for other combinations.</li>
                   <li>Automatic abstention when confidence is low, instead of guessing wrong words.</li>
                   <li>Two-way conversations via <strong>Live Captions</strong> and <strong>Phrases</strong>.</li>
@@ -372,7 +372,7 @@ export default function DocsPage() {
             </div>
             <p className="docs-p">
               Relay learns from <strong>INCLUDE</strong> (Indian Lexicon Sign Language Dataset by IIT Madras &amp;
-              AI4Bharat, licensed CC BY 4.0) containing 4,287 videos across 263 everyday signs performed by
+              AI4Bharat, licensed CC BY 4.0) containing 4,287 videos across the published INCLUDE-263 dataset (262 lexical labels extracted in our processed manifest) performed by
               experienced Deaf signers. Instead of feeding raw faces or room backgrounds to the recognition model,
               Relay represents every frame strictly as normalized body, hand, and facial landmarks.
             </p>
@@ -382,7 +382,7 @@ export default function DocsPage() {
                   <tr><th>Dataset</th><th>Scale</th><th>Access</th><th>Why selected or excluded</th></tr>
                 </thead>
                 <tbody>
-                  <tr><th>INCLUDE</th><td>4,287 videos · 263 signs (~16 clips/sign)</td><td>CC BY 4.0</td><td><strong>Selected.</strong> Enough examples per sign to learn reliable classification.</td></tr>
+                  <tr><th>INCLUDE</th><td>4,287 videos · 262 extracted labels (published INCLUDE-263)</td><td>CC BY 4.0</td><td><strong>Selected.</strong> Enough examples per sign to learn reliable isolated-sign classification.</td></tr>
                   <tr><th>Teach Relay</th><td>Consented user recordings (≤ 12 s)</td><td>Private per account</td><td><strong>Adaptation layer.</strong> Weighted 3× stronger when fine-tuning the demo vocabulary.</td></tr>
                   <tr><th>CISLR</th><td>4,765 words (~1.5 clips/sign)</td><td>Research dataset</td><td>Not used: too few clips per sign for reliable isolated-sign training.</td></tr>
                   <tr><th>iSign</th><td>118,000+ sentence videos</td><td>Gated research-only</td><td>Not used here: requires large clusters and published baselines score ≤ 1.5 BLEU-4.</td></tr>

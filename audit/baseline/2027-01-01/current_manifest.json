@@ -1,0 +1,104 @@
+{
+  "name": "relay-demo",
+  "version": "1.1",
+  "sha256": "c7f7801e33d8c26aac42a837b22981623772dc46735f4adb9821e58c65a87815",
+  "lane": "research",
+  "featureSchema": "isl-mc-v1",
+  "labels": [
+    "computer",
+    "doctor",
+    "father",
+    "friend",
+    "good",
+    "good evening",
+    "good morning",
+    "good night",
+    "happy",
+    "he",
+    "hello",
+    "hospital",
+    "how are you",
+    "i",
+    "library",
+    "mother",
+    "nice",
+    "pleased",
+    "sad",
+    "school",
+    "she",
+    "student",
+    "teacher",
+    "thank you",
+    "today",
+    "tomorrow",
+    "university",
+    "we",
+    "yesterday",
+    "you"
+  ],
+  "threshold": 0.0,
+  "temperature": 1.0,
+  "languages": [
+    "en"
+  ],
+  "capabilities": [
+    "gloss"
+  ],
+  "mode": "isolated",
+  "parameters": 10316230,
+  "samples": {
+    "train": 375,
+    "val": 45,
+    "test": 100
+  },
+  "config": {
+    "name": "lite",
+    "body_size": 8,
+    "part_size": 8,
+    "width": 48,
+    "blocks": [
+      2,
+      2,
+      2,
+      2
+    ],
+    "dim": 256,
+    "heads": 4,
+    "conformer_layers": 6,
+    "decoder_layers": 0,
+    "fusion_layers": 0,
+    "dropout": 0.2,
+    "max_text_len": 64,
+    "num_glosses": 30,
+    "vocab_size": 0,
+    "grad_checkpoint": false,
+    "video": false
+  },
+  "metrics": {
+    "val": {
+      "samples": 45,
+      "isolated_top1": 0.9777777777777777,
+      "isolated_top5": 1.0,
+      "macro_accuracy": 0.9814814814814815
+    },
+    "test": {
+      "samples": 100,
+      "isolated_top1": 0.91,
+      "isolated_top5": 0.99,
+      "macro_accuracy": 0.9321428571428572
+    }
+  },
+  "evaluation": {
+    "counts": {
+      "train": 375,
+      "val": 45,
+      "test": 100
+    },
+    "source_overlap": 0,
+    "signer_overlap": null,
+    "signer_independent": false,
+    "signerReviewed": false,
+    "createdAt": "2027-01-01"
+  },
+  "onnxSha256": "7ed16da0e16fd60ef661414993df155c21d651e8f5d57bb3f67182926b03907e"
+}

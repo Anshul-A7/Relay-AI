@@ -1,0 +1,154 @@
+{
+  "created_utc": "2027-01-01T08:02:22.330575+00:00",
+  "repo_root": "C:\\Relay",
+  "branch": "research/relay-phase2",
+  "base_commit": "7c86a8f6e8f34ec87f46c543c99e4770f1e1af49",
+  "environment": {
+    "python": "3.12.13 (main, Apr 14 2026, 14:31:26) [MSC v.1944 64 bit (AMD64)]",
+    "torch": "2.14.1+cu130",
+    "cuda_available": true,
+    "cuda_version": "13.0",
+    "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "mediapipe": "1.5.0",
+    "onnxruntime": "1.32.0",
+    "numpy": "2.6.0"
+  },
+  "preserved_retrain_clean": {
+    "original_scratch_path": "C:\\Users\\anshu\\.gemini\\antigravity\\brain\\7bdf94c0-6d32-4642-a80a-f5ee67b9f789\\scratch\\retrain_clean.py",
+    "repo_copy_path": "ml/scripts/retrain_clean_original_2027-01-01.py",
+    "sha256": "fd211205c8de8d74298ace5b84d616e43d00a0d2e550bff747e7114bedc6fa82",
+    "bytes": 7853,
+    "matches_scratch": true
+  },
+  "protected_artifacts": {
+    "data/cache": {
+      "path": "data/cache",
+      "file_count": 3652,
+      "total_bytes": 65217665,
+      "aggregate_sha256": "be7231dc911c05be38f509b2395a7206dfdf36c8f026f7a2590cd4a0c65d1734"
+    },
+    "data/include/manifest.jsonl": {
+      "path": "data/include/manifest.jsonl",
+      "bytes": 984800,
+      "sha256": "d569910d4ffdea39399a95187761ed6cd7ab4e8e60e357d7e0f15fd4814d38a7"
+    },
+    "data/include/videos": {
+      "path": "data/include/videos",
+      "file_count": 520,
+      "total_bytes": 7135835328,
+      "aggregate_sha256": "0afcd3b33f8ef461700f49340db056cc33a9d72c420c379273faf10417710b8d"
+    },
+    "models/current": {
+      "path": "models/current",
+      "file_count": 3,
+      "total_bytes": 82575451,
+      "aggregate_sha256": "da37373eef36655add91f69c52c8850b6eb472846164413b66aa6dc4a02eae81",
+      "files": [
+        {
+          "path": "models/current/manifest.json",
+          "bytes": 2007,
+          "sha256": "e5110e3c15107ac60d9d44c0f379a74c3c6c4c0345346df25219c50182fae08c"
+        },
+        {
+          "path": "models/current/model.onnx",
+          "bytes": 41290116,
+          "sha256": "7ed16da0e16fd60ef661414993df155c21d651e8f5d57bb3f67182926b03907e"
+        },
+        {
+          "path": "models/current/model.safetensors",
+          "bytes": 41283328,
+          "sha256": "c7f7801e33d8c26aac42a837b22981623772dc46735f4adb9821e58c65a87815"
+        }
+      ]
+    },
+    "models/full": {
+      "path": "models/full",
+      "file_count": 3,
+      "total_bytes": 83294425,
+      "aggregate_sha256": "1e2ea47fcf6281175238ab0cb34abde52b2b7701033e21e74d558c96c15c7144",
+      "files": [
+        {
+          "path": "models/full/manifest.json",
+          "bytes": 5471,
+          "sha256": "0f0764ee7ae1edcb07c44e4bc3fe9540c6cad737d146662365c95a218a5788ac"
+        },
+        {
+          "path": "models/full/model.onnx",
+          "bytes": 41528618,
+          "sha256": "51c92e8685aacd8023024090f4ffb35f2182bdae152fee04669cafaccce20d13"
+        },
+        {
+          "path": "models/full/model.safetensors",
+          "bytes": 41760336,
+          "sha256": "7da3321c04c4a70aef7f729231279ee097232c1bac80aaa045f083fbc4417305"
+        }
+      ]
+    },
+    "models/runs/demo_clean": {
+      "path": "models/runs/demo_clean",
+      "file_count": 2,
+      "total_bytes": 41479724,
+      "aggregate_sha256": "62aca40f75e049e6afb93e635e5379bfc6cf1bd023594b60e0c9c6ebdf9c0e9f",
+      "files": [
+        {
+          "path": "models/runs/demo_clean/best.pt",
+          "bytes": 41321807,
+          "sha256": "e32e8057c8c4ed9fbb6d94b8bfe906ef6fb5fcb712174925cb861d0c906cad54"
+        },
+        {
+          "path": "models/runs/demo_clean/include.jsonl",
+          "bytes": 157917,
+          "sha256": "e8faa2798fdc39ffe8efa4a05bc0405ac560258d30fbe00b5c53d1b153a09ad8"
+        }
+      ]
+    },
+    "models/runs/full_clean": {
+      "path": "models/runs/full_clean",
+      "file_count": 1,
+      "total_bytes": 41802511,
+      "aggregate_sha256": "971eecc51415d922c40592e56cd581ce217b42451ad27ced674b27dc4908b217",
+      "files": [
+        {
+          "path": "models/runs/full_clean/best.pt",
+          "bytes": 41802511,
+          "sha256": "be2ca600a87eb2f1893dfa2d5af3148ef2276fdcce4167e7a528b30f58d4312d"
+        }
+      ]
+    },
+    "models/perception": {
+      "path": "models/perception",
+      "file_count": 1,
+      "total_bytes": 13683609,
+      "aggregate_sha256": "8d4574d2c402837f4f01d48ab490b6364795b302cf706b6e52452f7881d8e369",
+      "files": [
+        {
+          "path": "models/perception/holistic_landmarker.task",
+          "bytes": 13683609,
+          "sha256": "e2dab61191e2dcd0a15f943d8e3ed1dce13c82dfa597b9dd39f562975a50c3f8"
+        }
+      ]
+    }
+  },
+  "redacted_runtime_env": {
+    "ISL_HOST": "127.0.0.1",
+    "ISL_PORT": "8000",
+    "ISL_MODEL_DIR": "./models/current",
+    "ISL_DATA_ROOT": "./data",
+    "ISL_DEVICE": "auto",
+    "ISL_ALLOWED_ORIGINS": "",
+    "ISL_ACCESS_TOKEN": "",
+    "ISL_MAX_SESSIONS": "4",
+    "ISL_ENABLE_RECORDING": "1",
+    "SUPABASE_URL": "https://aswzrmruzulijpnnwlin.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_jJECcxxRU5pW0QhBCPcRFA_c7rhYdWN",
+    "HF_TOKEN": ""
+  },
+  "deployments": {
+    "github_repo": "https://github.com/Anshul-A7/Relay-AI",
+    "github_release": "v1.0-models",
+    "vercel_project_id": "prj_VERBMh7BihWMVaxqit48rrT5yj0D",
+    "vercel_url": "https://relay-ai-sandy.vercel.app",
+    "render_url": "https://relay-isl-api.onrender.com",
+    "supabase_url": "https://aswzrmruzulijpnnwlin.supabase.co"
+  }
+}

@@ -23,6 +23,7 @@ function Line({ entry: e, dispatch }: { entry: Entry; dispatch: Dispatch<Action>
 
   const check = e.state === "final" && e.status === "uncertain";
   const note = e.state === "provisional" ? "Still reading" : check ? "Is this right?"
+    : e.kind === "phrasebook" ? "Phrase-book suggestion (not learned translation)"
     : e.kind === "signs" ? "Signs, not a full sentence" : "";
   return (
     <motion.li {...enter} className={`line ${e.state === "typed" ? "typed" : ""} ${check ? "check" : ""} ${e.state === "discarded" ? "discarded" : ""}`}>

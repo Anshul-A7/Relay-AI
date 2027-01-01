@@ -37,6 +37,7 @@ class Settings:
     max_upload_bytes: int = 50_000_000
     idle_timeout_s: float = 60.0
     enable_recording: bool = False
+    segmenter: str = "v1"  # "v1" (rollback) | "v2" (hysteresis + hold preservation + trimming)
     supabase_url: str = ""
     supabase_key: str = ""  # publishable (or legacy anon) key: public by design
 
@@ -54,6 +55,7 @@ class Settings:
             access_token=env("ISL_ACCESS_TOKEN") or "",
             max_sessions=int(env("ISL_MAX_SESSIONS") or 4),
             enable_recording=env("ISL_ENABLE_RECORDING") == "1",
+            segmenter=(env("ISL_SEGMENTER") or "v1").lower(),
             supabase_url=(env("SUPABASE_URL") or "").rstrip("/"),
             supabase_key=env("SUPABASE_PUBLISHABLE_KEY") or env("SUPABASE_ANON_KEY") or "",
         )

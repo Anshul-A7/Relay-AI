@@ -47,7 +47,8 @@ export function useInterpreter() {
       const video = videoRef.current;
       if (!video || !video.videoWidth || r.paused || encoding || socket.readyState !== WebSocket.OPEN) return;
       if (r.seq - r.acked >= r.window || socket.bufferedAmount > 1_000_000) return; // drop, never queue
-      const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+      // Match training cache.py max-side 960px + high JPEG quality (q=0.90 cuts landmark MAE 0.0375 -> 0.0167)
+      const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight));
       canvas.width = Math.round(video.videoWidth * scale);
       canvas.height = Math.round(video.videoHeight * scale);
       canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -60,7 +61,7 @@ export function useInterpreter() {
           if (socket.readyState === WebSocket.OPEN && !r.paused)
             socket.send(encodeFrame(++r.seq, at, new Uint8Array(buffer)));
         });
-      }, "image/jpeg", 0.75);
+      }, "image/jpeg", 0.90);
     };
 
     socket.onopen = () => {
@@ -123,7 +124,7 @@ export function useInterpreter() {
     try {
       const { camera } = read("settings");
       const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
-        width: { ideal: 640 }, height: { ideal: 480 },
+        width: { ideal: 960 }, height: { ideal: 720 },
         ...(camera ? { deviceId: { exact: camera } } : { facingMode: "user" }) } });
       if (r.id !== id) { stream.getTracks().forEach((t) => t.stop()); return; }
       r.stream = stream;

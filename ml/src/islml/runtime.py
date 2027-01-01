@@ -1,4 +1,8 @@
-"""Load a packaged model (PyTorch or slim ONNX Runtime) and interpret one phrase."""
+"""Load a packaged model (PyTorch or slim ONNX Runtime) and interpret one phrase.
+
+Includes transparent input-quality rejection (no-detection / all-zero / low-visibility)
+and top-1/top-2 margin + temperature scaling diagnostics without mutating frozen manifests.
+"""
 from __future__ import annotations
 
 import hashlib
@@ -21,9 +25,12 @@ class Interpretation:
     signs: list[str]
     confidence: float
     accepted: bool
-    kind: str  # "translation" | "signs" | "none"
+    kind: str  # "translation" | "phrasebook" | "signs" | "none"
     latency_ms: float = field(default=0.0)
     alternatives: list[str] = field(default_factory=list)
+    margin: float = field(default=0.0)
+    rejection_reason: str | None = field(default=None)
+    open_set_calibrated: bool = field(default=False)
 
 
 def _sha256(path: Path) -> str:
@@ -38,6 +45,26 @@ def _softmax(logits: np.ndarray) -> np.ndarray:
     shifted = logits - np.max(logits)
     exp = np.exp(shifted)
     return exp / np.sum(exp)
+
+
+def _check_input_quality(data: dict[str, np.ndarray], min_detect_frac: float = 0.15) -> str | None:
+    """Reject empty, non-finite, or no-hand/no-person windows before running softmax classification."""
+    kp = data.get("keypoints")
+    mask = data.get("mask")
+    if kp is None or mask is None or len(mask) < 4:
+        return "too_short"
+    if not np.isfinite(kp).all():
+        return "non_finite_keypoints"
+    if not np.any(kp[:, :, :3]):
+        return "empty_keypoints"
+    # mask columns: (body, left_hand, right_hand, face, pose)
+    hand_present = (mask[:, 1].astype(bool) | mask[:, 2].astype(bool)) if mask.shape[1] >= 3 else np.zeros(len(mask), bool)
+    pose_present = mask[:, 4].astype(bool) if mask.shape[1] >= 5 else np.zeros(len(mask), bool)
+    if float(pose_present.mean()) < min_detect_frac:
+        return "no_person_detected"
+    if float(hand_present.mean()) < min_detect_frac:
+        return "no_hands_detected"
+    return None
 
 
 class Interpreter:
@@ -102,24 +129,61 @@ class Interpreter:
             if "translation" in self.manifest["capabilities"] else None
         )
 
-    def interpret(self, data: dict[str, np.ndarray]) -> Interpretation:
+    def _isolated_decision(
+        self,
+        logits: np.ndarray,
+        latency_ms: float,
+        quality_issue: str | None = None,
+        truncated: bool = False,
+        min_margin: float = 0.0,
+    ) -> Interpretation:
+        temp = float(self.manifest.get("temperature", 1.0))
+        if not np.isfinite(temp) or temp <= 0:
+            temp = 1.0
+        probs = _softmax((logits.astype(np.float32)) / temp)
+        k = min(3, len(probs))
+        top_idx = np.argsort(-probs)[:k]
+        words = [self.manifest["labels"][int(i)] for i in top_idx]
+        confidence = float(probs[int(top_idx[0])])
+        second_p = float(probs[int(top_idx[1])]) if len(top_idx) > 1 else 0.0
+        margin = round(confidence - second_p, 4)
+        threshold = float(self.manifest["threshold"])
+        open_cal = bool(self.manifest.get("openSetCalibrated", False))
+
+        reason: str | None = quality_issue
+        if reason is None and truncated:
+            reason = "truncated_segment"
+        if reason is None and confidence < threshold:
+            reason = "below_threshold"
+        if reason is None and min_margin > 0.0 and margin < min_margin:
+            reason = "low_margin"
+
+        if quality_issue is not None:
+            return Interpretation(
+                "", [], 0.0, False, "none", round(latency_ms, 1), [], 0.0, quality_issue, open_cal,
+            )
+        return Interpretation(
+            words[0], words[:1], round(confidence, 4), reason is None, "signs",
+            round(latency_ms, 1), words[1:], margin, reason, open_cal,
+        )
+
+    def interpret(self, data: dict[str, np.ndarray], truncated: bool = False) -> Interpretation:
         """data: stacked features (T, ...) as produced by features.stack."""
         started = time.perf_counter()
+        if self.manifest.get("mode") == "isolated":
+            q_issue = _check_input_quality(data)
+            if q_issue is not None:
+                return Interpretation(
+                    "", [], 0.0, False, "none", round((time.perf_counter() - started) * 1000, 1),
+                    [], 0.0, q_issue, bool(self.manifest.get("openSetCalibrated", False)),
+                )
+
         if self._backend == "onnx":
             kp = np.ascontiguousarray(data["keypoints"], dtype=np.float32)[None]
             mask = np.ascontiguousarray(data["mask"], dtype=np.bool_)[None]
             lengths = np.array([len(data["mask"])], dtype=np.int64)
             logits = self._ort.run(["logits"], {"keypoints": kp, "mask": mask, "lengths": lengths})[0][0]
-            probs = _softmax(logits.astype(np.float32))
-            k = min(3, len(probs))
-            top_idx = np.argsort(-probs)[:k]
-            words = [self.manifest["labels"][int(i)] for i in top_idx]
-            confidence = float(probs[int(top_idx[0])])
-            return Interpretation(
-                words[0], words[:1], round(confidence, 4),
-                confidence >= self.manifest["threshold"], "signs",
-                round((time.perf_counter() - started) * 1000, 1), words[1:],
-            )
+            return self._isolated_decision(logits, (time.perf_counter() - started) * 1000, truncated=truncated)
 
         import torch
         from .model import ctc_greedy
@@ -130,15 +194,8 @@ class Interpreter:
             with torch.autocast(self.device.type, torch.float16, enabled=self.device.type == "cuda"):
                 memory, pad = self.model.encode(batch)
                 if self.manifest.get("mode") == "isolated":  # one sign per segment
-                    scores = self.model.classify(memory, pad)[0].float().softmax(-1)
-                    top = scores.topk(min(3, len(scores)))
-                    words = [self.manifest["labels"][i] for i in top.indices.tolist()]
-                    confidence = float(top.values[0])
-                    return Interpretation(
-                        words[0], words[:1], round(confidence, 4),
-                        confidence >= self.manifest["threshold"], "signs",
-                        round((time.perf_counter() - started) * 1000, 1), words[1:],
-                    )
+                    logits = self.model.classify(memory, pad)[0].float().cpu().numpy()
+                    return self._isolated_decision(logits, (time.perf_counter() - started) * 1000, truncated=truncated)
                 ids, confidence = ctc_greedy(self.model.ctc_head(memory)[0], self.manifest.get("temperature", 1.0))
                 signs = [self.manifest["labels"][i] for i in ids]
                 text, kind = ", ".join(signs), "signs" if signs else "none"

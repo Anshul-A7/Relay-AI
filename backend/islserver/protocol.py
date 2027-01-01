@@ -42,7 +42,7 @@ class TranscriptEvent(BaseModel):
     type: Literal["transcript"] = "transcript"
     segmentId: int
     final: bool
-    kind: Literal["translation", "signs", "none"]
+    kind: Literal["translation", "phrasebook", "signs", "none"]
     status: Literal["ok", "uncertain", "unavailable"]
     text: str
     signs: list[str]

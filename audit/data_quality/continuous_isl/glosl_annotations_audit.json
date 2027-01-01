@@ -1,0 +1,169 @@
+{
+  "pinned_sha": "4e73941545f5214a53d224626f277d30db663648",
+  "rows": 126846,
+  "columns": [
+    "id",
+    "split",
+    "text",
+    "gloss",
+    "gloss_type",
+    "signer",
+    "start",
+    "end",
+    "fps",
+    "n_frames",
+    "video_ref",
+    "pose_file",
+    "video_file"
+  ],
+  "splits": {
+    "train": 101481,
+    "dev": 12683,
+    "test": 12682
+  },
+  "missing_counts": {
+    "id": 0,
+    "split": 0,
+    "text": 0,
+    "gloss": 126846,
+    "gloss_type": 126846,
+    "signer": 126846,
+    "start": 126846,
+    "end": 126846,
+    "fps": 0,
+    "n_frames": 0,
+    "video_ref": 33,
+    "pose_file": 0,
+    "video_file": 126846
+  },
+  "gloss_types": {},
+  "unique_signers": 0,
+  "signer_missing": 126846,
+  "duplicate_ids": 0,
+  "video_ref_counts": {
+    "train": 4845,
+    "dev": 602,
+    "test": 610
+  },
+  "video_ref_overlap": {
+    "train_dev": 0,
+    "train_test": 0,
+    "dev_test": 0
+  },
+  "unique_text_counts": {
+    "train": 98565,
+    "dev": 12449,
+    "test": 12517
+  },
+  "text_overlap": {
+    "train_dev": 482,
+    "train_test": 428
+  },
+  "text_words_stats": {
+    "min": 1,
+    "median": 10.0,
+    "p95": 20.0,
+    "max": 66
+  },
+  "n_frames_stats": {
+    "min": 11,
+    "median": 183.0,
+    "p95": 437.75,
+    "max": 2370
+  },
+  "top_fps": [
+    [
+      "29",
+      69490
+    ],
+    [
+      "25",
+      57042
+    ],
+    [
+      "30",
+      295
+    ],
+    [
+      "12",
+      19
+    ]
+  ],
+  "samples": [
+    {
+      "id": "1782bea75c7d-1",
+      "split": "train",
+      "text": "Page 111",
+      "gloss": "",
+      "gloss_type": "",
+      "signer": "",
+      "start": "",
+      "end": "",
+      "fps": "25",
+      "n_frames": "113",
+      "video_ref": "1782bea75c7d",
+      "pose_file": "poses/0000/1782bea75c7d-1.pose",
+      "video_file": ""
+    },
+    {
+      "id": "1782bea75c7d-2",
+      "split": "train",
+      "text": "Make it shorter.",
+      "gloss": "",
+      "gloss_type": "",
+      "signer": "",
+      "start": "",
+      "end": "",
+      "fps": "25",
+      "n_frames": "104",
+      "video_ref": "1782bea75c7d",
+      "pose_file": "poses/0000/1782bea75c7d-2.pose",
+      "video_file": ""
+    },
+    {
+      "id": "1782bea75c7d-3",
+      "split": "train",
+      "text": "One day, Akbar drew a line on the floor and ordered.",
+      "gloss": "",
+      "gloss_type": "",
+      "signer": "",
+      "start": "",
+      "end": "",
+      "fps": "25",
+      "n_frames": "196",
+      "video_ref": "1782bea75c7d",
+      "pose_file": "poses/0000/1782bea75c7d-3.pose",
+      "video_file": ""
+    },
+    {
+      "id": "1782bea75c7d-4",
+      "split": "train",
+      "text": "Make this line shorter.",
+      "gloss": "",
+      "gloss_type": "",
+      "signer": "",
+      "start": "",
+      "end": "",
+      "fps": "25",
+      "n_frames": "78",
+      "video_ref": "1782bea75c7d",
+      "pose_file": "poses/0000/1782bea75c7d-4.pose",
+      "video_file": ""
+    },
+    {
+      "id": "1782bea75c7d-5",
+      "split": "train",
+      "text": "but don't rub out any part of it.",
+      "gloss": "",
+      "gloss_type": "",
+      "signer": "",
+      "start": "",
+      "end": "",
+      "fps": "25",
+      "n_frames": "124",
+      "video_ref": "1782bea75c7d",
+      "pose_file": "poses/0013/1782bea75c7d-5.pose",
+      "video_file": ""
+    }
+  ]
+}

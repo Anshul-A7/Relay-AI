@@ -22,12 +22,13 @@ def test_compose_uses_phrase_book_then_rules() -> None:
     assert compose(["thank you", "i", "happy"], PHRASES) == ("Thank you. I am happy.", True)
 
 
-def test_builder_merges_repeats_and_waits() -> None:
+def test_builder_preserves_repeats_and_dedups_transport_id() -> None:
     b = SentenceBuilder(PHRASES, idle_ms=2000)
-    b.add("hello", 0.9)
-    b.add("hello", 0.8)
-    assert b.words == ["hello"] and not b.due(1000, 0) and b.due(2500, 0)
-    assert b.close()[1] == "Hello."
+    assert b.add("hello", 0.9, segment_id="s1") is True
+    assert b.add("hello", 0.9, segment_id="s1") is False  # duplicate transport event
+    assert b.add("hello", 0.8, segment_id="s2") is True   # distinct repeated sign preserved
+    assert b.words == ["hello", "hello"] and not b.due(1000, 0) and b.due(2500, 0)
+    assert b.close()[1] == "Hello. Hello."
     assert b.number == 2 and not b.words
 
 
@@ -78,4 +79,5 @@ def test_two_signs_become_one_sentence(tmp_path) -> None:
     final = [m for m in seen if m["type"] == "transcript" and m["final"]]
     assert words == ["hello", "hello how are you"]
     assert [m["text"] for m in final] == ["Hello, how are you?"]
+    assert final[0]["kind"] == "phrasebook"
     assert not any(m["type"] == "segment" for m in seen)

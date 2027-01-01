@@ -360,13 +360,15 @@ def create_app(settings: Settings | None = None, perception_factory: Callable[[]
     async def run_session(ws: WebSocket, sid: str) -> None:
         perception = await asyncio.to_thread(factory)
         sizes = (model.cfg.body_size, model.cfg.part_size) if model else (160, 112)
-        session = SignerSession(perception, sizes)
+        session = SignerSession(perception, sizes, segmenter_mode=settings.segmenter)
         # A sign-by-sign model: each pause ends a sign; a longer rest (or Done) ends the sentence.
         builder = (SentenceBuilder(phrases)
                    if model is not None and model.manifest.get("mode") == "isolated" else None)
         if builder:
             session.partials = False
-            session.segmenter.pause_ms, session.segmenter.max_ms = 600, 5000
+            if settings.segmenter != "v2":
+                # Preserve legacy V1 parameters when rolling back via ISL_SEGMENTER=v1
+                session.segmenter.pause_ms, session.segmenter.max_ms = 600, 5000
         last_sign_end = 0.0
         send_lock = asyncio.Lock()
         jobs: set[asyncio.Task[None]] = set()
@@ -381,8 +383,9 @@ def create_app(settings: Settings | None = None, perception_factory: Callable[[]
         async def finish_sentence() -> None:
             if builder and builder.words:
                 number, text, words, confidence, complete = builder.close()
+                # Honest contract: phrase-book composition is NOT learned neural translation.
                 await send(TranscriptEvent(
-                    segmentId=number, final=True, kind="translation" if complete else "signs", status="ok",
+                    segmentId=number, final=True, kind="phrasebook" if complete else "signs", status="ok",
                     text=text, signs=words, confidence=confidence, latencyMs=0).model_dump())
 
         async def infer(job: Job) -> None:
@@ -397,7 +400,10 @@ def create_app(settings: Settings | None = None, perception_factory: Callable[[]
                     if not job.final and job.segment_id in finalised:
                         return
                     try:
-                        result = await asyncio.to_thread(model.interpret, job.data)
+                        if isinstance(model, Interpreter):
+                            result = await asyncio.to_thread(model.interpret, job.data, truncated=job.truncated)
+                        else:
+                            result = await asyncio.to_thread(model.interpret, job.data)
                     except Exception:
                         log.exception("session %s inference failed", sid)
                         await send({"type": "error", "code": "inference", "recoverable": True,
@@ -407,14 +413,16 @@ def create_app(settings: Settings | None = None, perception_factory: Callable[[]
                     return
                 if builder:
                     if result.accepted:
-                        builder.add(result.text, result.confidence)
-                        await send(TranscriptEvent(
-                            segmentId=builder.number, final=False, kind="signs", status="ok",
-                            text=" ".join(builder.words), signs=builder.words, confidence=result.confidence,
-                            latencyMs=result.latency_ms).model_dump())
+                        added = builder.add(result.text, result.confidence, segment_id=job.segment_id)
+                        if added:
+                            await send(TranscriptEvent(
+                                segmentId=builder.number, final=False, kind="signs", status="ok",
+                                text=" ".join(builder.words), signs=builder.words, confidence=result.confidence,
+                                latencyMs=result.latency_ms).model_dump())
                     else:
+                        reason_note = f" [{result.rejection_reason}]" if result.rejection_reason else ""
                         await send({"type": "error", "code": "retry", "recoverable": True,
-                                    "message": f"Not sure about that sign (maybe “{result.text}”). Try it again."})
+                                    "message": f"Not sure about that sign{reason_note} (maybe “{result.text}”). Try it again."})
                     return
                 await send(TranscriptEvent(
                     segmentId=job.segment_id, final=job.final, kind=result.kind,

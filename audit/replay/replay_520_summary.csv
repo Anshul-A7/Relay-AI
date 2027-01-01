@@ -1,0 +1,521 @@
+id,label,split,video,raw_frames,cached_frames,mae_xy,off_exp_ok,off_exp_conf,v1_exp_ok,v1_exp_frames,v2_exp_ok,v2_exp_frames,off_lite_ok,off_lite_conf,v1_lite_ok,v1_lite_frames,v2_lite_ok,v2_lite_frames,v2_reason,v2_truncated
+include-adjectives-happy-mvi_5183,happy,train,videos/happy/MVI_5183.MOV,71,43,0.02061,True,0.9734,True,26,True,16,True,0.9804,True,26,True,16,hands_at_rest,False
+include-adjectives-happy-mvi_5184,happy,train,videos/happy/MVI_5184.MOV,69,41,0.02358,True,0.9612,True,34,True,25,True,0.9652,True,34,True,25,hands_at_rest,False
+include-adjectives-happy-mvi_5185,happy,train,videos/happy/MVI_5185.MOV,78,47,0.03192,True,0.9636,True,29,True,34,True,0.9708,True,29,True,34,hands_at_rest,False
+include-adjectives-happy-mvi_5263,happy,train,videos/happy/MVI_5263.MOV,53,32,0.03795,True,0.9701,True,25,True,16,True,0.9725,True,25,True,16,hands_at_rest,False
+include-adjectives-happy-mvi_5264,happy,test,videos/happy/MVI_5264.MOV,56,34,0.01555,True,0.9627,True,31,True,23,True,0.9037,True,31,True,23,manual,False
+include-adjectives-happy-mvi_5265,happy,test,videos/happy/MVI_5265.MOV,48,29,0.04458,True,0.9672,True,26,True,20,True,0.9134,True,26,True,20,hands_at_rest,False
+include-adjectives-happy-mvi_5341,happy,train,videos/happy/MVI_5341.MOV,41,25,0.02012,True,0.9634,True,22,True,13,True,0.9682,True,22,True,13,hands_at_rest,False
+include-adjectives-happy-mvi_5342,happy,test,videos/happy/MVI_5342.MOV,53,32,0.02942,True,0.9582,True,25,True,16,True,0.8969,True,25,True,16,hands_at_rest,False
+include-adjectives-happy-mvi_5343,happy,train,videos/happy/MVI_5343.MOV,73,44,0.00821,True,0.966,True,23,True,13,True,0.9631,True,23,True,13,hands_at_rest,False
+include-adjectives-happy-mvi_9295,happy,train,videos/happy/MVI_9295.MOV,48,29,0.08282,True,0.9496,False,0,True,14,True,0.9828,False,0,True,14,manual,False
+include-adjectives-happy-mvi_9296,happy,train,videos/happy/MVI_9296.MOV,50,30,0.0544,True,0.9647,False,0,True,15,True,0.9669,False,0,True,15,hands_at_rest,False
+include-adjectives-happy-mvi_9297,happy,train,videos/happy/MVI_9297.MOV,48,29,0.06091,True,0.9732,True,22,True,18,True,0.9642,True,22,True,18,manual,False
+include-adjectives-happy-mvi_9374,happy,train,videos/happy/MVI_9374.MOV,45,27,0.12124,True,0.96,True,23,True,15,True,0.9753,True,23,True,15,hands_at_rest,False
+include-adjectives-happy-mvi_9375,happy,val,videos/happy/MVI_9375.MOV,41,25,0.04675,True,0.9676,True,23,True,14,True,0.9757,True,23,True,14,hands_at_rest,False
+include-adjectives-happy-mvi_9376,happy,train,videos/happy/MVI_9376.MOV,36,22,0.06862,True,0.9614,True,19,True,11,True,0.9775,True,19,True,11,manual,False
+include-adjectives-happy-mvi_9454,happy,train,videos/happy/MVI_9454.MOV,44,26,0.0325,True,0.973,True,23,True,19,True,0.985,True,23,True,19,manual,False
+include-adjectives-happy-mvi_9455,happy,train,videos/happy/MVI_9455.MOV,51,31,0.01904,True,0.9667,True,25,True,22,True,0.9783,True,25,True,22,hands_at_rest,False
+include-adjectives-happy-mvi_9456,happy,val,videos/happy/MVI_9456.MOV,43,26,0.01415,True,0.9705,True,23,True,17,True,0.9265,True,23,True,17,manual,False
+include-adjectives-happy-mvi_9540,happy,train,videos/happy/MVI_9540.MOV,50,30,0.03748,True,0.9643,True,30,True,28,True,0.9838,True,30,True,28,manual,False
+include-adjectives-happy-mvi_9541,happy,train,videos/happy/MVI_9541.MOV,57,34,0.04967,True,0.961,True,32,True,31,True,0.9771,True,32,True,31,manual,False
+include-adjectives-happy-mvi_9542,happy,test,videos/happy/MVI_9542.MOV,58,35,0.03048,True,0.962,True,35,True,32,True,0.9729,True,35,True,32,manual,False
+include-adjectives-sad-mvi_9565,sad,train,videos/sad/MVI_9565.MOV,63,38,0.01479,True,0.9792,True,25,False,16,True,0.9714,True,25,True,16,hands_at_rest,False
+include-adjectives-sad-mvi_9566,sad,train,videos/sad/MVI_9566.MOV,74,44,0.01501,True,0.9743,True,29,True,21,True,0.9569,True,29,False,21,hands_at_rest,False
+include-adjectives-sad-mvi_9567,sad,test,videos/sad/MVI_9567.MOV,59,35,0.00811,True,0.9741,True,23,True,19,True,0.9589,True,23,True,19,hands_at_rest,False
+include-adjectives-sad-mvi_9568,sad,train,videos/sad/MVI_9568.MOV,69,41,0.01153,True,0.9757,True,26,True,17,True,0.982,True,26,False,17,hands_at_rest,False
+include-adjectives-sad-mvi_9719,sad,val,videos/sad/MVI_9719.MOV,66,40,0.02996,True,0.9744,True,25,True,17,True,0.9544,True,25,True,17,hands_at_rest,False
+include-adjectives-sad-mvi_9720,sad,train,videos/sad/MVI_9720.MOV,62,37,0.06454,True,0.9683,True,26,True,19,True,0.9662,True,26,False,19,hands_at_rest,False
+include-adjectives-sad-mvi_9721,sad,train,videos/sad/MVI_9721.MOV,68,41,0.04359,True,0.9795,True,26,True,18,True,0.9719,True,26,False,18,hands_at_rest,False
+include-adjectives-sad-mvi_9722,sad,train,videos/sad/MVI_9722.MOV,62,37,0.03941,True,0.9747,True,24,False,14,True,0.9807,True,24,False,14,hands_at_rest,False
+include-adjectives-nice-mvi_9588,nice,train,videos/nice/MVI_9588.MOV,58,35,0.00778,True,0.9706,True,25,False,17,True,0.96,True,25,False,17,hands_at_rest,False
+include-adjectives-nice-mvi_9589,nice,train,videos/nice/MVI_9589.MOV,56,34,0.01656,True,0.9217,False,24,False,19,True,0.9658,False,24,False,19,hands_at_rest,False
+include-adjectives-nice-mvi_9590,nice,train,videos/nice/MVI_9590.MOV,58,35,0.01111,True,0.9502,False,22,False,13,True,0.9694,False,22,False,13,hands_at_rest,False
+include-adjectives-nice-mvi_9591,nice,test,videos/nice/MVI_9591.MOV,59,35,0.0086,True,0.9306,True,21,False,14,True,0.9661,False,21,False,14,hands_at_rest,False
+include-adjectives-good-mvi_5158,good,train,videos/good/MVI_5158.MOV,73,44,0.01033,True,0.9645,True,25,True,19,True,0.9612,True,25,True,19,hands_at_rest,False
+include-adjectives-good-mvi_5159,good,train,videos/good/MVI_5159.MOV,63,38,0.01126,True,0.9618,True,25,True,16,True,0.9381,True,25,True,16,hands_at_rest,False
+include-adjectives-good-mvi_5160,good,train,videos/good/MVI_5160.MOV,62,37,0.01043,True,0.9699,True,25,True,16,True,0.97,True,25,True,16,hands_at_rest,False
+include-adjectives-good-mvi_5238,good,train,videos/good/MVI_5238.MOV,49,29,0.00898,True,0.8855,True,23,True,22,True,0.962,True,23,True,22,hands_at_rest,False
+include-adjectives-good-mvi_5239,good,test,videos/good/MVI_5239.MOV,56,34,0.0066,True,0.916,True,28,True,19,True,0.963,True,28,True,19,hands_at_rest,False
+include-adjectives-good-mvi_5240,good,val,videos/good/MVI_5240.MOV,65,39,0.01899,False,0.4653,True,28,True,19,True,0.9073,True,28,True,19,hands_at_rest,False
+include-adjectives-good-mvi_5316,good,train,videos/good/MVI_5316.MOV,46,28,0.02154,True,0.9611,True,25,True,16,True,0.9642,True,25,True,16,hands_at_rest,False
+include-adjectives-good-mvi_5317,good,train,videos/good/MVI_5317.MOV,49,29,0.00835,True,0.8472,True,25,True,16,True,0.9532,True,25,True,16,hands_at_rest,False
+include-adjectives-good-mvi_5318,good,train,videos/good/MVI_5318.MOV,44,26,0.00875,True,0.9298,True,23,True,13,True,0.9787,True,23,True,13,hands_at_rest,False
+include-adjectives-good-mvi_9268,good,train,videos/good/MVI_9268.MOV,46,28,0.03348,True,0.9772,True,25,True,20,True,0.9627,True,25,True,20,manual,False
+include-adjectives-good-mvi_9269,good,train,videos/good/MVI_9269.MOV,48,29,0.02291,True,0.9745,True,23,True,15,True,0.9413,True,23,True,15,hands_at_rest,False
+include-adjectives-good-mvi_9270,good,test,videos/good/MVI_9270.MOV,46,28,0.0347,True,0.9568,True,23,True,15,True,0.8676,True,23,True,15,hands_at_rest,False
+include-adjectives-good-mvi_9349,good,train,videos/good/MVI_9349.MOV,41,25,0.12054,True,0.9028,True,23,True,14,True,0.9405,True,23,True,14,hands_at_rest,False
+include-adjectives-good-mvi_9350,good,train,videos/good/MVI_9350.MOV,45,27,0.07872,True,0.9531,True,25,True,16,True,0.9642,True,25,True,16,hands_at_rest,False
+include-adjectives-good-mvi_9351,good,train,videos/good/MVI_9351.MOV,50,30,0.20722,True,0.9508,True,26,True,19,True,0.9499,True,26,True,19,manual,False
+include-adjectives-good-mvi_9430,good,val,videos/good/MVI_9430.MOV,67,40,0.00993,True,0.9064,True,34,True,25,True,0.6608,True,34,True,25,hands_at_rest,False
+include-adjectives-good-mvi_9431,good,train,videos/good/MVI_9431.MOV,59,35,0.00998,True,0.9394,True,31,True,22,True,0.9619,True,31,True,22,hands_at_rest,False
+include-adjectives-good-mvi_9432,good,test,videos/good/MVI_9432.MOV,59,35,0.02247,True,0.7344,True,29,True,20,True,0.8956,True,29,True,20,hands_at_rest,False
+include-adjectives-good-mvi_9510,good,test,videos/good/MVI_9510.MOV,62,37,0.01694,True,0.9349,True,31,True,29,True,0.9575,True,31,True,29,manual,False
+include-adjectives-good-mvi_9511,good,train,videos/good/MVI_9511.MOV,56,34,0.03711,True,0.9263,True,31,True,28,True,0.9565,True,31,True,28,manual,False
+include-adjectives-good-mvi_9512,good,train,videos/good/MVI_9512.MOV,50,30,0.00849,True,0.9471,True,29,True,27,True,0.9633,True,29,True,27,manual,False
+include-days_and_time-today-mvi_4615,today,train,videos/today/MVI_4615.MOV,62,37,0.08543,True,0.9866,False,0,True,13,True,0.9496,False,0,True,13,hands_at_rest,False
+include-days_and_time-today-mvi_4616,today,test,videos/today/MVI_4616.MOV,54,32,0.06585,True,0.9854,False,0,True,10,True,0.8866,False,0,False,10,hands_at_rest,False
+include-days_and_time-today-mvi_4617,today,train,videos/today/MVI_4617.MOV,48,29,0.08891,True,0.9913,False,0,True,11,True,0.9608,False,0,False,11,hands_at_rest,False
+include-days_and_time-today-mvi_4618,today,train,videos/today/MVI_4618.MOV,45,27,0.11961,True,0.9895,False,0,True,11,True,0.9336,False,0,True,11,hands_at_rest,False
+include-days_and_time-today-mvi_5031,today,val,videos/today/MVI_5031.MOV,47,28,0.01441,True,0.8916,False,0,False,0,True,0.4541,False,0,False,0,no_segment,False
+include-days_and_time-today-mvi_5032,today,train,videos/today/MVI_5032.MOV,41,25,0.01013,True,0.9885,False,0,False,0,True,0.9211,False,0,False,0,manual,False
+include-days_and_time-today-mvi_5033,today,train,videos/today/MVI_5033.MOV,46,28,0.02523,True,0.9858,True,16,True,7,True,0.9584,True,16,False,7,hands_at_rest,False
+include-days_and_time-today-mvi_5470,today,train,videos/today/MVI_5470.MOV,44,26,0.03348,True,0.9913,True,25,True,18,True,0.9543,True,25,True,18,manual,False
+include-days_and_time-today-mvi_5471,today,train,videos/today/MVI_5471.MOV,48,29,0.02844,True,0.9903,True,26,True,20,True,0.9537,True,26,True,20,hands_at_rest,False
+include-days_and_time-today-mvi_5472,today,train,videos/today/MVI_5472.MOV,52,31,0.01338,True,0.9902,True,29,True,21,True,0.9525,True,29,True,21,hands_at_rest,False
+include-days_and_time-today-mvi_5473,today,train,videos/today/MVI_5473.MOV,41,25,0.01712,True,0.9922,True,23,True,18,True,0.9615,True,23,True,18,manual,False
+include-days_and_time-tomorrow-mvi_4619,tomorrow,train,videos/tomorrow/MVI_4619.MOV,54,32,0.10547,True,0.9742,True,22,False,14,True,0.9798,True,22,True,14,hands_at_rest,False
+include-days_and_time-tomorrow-mvi_4620,tomorrow,train,videos/tomorrow/MVI_4620.MOV,56,34,0.04513,True,0.9762,True,23,False,14,True,0.9795,True,23,False,14,hands_at_rest,False
+include-days_and_time-tomorrow-mvi_4621,tomorrow,train,videos/tomorrow/MVI_4621.MOV,49,29,0.0895,True,0.9788,True,22,False,13,True,0.9679,True,22,True,13,hands_at_rest,False
+include-days_and_time-tomorrow-mvi_4622,tomorrow,train,videos/tomorrow/MVI_4622.MOV,55,33,0.03545,True,0.9397,True,22,False,13,True,0.9674,True,22,True,13,hands_at_rest,False
+include-days_and_time-tomorrow-mvi_5034,tomorrow,train,videos/tomorrow/MVI_5034.MOV,40,24,0.03211,True,0.8468,False,12,False,20,True,0.9803,False,12,True,20,manual,False
+include-days_and_time-tomorrow-mvi_5035,tomorrow,train,videos/tomorrow/MVI_5035.MOV,48,29,0.02907,True,0.9653,False,20,False,14,True,0.9581,False,20,False,14,manual,False
+include-days_and_time-tomorrow-mvi_5036,tomorrow,train,videos/tomorrow/MVI_5036.MOV,45,27,0.03585,True,0.833,False,20,False,17,True,0.8948,True,20,False,17,manual,False
+include-days_and_time-tomorrow-mvi_5474,tomorrow,train,videos/tomorrow/MVI_5474.MOV,43,26,0.03244,True,0.9808,True,22,True,15,True,0.9846,True,22,True,15,manual,False
+include-days_and_time-tomorrow-mvi_5475,tomorrow,train,videos/tomorrow/MVI_5475.MOV,42,25,0.00701,True,0.9764,True,20,True,14,True,0.9855,True,20,True,14,manual,False
+include-days_and_time-tomorrow-mvi_5476,tomorrow,train,videos/tomorrow/MVI_5476.MOV,45,27,0.0289,True,0.9832,True,21,True,11,True,0.9853,True,21,True,11,hands_at_rest,False
+include-days_and_time-tomorrow-mvi_5477,tomorrow,test,videos/tomorrow/MVI_5477.MOV,41,25,0.01364,True,0.9814,True,20,True,15,True,0.6318,True,20,True,15,manual,False
+include-days_and_time-yesterday-mvi_4623,yesterday,train,videos/yesterday/MVI_4623.MOV,50,30,0.05094,True,0.9665,False,0,False,0,True,0.9894,False,0,False,0,hands_at_rest,False
+include-days_and_time-yesterday-mvi_4624,yesterday,test,videos/yesterday/MVI_4624.MOV,47,28,0.07675,True,0.9741,True,19,True,10,True,0.9578,True,19,False,10,hands_at_rest,False
+include-days_and_time-yesterday-mvi_4625,yesterday,train,videos/yesterday/MVI_4625.MOV,51,31,0.08873,True,0.9547,True,19,True,11,True,0.9616,True,19,False,11,hands_at_rest,False
+include-days_and_time-yesterday-mvi_4626,yesterday,train,videos/yesterday/MVI_4626.MOV,45,27,0.03685,True,0.9772,True,16,True,7,True,0.9737,True,16,True,7,hands_at_rest,False
+include-days_and_time-yesterday-mvi_5037,yesterday,train,videos/yesterday/MVI_5037.MOV,51,31,0.03088,True,0.9708,True,28,True,23,True,0.8663,True,28,True,23,manual,False
+include-days_and_time-yesterday-mvi_5038,yesterday,train,videos/yesterday/MVI_5038.MOV,51,31,0.02,True,0.9689,True,28,True,22,True,0.9204,True,28,True,22,manual,False
+include-days_and_time-yesterday-mvi_5040,yesterday,train,videos/yesterday/MVI_5040.MOV,46,28,0.01674,True,0.975,True,25,True,22,True,0.9564,True,25,True,22,manual,False
+include-days_and_time-yesterday-mvi_5478,yesterday,val,videos/yesterday/MVI_5478.MOV,40,24,0.02398,True,0.9702,True,20,True,12,False,0.63,True,20,False,12,hands_at_rest,False
+include-days_and_time-yesterday-mvi_5479,yesterday,train,videos/yesterday/MVI_5479.MOV,43,26,0.02096,True,0.9735,True,25,True,19,True,0.9553,False,25,True,19,manual,False
+include-days_and_time-yesterday-mvi_5480,yesterday,train,videos/yesterday/MVI_5480.MOV,42,25,0.03561,True,0.9757,True,23,True,14,True,0.546,False,23,False,14,hands_at_rest,False
+include-days_and_time-yesterday-mvi_5481,yesterday,train,videos/yesterday/MVI_5481.MOV,44,26,0.00783,True,0.9671,True,22,True,13,True,0.9611,True,22,False,13,hands_at_rest,False
+include-electronics-computer-mvi_4541,computer,train,videos/computer/MVI_4541.MOV,80,48,0.10828,True,0.9677,True,38,True,30,True,0.9741,True,38,True,30,hands_at_rest,False
+include-electronics-computer-mvi_4542,computer,train,videos/computer/MVI_4542.MOV,79,47,0.138,True,0.967,True,37,True,28,True,0.9496,True,37,True,28,hands_at_rest,False
+include-electronics-computer-mvi_4543,computer,test,videos/computer/MVI_4543.MOV,69,41,0.08672,True,0.9664,True,35,True,26,True,0.9793,True,35,True,26,hands_at_rest,False
+include-electronics-computer-mvi_4544,computer,test,videos/computer/MVI_4544.MOV,78,47,0.08222,True,0.9674,True,37,True,28,True,0.931,True,37,True,28,hands_at_rest,False
+include-electronics-computer-mvi_4970,computer,train,videos/computer/MVI_4970.MOV,63,38,0.08229,True,0.9493,True,34,True,30,True,0.973,True,34,True,30,manual,False
+include-electronics-computer-mvi_4971,computer,train,videos/computer/MVI_4971.MOV,55,33,0.04135,True,0.9689,True,29,True,27,True,0.977,True,29,True,27,manual,False
+include-electronics-computer-mvi_4972,computer,train,videos/computer/MVI_4972.MOV,68,41,0.04232,True,0.9723,True,37,True,34,True,0.984,True,37,True,34,manual,False
+include-electronics-computer-mvi_5395,computer,train,videos/computer/MVI_5395.MOV,65,39,0.03534,True,0.9697,True,39,True,32,True,0.9571,True,39,True,32,hands_at_rest,False
+include-electronics-computer-mvi_5396,computer,train,videos/computer/MVI_5396.MOV,67,40,0.04707,True,0.9708,True,37,True,34,True,0.9808,True,37,True,34,manual,False
+include-electronics-computer-mvi_5397,computer,train,videos/computer/MVI_5397.MOV,69,41,0.02495,True,0.9652,True,38,True,34,True,0.9675,True,38,True,34,manual,False
+include-electronics-computer-mvi_5398,computer,train,videos/computer/MVI_5398.MOV,67,40,0.0598,True,0.9644,True,37,True,37,True,0.9773,True,37,True,37,manual,False
+include-greetings-hello-mvi_0029,hello,test,videos/hello/MVI_0029.MOV,63,38,0.00808,True,0.9378,True,32,True,23,True,0.9616,True,32,True,23,hands_at_rest,False
+include-greetings-hello-mvi_0030,hello,train,videos/hello/MVI_0030.MOV,74,44,0.01212,True,0.9487,True,31,True,22,True,0.965,True,31,True,22,hands_at_rest,False
+include-greetings-hello-mvi_0031,hello,train,videos/hello/MVI_0031.MOV,65,39,0.00908,True,0.955,True,26,True,22,True,0.9712,True,26,True,22,hands_at_rest,False
+include-greetings-hello-mvi_0032,hello,train,videos/hello/MVI_0032.MOV,61,37,0.01807,True,0.9518,True,31,True,22,True,0.9659,True,31,True,22,hands_at_rest,False
+include-greetings-hello-mvi_0037,hello,train,videos/hello/MVI_0037.MOV,49,29,0.02488,True,0.9549,True,22,True,13,True,0.9638,False,22,False,13,hands_at_rest,False
+include-greetings-hello-mvi_0038,hello,train,videos/hello/MVI_0038.MOV,56,34,0.12387,True,0.9535,True,24,True,14,True,0.9863,True,24,False,14,hands_at_rest,False
+include-greetings-hello-mvi_0039,hello,val,videos/hello/MVI_0039.MOV,52,31,0.05267,True,0.9581,True,25,True,17,True,0.4812,True,25,False,17,hands_at_rest,False
+include-greetings-hello-mvi_0089,hello,train,videos/hello/MVI_0089.MOV,68,41,0.05208,True,0.961,True,23,True,14,True,0.9719,True,23,False,14,hands_at_rest,False
+include-greetings-hello-mvi_0090,hello,train,videos/hello/MVI_0090.MOV,69,41,0.13002,True,0.9542,True,26,True,18,True,0.9712,False,26,False,18,hands_at_rest,False
+include-greetings-hello-mvi_0091,hello,train,videos/hello/MVI_0091.MOV,80,48,0.10767,True,0.9599,True,19,True,12,True,0.9785,False,19,False,12,hands_at_rest,False
+include-greetings-hello-mvi_9914,hello,test,videos/hello/MVI_9914.MOV,53,32,0.07653,True,0.9561,True,20,True,10,True,0.9453,True,20,False,10,hands_at_rest,False
+include-greetings-hello-mvi_9915,hello,train,videos/hello/MVI_9915.MOV,52,31,0.02258,True,0.9617,True,20,True,12,True,0.9831,True,20,False,12,hands_at_rest,False
+include-greetings-hello-mvi_9916,hello,train,videos/hello/MVI_9916.MOV,50,30,0.05692,True,0.9642,True,20,True,10,True,0.9816,True,20,False,10,hands_at_rest,False
+include-greetings-hello-mvi_9917,hello,train,videos/hello/MVI_9917.MOV,49,29,0.05746,True,0.9714,True,22,True,13,True,0.9874,False,22,False,13,hands_at_rest,False
+include-greetings-hello-mvi_9954,hello,train,videos/hello/MVI_9954.MOV,69,41,0.01615,True,0.9405,True,34,True,26,True,0.9577,True,34,True,26,hands_at_rest,False
+include-greetings-hello-mvi_9955,hello,train,videos/hello/MVI_9955.MOV,84,50,0.02299,True,0.9403,True,36,True,28,True,0.9764,True,36,True,28,hands_at_rest,False
+include-greetings-hello-mvi_9956,hello,test,videos/hello/MVI_9956.MOV,76,46,0.01926,True,0.9364,True,38,True,30,True,0.9676,True,38,True,30,hands_at_rest,False
+include-greetings-hello-mvi_9957,hello,train,videos/hello/MVI_9957.MOV,79,47,0.01373,True,0.9525,True,40,True,32,True,0.9692,True,40,True,32,hands_at_rest,False
+include-greetings-hello-mvi_9982,hello,train,videos/hello/MVI_9982.MOV,51,31,0.02265,True,0.9597,True,25,True,20,True,0.9724,True,25,True,20,manual,False
+include-greetings-hello-mvi_9983,hello,test,videos/hello/MVI_9983.MOV,53,32,0.01462,True,0.9457,True,25,True,17,True,0.9884,True,25,False,17,hands_at_rest,False
+include-greetings-hello-mvi_9984,hello,val,videos/hello/MVI_9984.MOV,47,28,0.02227,True,0.9639,True,25,True,16,True,0.9887,True,25,True,16,hands_at_rest,False
+include-greetings-how_are_you-mvi_0033,how are you,test,videos/how are you/MVI_0033.MOV,81,49,0.01958,True,0.962,True,40,True,34,True,0.9647,True,40,True,34,manual,False
+include-greetings-how_are_you-mvi_0034,how are you,train,videos/how are you/MVI_0034.MOV,92,55,0.02852,True,0.9745,True,47,True,40,True,0.9741,True,47,True,40,manual,False
+include-greetings-how_are_you-mvi_0035,how are you,train,videos/how are you/MVI_0035.MOV,96,58,0.02015,True,0.9686,True,46,True,38,True,0.97,True,46,True,38,manual,False
+include-greetings-how_are_you-mvi_0036,how are you,train,videos/how are you/MVI_0036.MOV,95,57,0.02676,True,0.9713,True,48,True,40,True,0.9624,True,48,True,40,hands_at_rest,False
+include-greetings-how_are_you-mvi_0040,how are you,train,videos/how are you/MVI_0040.MOV,60,36,0.02979,True,0.9693,True,31,True,22,True,0.9789,True,31,True,22,hands_at_rest,False
+include-greetings-how_are_you-mvi_0041,how are you,test,videos/how are you/MVI_0041.MOV,71,43,0.03924,True,0.9703,True,34,True,25,True,0.9608,True,34,True,25,hands_at_rest,False
+include-greetings-how_are_you-mvi_0042,how are you,train,videos/how are you/MVI_0042.MOV,66,40,0.06898,True,0.9684,True,32,True,26,True,0.9737,True,32,True,26,hands_at_rest,False
+include-greetings-how_are_you-mvi_0092,how are you,train,videos/how are you/MVI_0092.MOV,83,50,0.05576,True,0.9644,True,32,True,23,True,0.9724,True,32,True,23,hands_at_rest,False
+include-greetings-how_are_you-mvi_0093,how are you,train,videos/how are you/MVI_0093.MOV,100,60,0.04388,True,0.9611,True,38,True,29,True,0.9777,True,38,True,29,hands_at_rest,False
+include-greetings-how_are_you-mvi_0094,how are you,train,videos/how are you/MVI_0094.MOV,95,57,0.05959,True,0.9607,False,33,False,23,True,0.9826,True,33,False,23,hands_at_rest,False
+include-greetings-how_are_you-mvi_9918,how are you,train,videos/how are you/MVI_9918.MOV,68,41,0.09133,True,0.9592,True,34,True,25,True,0.9793,True,34,True,25,hands_at_rest,False
+include-greetings-how_are_you-mvi_9919,how are you,train,videos/how are you/MVI_9919.MOV,71,43,0.04083,True,0.9647,True,34,True,25,True,0.9857,True,34,True,25,hands_at_rest,False
+include-greetings-how_are_you-mvi_9920,how are you,test,videos/how are you/MVI_9920.MOV,70,42,0.03956,True,0.9543,True,29,False,21,True,0.9814,True,29,False,21,hands_at_rest,False
+include-greetings-how_are_you-mvi_9921,how are you,train,videos/how are you/MVI_9921.MOV,65,39,0.04286,True,0.9596,True,33,True,25,True,0.9777,True,33,True,25,manual,False
+include-greetings-how_are_you-mvi_9959,how are you,test,videos/how are you/MVI_9959.MOV,89,53,0.02175,True,0.9509,True,46,True,39,True,0.9474,True,46,True,39,manual,False
+include-greetings-how_are_you-mvi_9960,how are you,train,videos/how are you/MVI_9960.MOV,86,52,0.00964,True,0.9566,True,47,True,46,True,0.9325,True,47,True,46,manual,False
+include-greetings-how_are_you-mvi_9961,how are you,train,videos/how are you/MVI_9961.MOV,92,55,0.02647,True,0.9671,True,49,True,51,True,0.9695,True,49,True,51,manual,False
+include-greetings-how_are_you-mvi_9962,how are you,val,videos/how are you/MVI_9962.MOV,94,56,0.01749,True,0.9704,True,50,True,50,True,0.9723,True,50,True,50,manual,False
+include-greetings-how_are_you-mvi_9985,how are you,train,videos/how are you/MVI_9985.MOV,67,40,0.05332,True,0.964,True,37,True,31,True,0.9704,True,37,True,31,manual,False
+include-greetings-how_are_you-mvi_9986,how are you,train,videos/how are you/MVI_9986.MOV,67,40,0.05117,True,0.9673,True,37,True,35,True,0.976,True,37,True,35,manual,False
+include-greetings-how_are_you-mvi_9987,how are you,val,videos/how are you/MVI_9987.MOV,68,41,0.03406,True,0.9552,True,38,True,34,True,0.9268,True,38,True,34,manual,False
+include-greetings-good_morning-mvi_0042,good morning,train,videos/good morning/MVI_0042.MOV,85,51,0.02052,True,0.9679,True,34,True,31,True,0.9584,False,34,False,31,hands_at_rest,False
+include-greetings-good_morning-mvi_0043,good morning,test,videos/good morning/MVI_0043.MOV,83,50,0.01824,True,0.9573,True,34,True,25,True,0.966,False,34,False,25,hands_at_rest,False
+include-greetings-good_morning-mvi_0044,good morning,train,videos/good morning/MVI_0044.MOV,85,51,0.01888,True,0.9611,True,41,True,31,True,0.9761,True,41,False,31,hands_at_rest,False
+include-greetings-good_morning-mvi_0045,good morning,train,videos/good morning/MVI_0045.MOV,90,54,0.02303,True,0.9652,True,34,True,25,True,0.9671,False,34,False,25,hands_at_rest,False
+include-greetings-good_morning-mvi_0046,good morning,train,videos/good morning/MVI_0046.MOV,62,37,0.01378,True,0.9707,True,28,True,24,True,0.9694,True,28,True,24,hands_at_rest,False
+include-greetings-good_morning-mvi_0047,good morning,train,videos/good morning/MVI_0047.MOV,59,35,0.04047,True,0.9749,True,31,True,24,True,0.9853,True,31,True,24,hands_at_rest,False
+include-greetings-good_morning-mvi_0048,good morning,train,videos/good morning/MVI_0048.MOV,41,25,0.01654,True,0.9691,True,19,True,22,True,0.9757,True,19,True,22,manual,False
+include-greetings-good_morning-mvi_0098,good morning,train,videos/good morning/MVI_0098.MOV,66,40,0.04603,True,0.9738,True,22,True,13,True,0.9603,True,22,False,13,hands_at_rest,False
+include-greetings-good_morning-mvi_0099,good morning,test,videos/good morning/MVI_0099.MOV,66,40,0.07694,True,0.974,True,28,True,19,True,0.9562,False,28,False,19,hands_at_rest,False
+include-greetings-good_morning-mvi_0100,good morning,train,videos/good morning/MVI_0100.MOV,63,38,0.03856,True,0.9741,True,26,True,17,True,0.9698,True,26,False,17,hands_at_rest,False
+include-greetings-good_morning-mvi_9932,good morning,train,videos/good morning/MVI_9932.MOV,56,34,0.11014,True,0.9592,True,26,True,22,True,0.9765,True,26,True,22,hands_at_rest,False
+include-greetings-good_morning-mvi_9933,good morning,train,videos/good morning/MVI_9933.MOV,53,32,0.05343,True,0.9608,True,25,True,17,True,0.9728,True,25,False,17,hands_at_rest,False
+include-greetings-good_morning-mvi_9934,good morning,test,videos/good morning/MVI_9934.MOV,56,34,0.03076,True,0.8454,False,22,False,17,True,0.9161,False,22,False,17,hands_at_rest,False
+include-greetings-good_morning-mvi_9935,good morning,val,videos/good morning/MVI_9935.MOV,48,29,0.04702,True,0.7408,False,22,True,20,True,0.89,False,22,False,20,hands_at_rest,False
+include-greetings-good_morning-mvi_9968,good morning,train,videos/good morning/MVI_9968.MOV,70,42,0.03437,True,0.9664,True,33,True,38,True,0.9718,True,33,True,38,manual,False
+include-greetings-good_morning-mvi_9969,good morning,train,videos/good morning/MVI_9969.MOV,80,48,0.02146,True,0.9627,True,37,True,43,True,0.9783,True,37,True,43,manual,False
+include-greetings-good_morning-mvi_9970,good morning,train,videos/good morning/MVI_9970.MOV,82,49,0.01702,True,0.9488,True,38,True,35,True,0.9751,True,38,True,35,hands_at_rest,False
+include-greetings-good_morning-mvi_9971,good morning,val,videos/good morning/MVI_9971.MOV,75,45,0.01594,True,0.9582,False,37,True,41,True,0.9511,False,37,True,41,manual,False
+include-greetings-good_morning-mvi_9991,good morning,train,videos/good morning/MVI_9991.MOV,58,35,0.02035,True,0.9784,True,34,True,25,True,0.9766,True,34,True,25,hands_at_rest,False
+include-greetings-good_morning-mvi_9992,good morning,test,videos/good morning/MVI_9992.MOV,58,35,0.0531,True,0.9728,True,32,True,24,True,0.974,True,32,True,24,hands_at_rest,False
+include-greetings-good_morning-mvi_9993,good morning,train,videos/good morning/MVI_9993.MOV,64,38,0.06118,True,0.9656,True,31,True,29,True,0.9692,True,31,True,29,hands_at_rest,False
+include-greetings-good_evening-mvi_0001,good evening,train,videos/good evening/MVI_0001.MOV,55,33,0.0165,True,0.9435,False,25,False,17,True,0.9724,False,25,False,17,manual,False
+include-greetings-good_evening-mvi_0052,good evening,test,videos/good evening/MVI_0052.MOV,53,32,0.01114,True,0.9576,True,29,True,19,True,0.9773,True,29,True,19,hands_at_rest,False
+include-greetings-good_evening-mvi_0053,good evening,val,videos/good evening/MVI_0053.MOV,64,38,0.01468,True,0.9496,True,29,True,20,True,0.9784,True,29,True,20,hands_at_rest,False
+include-greetings-good_evening-mvi_0054,good evening,train,videos/good evening/MVI_0054.MOV,63,38,0.01985,True,0.9435,True,29,True,26,True,0.963,True,29,True,26,hands_at_rest,False
+include-greetings-good_evening-mvi_0055,good evening,train,videos/good evening/MVI_0055.MOV,85,51,0.01081,True,0.907,True,34,True,32,True,0.9725,True,34,True,32,hands_at_rest,False
+include-greetings-good_evening-mvi_005_4_(1),good evening,test,videos/good evening/MVI_005_4 (1).MOV,84,50,0.01187,False,0.8973,False,34,False,25,True,0.2952,False,34,False,25,hands_at_rest,False
+include-greetings-good_evening-mvi_005_4_(2),good evening,test,videos/good evening/MVI_005_4 (2).MOV,89,53,0.0189,False,0.8779,False,34,False,26,True,0.334,True,34,False,26,hands_at_rest,False
+include-greetings-good_evening-mvi_005_4_(3),good evening,test,videos/good evening/MVI_005_4 (3).MOV,95,57,0.01572,True,0.8243,False,37,False,29,True,0.873,False,37,False,29,hands_at_rest,False
+include-greetings-good_evening-mvi_0105,good evening,test,videos/good evening/MVI_0105.MOV,71,43,0.07559,True,0.9447,True,26,True,20,True,0.9222,True,26,True,20,hands_at_rest,False
+include-greetings-good_evening-mvi_0106,good evening,train,videos/good evening/MVI_0106.MOV,75,45,0.10404,True,0.957,True,31,True,22,True,0.974,True,31,True,22,hands_at_rest,False
+include-greetings-good_evening-mvi_0107,good evening,train,videos/good evening/MVI_0107.MOV,74,44,0.11198,True,0.9557,True,31,True,22,True,0.9772,True,31,True,22,hands_at_rest,False
+include-greetings-good_evening-mvi_9940,good evening,train,videos/good evening/MVI_9940.MOV,57,34,0.11051,True,0.9497,True,32,True,24,True,0.9857,True,32,True,24,hands_at_rest,False
+include-greetings-good_evening-mvi_9941,good evening,test,videos/good evening/MVI_9941.MOV,60,36,0.04982,True,0.9637,True,33,True,25,True,0.967,True,33,True,25,hands_at_rest,False
+include-greetings-good_evening-mvi_9942,good evening,train,videos/good evening/MVI_9942.MOV,58,35,0.03344,True,0.9554,True,32,True,23,True,0.9796,True,32,True,23,hands_at_rest,False
+include-greetings-good_evening-mvi_9943,good evening,train,videos/good evening/MVI_9943.MOV,67,40,0.05157,True,0.9472,True,32,True,22,True,0.9681,True,32,True,22,hands_at_rest,False
+include-greetings-good_evening-mvi_9976,good evening,test,videos/good evening/MVI_9976.MOV,79,47,0.0241,True,0.9502,True,37,True,30,True,0.9807,True,37,True,30,manual,False
+include-greetings-good_evening-mvi_9977,good evening,train,videos/good evening/MVI_9977.MOV,82,49,0.01006,True,0.9458,True,37,False,28,True,0.9669,True,37,False,28,hands_at_rest,False
+include-greetings-good_evening-mvi_9978,good evening,train,videos/good evening/MVI_9978.MOV,79,47,0.009,True,0.9469,True,35,True,30,True,0.9681,True,35,True,30,hands_at_rest,False
+include-greetings-good_evening-mvi_9979,good evening,train,videos/good evening/MVI_9979.MOV,74,44,0.01164,True,0.9559,True,34,True,28,True,0.9722,True,34,True,28,manual,False
+include-greetings-good_evening-mvi_9998,good evening,train,videos/good evening/MVI_9998.MOV,54,32,0.02841,True,0.952,True,31,True,22,True,0.9756,True,31,True,22,hands_at_rest,False
+include-greetings-good_evening-mvi_9999,good evening,train,videos/good evening/MVI_9999.MOV,56,34,0.0194,True,0.9513,True,32,True,24,True,0.9689,True,32,True,24,hands_at_rest,False
+include-greetings-good_night-mvi_0002,good night,train,videos/good night/MVI_0002.MOV,56,34,0.03307,True,0.9712,True,31,True,22,True,0.9801,True,31,True,22,hands_at_rest,False
+include-greetings-good_night-mvi_0003,good night,train,videos/good night/MVI_0003.MOV,60,36,0.01884,True,0.9711,True,32,True,23,True,0.9801,True,32,True,23,hands_at_rest,False
+include-greetings-good_night-mvi_0004,good night,val,videos/good night/MVI_0004.MOV,60,36,0.02008,True,0.9735,True,32,True,22,True,0.9757,True,32,True,22,hands_at_rest,False
+include-greetings-good_night-mvi_0055,good night,val,videos/good night/MVI_0055.MOV,56,34,0.01083,True,0.9603,True,29,True,20,True,0.9355,True,29,True,20,hands_at_rest,False
+include-greetings-good_night-mvi_0056,good night,train,videos/good night/MVI_0056.MOV,62,37,0.02471,True,0.9773,True,31,True,22,True,0.97,True,31,True,22,hands_at_rest,False
+include-greetings-good_night-mvi_0057,good night,train,videos/good night/MVI_0057.MOV,60,36,0.02664,True,0.9765,True,29,True,20,True,0.9843,True,29,True,20,hands_at_rest,False
+include-greetings-good_night-mvi_0057_,good night,train,videos/good night/MVI_0057_.MOV,91,55,0.01557,True,0.965,True,42,True,34,True,0.9523,True,42,True,34,hands_at_rest,False
+include-greetings-good_night-mvi_0058,good night,train,videos/good night/MVI_0058.MOV,91,55,0.01318,True,0.97,True,41,True,34,True,0.9731,True,41,True,34,hands_at_rest,False
+include-greetings-good_night-mvi_0059,good night,train,videos/good night/MVI_0059.MOV,93,56,0.01766,True,0.9704,True,44,True,37,True,0.9634,True,44,True,37,hands_at_rest,False
+include-greetings-good_night-mvi_005_6,good night,train,videos/good night/MVI_005_6.MOV,82,49,0.00771,True,0.9691,True,43,True,34,True,0.9731,True,43,True,34,hands_at_rest,False
+include-greetings-good_night-mvi_0108,good night,test,videos/good night/MVI_0108.MOV,72,43,0.12481,True,0.9482,True,31,True,22,True,0.9565,True,31,True,22,hands_at_rest,False
+include-greetings-good_night-mvi_0109,good night,train,videos/good night/MVI_0109.MOV,80,48,0.11106,True,0.9334,False,16,False,11,True,0.9642,False,16,False,11,hands_at_rest,False
+include-greetings-good_night-mvi_0110,good night,train,videos/good night/MVI_0110.MOV,77,46,0.078,True,0.9593,True,29,True,22,True,0.9735,True,29,True,22,hands_at_rest,False
+include-greetings-good_night-mvi_9944,good night,train,videos/good night/MVI_9944.MOV,55,33,0.06524,True,0.9554,True,29,True,19,True,0.9777,True,29,True,19,hands_at_rest,False
+include-greetings-good_night-mvi_9945,good night,train,videos/good night/MVI_9945.MOV,58,35,0.01759,True,0.969,True,31,True,22,True,0.9727,True,31,True,22,hands_at_rest,False
+include-greetings-good_night-mvi_9946,good night,test,videos/good night/MVI_9946.MOV,56,34,0.01078,True,0.9365,True,29,True,21,True,0.9576,True,29,True,21,hands_at_rest,False
+include-greetings-good_night-mvi_9947,good night,test,videos/good night/MVI_9947.MOV,59,35,0.0499,True,0.9549,True,29,True,22,True,0.9758,True,29,True,22,hands_at_rest,False
+include-greetings-good_night-mvi_9980,good night,train,videos/good night/MVI_9980.MOV,84,50,0.00798,True,0.9678,True,41,True,35,True,0.9769,True,41,True,35,manual,False
+include-greetings-good_night-mvi_9981,good night,test,videos/good night/MVI_9981.MOV,67,40,0.00737,True,0.9715,True,40,True,38,True,0.965,True,40,True,38,manual,False
+include-greetings-good_night-mvi_9982,good night,train,videos/good night/MVI_9982.MOV,84,50,0.01104,True,0.9505,True,38,True,31,True,0.9678,True,38,True,31,manual,False
+include-greetings-good_night-mvi_9983,good night,train,videos/good night/MVI_9983.MOV,67,40,0.01283,True,0.9704,True,37,True,34,True,0.9736,True,37,True,34,manual,False
+include-greetings-thank_you-mvi_0006,thank you,train,videos/thank you/MVI_0006.MOV,53,32,0.02742,True,0.968,True,28,True,19,True,0.9842,True,28,True,19,hands_at_rest,False
+include-greetings-thank_you-mvi_0007,thank you,train,videos/thank you/MVI_0007.MOV,56,34,0.02075,True,0.9671,True,31,True,25,True,0.9689,True,31,True,25,hands_at_rest,False
+include-greetings-thank_you-mvi_0008,thank you,train,videos/thank you/MVI_0008.MOV,57,34,0.03675,True,0.964,True,31,True,22,True,0.9779,True,31,True,22,hands_at_rest,False
+include-greetings-thank_you-mvi_0058,thank you,train,videos/thank you/MVI_0058.MOV,60,36,0.01821,True,0.9673,True,28,True,19,True,0.9834,True,28,True,19,hands_at_rest,False
+include-greetings-thank_you-mvi_0059,thank you,test,videos/thank you/MVI_0059.MOV,56,34,0.03029,True,0.9669,True,28,True,19,True,0.9589,True,28,True,19,hands_at_rest,False
+include-greetings-thank_you-mvi_0060,thank you,test,videos/thank you/MVI_0060.MOV,56,34,0.02865,True,0.9693,True,28,True,20,True,0.9126,True,28,True,20,hands_at_rest,False
+include-greetings-thank_you-mvi_0060_,thank you,train,videos/thank you/MVI_0060_.MOV,81,49,0.04335,True,0.9635,True,35,True,25,True,0.9709,True,35,True,25,hands_at_rest,False
+include-greetings-thank_you-mvi_0061,thank you,train,videos/thank you/MVI_0061.MOV,82,49,0.04564,True,0.9562,True,38,True,31,True,0.978,True,38,True,31,manual,False
+include-greetings-thank_you-mvi_0062,thank you,train,videos/thank you/MVI_0062.MOV,79,47,0.06361,True,0.9571,True,37,True,28,True,0.9784,True,37,True,28,hands_at_rest,False
+include-greetings-thank_you-mvi_0063,thank you,train,videos/thank you/MVI_0063.MOV,86,52,0.05919,True,0.949,True,35,True,28,True,0.9781,True,35,True,28,hands_at_rest,False
+include-greetings-thank_you-mvi_0111,thank you,test,videos/thank you/MVI_0111.MOV,62,37,0.10312,True,0.9633,True,16,False,8,True,0.8529,False,16,False,8,hands_at_rest,False
+include-greetings-thank_you-mvi_0112,thank you,train,videos/thank you/MVI_0112.MOV,75,45,0.09876,True,0.9676,True,17,False,8,True,0.9759,False,17,True,8,hands_at_rest,False
+include-greetings-thank_you-mvi_0113,thank you,train,videos/thank you/MVI_0113.MOV,79,47,0.1768,True,0.9593,False,16,True,13,True,0.9728,False,16,False,13,hands_at_rest,False
+include-greetings-thank_you-mvi_9948,thank you,test,videos/thank you/MVI_9948.MOV,53,32,0.04399,True,0.9626,True,26,True,18,True,0.9766,True,26,True,18,hands_at_rest,False
+include-greetings-thank_you-mvi_9949,thank you,train,videos/thank you/MVI_9949.MOV,57,34,0.01331,True,0.964,True,26,True,18,True,0.9783,True,26,True,18,hands_at_rest,False
+include-greetings-thank_you-mvi_9950,thank you,val,videos/thank you/MVI_9950.MOV,52,31,0.03934,True,0.9613,True,26,True,17,True,0.9821,True,26,True,17,hands_at_rest,False
+include-greetings-thank_you-mvi_9951,thank you,train,videos/thank you/MVI_9951.MOV,54,32,0.0446,True,0.9652,True,25,True,16,True,0.982,True,25,True,16,hands_at_rest,False
+include-greetings-thank_you-mvi_9984,thank you,train,videos/thank you/MVI_9984.MOV,61,37,0.02107,True,0.961,True,32,True,27,True,0.9797,True,32,True,27,manual,False
+include-greetings-thank_you-mvi_9985,thank you,train,videos/thank you/MVI_9985.MOV,67,40,0.01485,True,0.9604,True,35,True,33,True,0.981,True,35,True,33,manual,False
+include-greetings-thank_you-mvi_9986,thank you,train,videos/thank you/MVI_9986.MOV,56,34,0.02386,True,0.9544,True,29,True,27,True,0.9791,True,29,True,27,manual,False
+include-greetings-thank_you-mvi_9987,thank you,val,videos/thank you/MVI_9987.MOV,63,38,0.01829,True,0.9627,True,32,True,35,True,0.9725,True,32,True,35,manual,False
+include-greetings-pleased-mvi_0009,pleased,test,videos/pleased/MVI_0009.MOV,56,34,0.04717,True,0.9802,True,32,True,22,True,0.9785,True,32,True,22,hands_at_rest,False
+include-greetings-pleased-mvi_0010,pleased,train,videos/pleased/MVI_0010.MOV,54,32,0.03454,True,0.9787,True,32,True,26,True,0.9804,True,32,True,26,hands_at_rest,False
+include-greetings-pleased-mvi_0011,pleased,train,videos/pleased/MVI_0011.MOV,53,32,0.02507,True,0.9797,True,32,True,22,True,0.9809,True,32,True,22,hands_at_rest,False
+include-greetings-pleased-mvi_0061,pleased,test,videos/pleased/MVI_0061.MOV,55,33,0.00737,True,0.9795,True,26,True,17,True,0.9891,True,26,True,17,hands_at_rest,False
+include-greetings-pleased-mvi_0062,pleased,train,videos/pleased/MVI_0062.MOV,51,31,0.02004,True,0.9819,True,20,True,14,True,0.9847,True,20,False,14,hands_at_rest,False
+include-greetings-pleased-mvi_0063,pleased,train,videos/pleased/MVI_0063.MOV,56,34,0.01309,True,0.9809,True,27,True,17,True,0.9729,True,27,True,17,hands_at_rest,False
+include-greetings-pleased-mvi_0065,pleased,train,videos/pleased/MVI_0065.MOV,81,49,0.01986,True,0.7429,True,37,True,28,True,0.9669,True,37,False,28,hands_at_rest,False
+include-greetings-pleased-mvi_0066,pleased,train,videos/pleased/MVI_0066.MOV,79,47,0.01482,True,0.9632,True,37,True,31,True,0.9709,True,37,True,31,hands_at_rest,False
+include-greetings-pleased-mvi_0067,pleased,train,videos/pleased/MVI_0067.MOV,76,46,0.02753,True,0.9611,True,31,True,22,True,0.9719,True,31,False,22,hands_at_rest,False
+include-greetings-pleased-mvi_0068,pleased,val,videos/pleased/MVI_0068.MOV,87,52,0.01401,True,0.93,True,37,True,28,True,0.9343,True,37,False,28,hands_at_rest,False
+include-greetings-pleased-mvi_0114,pleased,train,videos/pleased/MVI_0114.MOV,62,37,0.07631,True,0.9515,True,20,False,12,True,0.9788,False,20,False,12,hands_at_rest,False
+include-greetings-pleased-mvi_0115,pleased,train,videos/pleased/MVI_0115.MOV,73,44,0.10965,True,0.9514,False,20,False,11,True,0.9852,False,20,False,11,hands_at_rest,False
+include-greetings-pleased-mvi_0116,pleased,train,videos/pleased/MVI_0116.MOV,65,39,0.12837,True,0.945,False,0,False,0,True,0.9786,False,0,False,0,hands_at_rest,False
+include-greetings-pleased-mvi_9952,pleased,val,videos/pleased/MVI_9952.MOV,52,31,0.10054,True,0.8723,False,16,False,7,True,0.8652,False,16,False,7,hands_at_rest,False
+include-greetings-pleased-mvi_9953,pleased,train,videos/pleased/MVI_9953.MOV,48,29,0.03835,True,0.9675,False,16,False,7,True,0.9729,False,16,False,7,hands_at_rest,False
+include-greetings-pleased-mvi_9954,pleased,test,videos/pleased/MVI_9954.MOV,46,28,0.05286,True,0.9764,False,16,False,7,True,0.9921,False,16,False,7,hands_at_rest,False
+include-greetings-pleased-mvi_9955,pleased,train,videos/pleased/MVI_9955.MOV,44,26,0.04724,True,0.9403,False,0,False,0,True,0.9893,False,0,False,0,hands_at_rest,False
+include-greetings-pleased-mvi_9988,pleased,train,videos/pleased/MVI_9988.MOV,64,38,0.02485,True,0.9465,True,38,True,37,True,0.9593,True,38,True,37,manual,False
+include-greetings-pleased-mvi_9989,pleased,train,videos/pleased/MVI_9989.MOV,78,47,0.0312,True,0.9745,True,47,True,38,True,0.9823,True,47,True,38,hands_at_rest,False
+include-greetings-pleased-mvi_9990,pleased,train,videos/pleased/MVI_9990.MOV,70,42,0.04926,True,0.9275,True,40,True,35,True,0.9771,True,40,True,35,manual,False
+include-greetings-pleased-mvi_9991,pleased,test,videos/pleased/MVI_9991.MOV,67,40,0.01762,True,0.9495,True,25,True,17,True,0.9025,True,25,True,17,manual,False
+include-jobs-teacher-mvi_4457,teacher,train,videos/teacher/MVI_4457.MOV,67,40,0.10543,True,0.9606,False,22,False,13,True,0.978,False,22,False,13,hands_at_rest,False
+include-jobs-teacher-mvi_4458,teacher,train,videos/teacher/MVI_4458.MOV,73,44,0.15516,True,0.9663,False,0,False,0,True,0.9762,False,0,False,0,no_segment,False
+include-jobs-teacher-mvi_4459,teacher,train,videos/teacher/MVI_4459.MOV,79,47,0.1392,True,0.9652,False,0,False,0,True,0.9809,False,0,False,0,no_segment,False
+include-jobs-teacher-mvi_4460,teacher,train,videos/teacher/MVI_4460.MOV,68,41,0.17115,True,0.975,False,16,False,7,True,0.9774,False,16,False,7,hands_at_rest,False
+include-jobs-teacher-mvi_4744,teacher,train,videos/teacher/MVI_4744.MOV,53,32,0.04887,True,0.9709,True,23,False,20,True,0.9653,False,23,False,20,manual,False
+include-jobs-teacher-mvi_4745,teacher,train,videos/teacher/MVI_4745.MOV,64,38,0.01201,True,0.9767,True,26,True,18,True,0.9637,True,26,False,18,hands_at_rest,False
+include-jobs-teacher-mvi_4746,teacher,val,videos/teacher/MVI_4746.MOV,59,35,0.0205,True,0.9719,True,28,True,26,True,0.9377,True,28,True,26,manual,False
+include-jobs-teacher-mvi_5310,teacher,test,videos/teacher/MVI_5310.MOV,61,37,0.02334,True,0.9509,True,28,True,19,True,0.9612,True,28,True,19,hands_at_rest,False
+include-jobs-teacher-mvi_5311,teacher,train,videos/teacher/MVI_5311.MOV,50,30,0.04229,True,0.9703,True,28,True,23,True,0.9657,True,28,True,23,manual,False
+include-jobs-teacher-mvi_5312,teacher,train,videos/teacher/MVI_5312.MOV,51,31,0.04392,True,0.9745,True,28,True,22,True,0.969,True,28,True,22,manual,False
+include-jobs-teacher-mvi_5313,teacher,test,videos/teacher/MVI_5313.MOV,55,33,0.02793,True,0.9711,True,31,True,23,True,0.9654,True,31,True,23,hands_at_rest,False
+include-jobs-student-mvi_4462,student,train,videos/student/MVI_4462.MOV,87,52,0.06158,True,0.9613,True,28,True,19,True,0.9621,False,28,False,19,hands_at_rest,False
+include-jobs-student-mvi_4463,student,test,videos/student/MVI_4463.MOV,78,47,0.11881,True,0.9671,True,38,True,28,True,0.9701,True,38,False,28,hands_at_rest,False
+include-jobs-student-mvi_4464,student,train,videos/student/MVI_4464.MOV,94,56,0.12551,True,0.9674,True,36,True,26,True,0.9669,True,36,True,26,hands_at_rest,False
+include-jobs-student-mvi_4465,student,train,videos/student/MVI_4465.MOV,75,45,0.12921,True,0.9617,True,32,True,24,True,0.9704,True,32,True,24,hands_at_rest,False
+include-jobs-student-mvi_4747,student,train,videos/student/MVI_4747.MOV,69,41,0.00998,True,0.9684,True,32,True,28,True,0.9659,True,32,True,28,manual,False
+include-jobs-student-mvi_4748,student,val,videos/student/MVI_4748.MOV,64,38,0.04854,True,0.9614,True,32,True,25,True,0.7858,True,32,True,25,manual,False
+include-jobs-student-mvi_4749,student,train,videos/student/MVI_4749.MOV,61,37,0.02289,True,0.968,True,31,True,25,True,0.9701,True,31,True,25,manual,False
+include-jobs-student-mvi_5314,student,train,videos/student/MVI_5314.MOV,63,38,0.04042,True,0.9552,True,32,True,23,True,0.9645,True,32,True,23,hands_at_rest,False
+include-jobs-student-mvi_5315,student,test,videos/student/MVI_5315.MOV,58,35,0.02623,True,0.9528,True,29,True,26,True,0.9694,True,29,True,26,manual,False
+include-jobs-student-mvi_5316,student,train,videos/student/MVI_5316.MOV,60,36,0.02276,True,0.9459,True,27,True,30,True,0.9749,True,27,True,30,manual,False
+include-jobs-student-mvi_5317,student,train,videos/student/MVI_5317.MOV,63,38,0.03572,True,0.9577,True,32,True,28,True,0.9675,True,32,True,28,manual,False
+include-jobs-doctor-mvi_4470,doctor,train,videos/doctor/MVI_4470.MOV,57,34,0.0999,True,0.9334,True,29,True,20,True,0.9862,True,29,False,20,hands_at_rest,False
+include-jobs-doctor-mvi_4471,doctor,test,videos/doctor/MVI_4471.MOV,68,41,0.22539,True,0.9276,True,25,True,16,True,0.9531,True,25,False,16,hands_at_rest,False
+include-jobs-doctor-mvi_4472,doctor,train,videos/doctor/MVI_4472.MOV,60,36,0.23592,True,0.9407,True,24,True,14,True,0.9753,True,24,False,14,hands_at_rest,False
+include-jobs-doctor-mvi_4473,doctor,train,videos/doctor/MVI_4473.MOV,67,40,0.13797,True,0.9649,True,26,True,17,True,0.9825,True,26,False,17,hands_at_rest,False
+include-jobs-doctor-mvi_4754,doctor,val,videos/doctor/MVI_4754.MOV,61,37,0.05928,True,0.9427,True,25,True,20,True,0.7219,False,25,False,20,manual,False
+include-jobs-doctor-mvi_4755,doctor,train,videos/doctor/MVI_4755.MOV,57,34,0.04454,True,0.9579,True,28,True,19,True,0.9622,True,28,False,19,hands_at_rest,False
+include-jobs-doctor-mvi_4757,doctor,train,videos/doctor/MVI_4757.MOV,57,34,0.05031,True,0.9562,True,19,True,17,True,0.9808,True,19,True,17,manual,False
+include-jobs-doctor-mvi_5322,doctor,train,videos/doctor/MVI_5322.MOV,50,30,0.02758,True,0.9654,True,29,True,19,True,0.9636,True,29,False,19,hands_at_rest,False
+include-jobs-doctor-mvi_5323,doctor,test,videos/doctor/MVI_5323.MOV,51,31,0.05427,True,0.971,True,31,True,25,True,0.9594,True,31,False,25,manual,False
+include-jobs-doctor-mvi_5324,doctor,train,videos/doctor/MVI_5324.MOV,46,28,0.05301,True,0.9521,True,26,True,24,True,0.9555,True,26,True,24,manual,False
+include-jobs-doctor-mvi_5325,doctor,train,videos/doctor/MVI_5325.MOV,46,28,0.05205,True,0.9724,True,28,True,20,True,0.986,True,28,True,20,manual,False
+include-people-mother-mvi_3760,mother,train,videos/mother/MVI_3760.MOV,50,30,0.01503,True,0.9775,True,17,True,8,True,0.9791,True,17,True,8,hands_at_rest,False
+include-people-mother-mvi_3761,mother,train,videos/mother/MVI_3761.MOV,50,30,0.01122,True,0.9716,True,22,True,13,True,0.9798,True,22,True,13,hands_at_rest,False
+include-people-mother-mvi_3762,mother,train,videos/mother/MVI_3762.MOV,46,28,0.02267,True,0.9637,False,0,True,13,True,0.9714,False,0,True,13,manual,False
+include-people-mother-mvi_3906,mother,test,videos/mother/MVI_3906.MOV,66,40,0.02073,False,0.9617,False,17,False,8,False,0.5013,True,17,True,8,hands_at_rest,False
+include-people-mother-mvi_3907,mother,test,videos/mother/MVI_3907.MOV,66,40,0.02377,True,0.9081,False,0,False,0,True,0.9374,False,0,False,0,hands_at_rest,False
+include-people-mother-mvi_3908,mother,val,videos/mother/MVI_3908.MOV,75,45,0.02523,True,0.898,False,16,False,14,True,0.8157,False,16,False,14,hands_at_rest,False
+include-people-mother-mvi_4057,mother,train,videos/mother/MVI_4057.MOV,59,35,0.01547,True,0.9562,True,28,True,19,True,0.9846,True,28,True,19,hands_at_rest,False
+include-people-mother-mvi_4058,mother,train,videos/mother/MVI_4058.MOV,61,37,0.02987,True,0.971,True,23,True,19,True,0.9666,True,23,True,19,hands_at_rest,False
+include-people-mother-mvi_4059,mother,train,videos/mother/MVI_4059.MOV,61,37,0.01185,True,0.9462,True,31,True,22,True,0.9735,True,31,True,22,hands_at_rest,False
+include-people-mother-mvi_4222,mother,val,videos/mother/MVI_4222.MOV,52,31,0.02306,True,0.9784,True,25,True,20,True,0.905,True,25,True,20,manual,False
+include-people-mother-mvi_4937,mother,train,videos/mother/MVI_4937.MOV,53,32,0.03047,True,0.9781,True,25,True,20,True,0.9752,True,25,True,20,hands_at_rest,False
+include-people-mother-mvi_4938,mother,test,videos/mother/MVI_4938.MOV,53,32,0.03084,True,0.9745,True,23,True,20,True,0.9754,False,23,True,20,hands_at_rest,False
+include-people-mother-mvi_4939,mother,test,videos/mother/MVI_4939.MOV,57,34,0.01143,True,0.9755,True,26,True,16,True,0.9773,True,26,True,16,hands_at_rest,False
+include-people-mother-mvi_5077,mother,train,videos/mother/MVI_5077.MOV,51,31,0.06814,True,0.9687,True,28,True,19,True,0.9764,True,28,True,19,manual,False
+include-people-mother-mvi_5078,mother,train,videos/mother/MVI_5078.MOV,56,34,0.25115,True,0.9648,True,29,True,21,True,0.9547,True,29,True,21,hands_at_rest,False
+include-people-mother-mvi_5079,mother,train,videos/mother/MVI_5079.MOV,54,32,0.2259,True,0.9672,True,26,True,22,True,0.9723,True,26,True,22,manual,False
+include-people-mother-mvi_5224,mother,train,videos/mother/MVI_5224.MOV,49,29,0.06536,True,0.9642,True,23,True,16,True,0.9736,True,23,True,16,hands_at_rest,False
+include-people-mother-mvi_5225,mother,train,videos/mother/MVI_5225.MOV,54,32,0.05314,True,0.9718,True,23,True,14,True,0.9719,True,23,True,14,hands_at_rest,False
+include-people-mother-mvi_5226,mother,train,videos/mother/MVI_5226.MOV,49,29,0.06844,True,0.9584,True,23,True,16,True,0.9767,True,23,True,16,hands_at_rest,False
+include-people-father-mvi_3763,father,train,videos/father/MVI_3763.MOV,51,31,0.0268,True,0.9647,True,23,True,16,True,0.9743,True,23,True,16,manual,False
+include-people-father-mvi_3764,father,test,videos/father/MVI_3764.MOV,56,34,0.01231,True,0.9637,True,25,True,23,True,0.9463,True,25,True,23,manual,False
+include-people-father-mvi_3765,father,train,videos/father/MVI_3765.MOV,55,33,0.02865,True,0.9705,True,27,True,23,True,0.9829,True,27,True,23,manual,False
+include-people-father-mvi_3909,father,train,videos/father/MVI_3909.MOV,71,43,0.01882,True,0.9583,True,28,True,20,True,0.9715,True,28,True,20,hands_at_rest,False
+include-people-father-mvi_3910,father,train,videos/father/MVI_3910.MOV,71,43,0.02211,True,0.9522,True,31,True,22,True,0.9702,True,31,False,22,hands_at_rest,False
+include-people-father-mvi_3912,father,val,videos/father/MVI_3912.MOV,94,56,0.03509,True,0.8039,True,31,False,22,False,0.2682,False,31,False,22,hands_at_rest,False
+include-people-father-mvi_4060,father,test,videos/father/MVI_4060.MOV,56,34,0.02177,True,0.96,True,31,True,22,True,0.951,True,31,True,22,hands_at_rest,False
+include-people-father-mvi_4061,father,test,videos/father/MVI_4061.MOV,57,34,0.01346,True,0.9608,True,29,True,21,False,0.6105,False,29,False,21,hands_at_rest,False
+include-people-father-mvi_4062,father,test,videos/father/MVI_4062.MOV,56,34,0.01755,True,0.9669,True,29,True,25,False,0.5936,False,29,False,25,manual,False
+include-people-father-mvi_4223,father,val,videos/father/MVI_4223.MOV,63,38,0.03074,True,0.9621,True,31,True,23,True,0.5564,False,31,False,23,hands_at_rest,False
+include-people-father-mvi_4940,father,train,videos/father/MVI_4940.MOV,60,36,0.01654,True,0.9626,True,28,True,20,True,0.9672,True,28,True,20,hands_at_rest,False
+include-people-father-mvi_4941,father,train,videos/father/MVI_4941.MOV,49,29,0.02917,True,0.9714,True,26,True,19,True,0.9795,True,26,True,19,manual,False
+include-people-father-mvi_4942,father,train,videos/father/MVI_4942.MOV,59,35,0.02353,True,0.9739,True,29,True,22,True,0.9864,True,29,True,22,hands_at_rest,False
+include-people-father-mvi_5080,father,train,videos/father/MVI_5080.MOV,58,35,0.14185,True,0.9687,True,32,True,25,True,0.9751,True,32,True,25,manual,False
+include-people-father-mvi_5081,father,train,videos/father/MVI_5081.MOV,60,36,0.09571,True,0.9767,True,31,True,22,True,0.9771,True,31,True,22,hands_at_rest,False
+include-people-father-mvi_5082,father,train,videos/father/MVI_5082.MOV,66,40,0.07763,True,0.9739,True,31,True,22,True,0.9749,True,31,True,22,hands_at_rest,False
+include-people-father-mvi_5227,father,train,videos/father/MVI_5227.MOV,50,30,0.02575,True,0.9632,True,26,True,18,True,0.9856,True,26,True,18,hands_at_rest,False
+include-people-father-mvi_5228,father,train,videos/father/MVI_5228.MOV,50,30,0.08201,True,0.9648,True,27,True,19,True,0.9705,True,27,True,19,hands_at_rest,False
+include-people-father-mvi_5229,father,train,videos/father/MVI_5229.MOV,48,29,0.08703,True,0.9658,True,26,True,17,True,0.9711,True,26,True,17,hands_at_rest,False
+include-people-friend-mvi_3826,friend,train,videos/friend/MVI_3826.MOV,61,37,0.0296,True,0.9804,False,23,False,19,True,0.9816,False,23,False,19,manual,False
+include-people-friend-mvi_3827,friend,train,videos/friend/MVI_3827.MOV,59,35,0.02963,True,0.978,True,19,False,13,True,0.9843,True,19,False,13,hands_at_rest,False
+include-people-friend-mvi_3828,friend,test,videos/friend/MVI_3828.MOV,61,37,0.01617,True,0.9821,True,23,False,13,True,0.9883,False,23,False,13,hands_at_rest,False
+include-people-friend-mvi_3975,friend,test,videos/friend/MVI_3975.MOV,64,38,0.01213,True,0.404,True,29,True,20,False,0.2782,True,29,False,20,manual,False
+include-people-friend-mvi_3976,friend,test,videos/friend/MVI_3976.MOV,72,43,0.01004,True,0.3582,True,31,True,22,True,0.1169,True,31,True,22,hands_at_rest,False
+include-people-friend-mvi_3977,friend,train,videos/friend/MVI_3977.MOV,56,34,0.01918,True,0.9543,True,34,True,26,True,0.9622,True,34,True,26,manual,False
+include-people-friend-mvi_4122,friend,train,videos/friend/MVI_4122.MOV,56,34,0.0311,True,0.9806,True,26,True,20,True,0.9874,True,26,True,20,manual,False
+include-people-friend-mvi_4123,friend,test,videos/friend/MVI_4123.MOV,51,31,0.04969,False,0.604,True,23,False,17,False,0.5332,False,23,False,17,manual,False
+include-people-friend-mvi_4124,friend,train,videos/friend/MVI_4124.MOV,55,33,0.02922,True,0.9759,True,23,False,15,True,0.9874,True,23,False,15,hands_at_rest,False
+include-people-friend-mvi_4246,friend,train,videos/friend/MVI_4246.MOV,61,37,0.03927,True,0.9761,True,22,False,17,True,0.9784,False,22,False,17,hands_at_rest,False
+include-people-friend-mvi_4997,friend,train,videos/friend/MVI_4997.MOV,46,28,0.01939,True,0.9752,True,22,True,14,True,0.987,True,22,True,14,hands_at_rest,False
+include-people-friend-mvi_4998,friend,val,videos/friend/MVI_4998.MOV,48,29,0.02603,True,0.9768,True,19,True,16,True,0.9747,True,19,False,16,hands_at_rest,False
+include-people-friend-mvi_4999,friend,val,videos/friend/MVI_4999.MOV,46,28,0.02455,True,0.9787,True,22,True,15,True,0.9734,True,22,True,15,hands_at_rest,False
+include-people-friend-mvi_5145,friend,train,videos/friend/MVI_5145.MOV,56,34,0.11833,True,0.9759,False,0,False,0,True,0.984,False,0,False,0,hands_at_rest,False
+include-people-friend-mvi_5146,friend,train,videos/friend/MVI_5146.MOV,58,35,0.12419,True,0.9627,False,0,False,0,True,0.9826,False,0,False,0,hands_at_rest,False
+include-people-friend-mvi_5147,friend,train,videos/friend/MVI_5147.MOV,54,32,0.11146,True,0.9836,False,0,False,0,True,0.9864,False,0,False,0,hands_at_rest,False
+include-people-friend-mvi_5299,friend,train,videos/friend/MVI_5299.MOV,49,29,0.0282,True,0.9754,True,27,True,20,True,0.9729,True,27,False,20,hands_at_rest,False
+include-people-friend-mvi_5300,friend,train,videos/friend/MVI_5300.MOV,52,31,0.05826,True,0.981,True,23,True,14,True,0.9857,True,23,False,14,hands_at_rest,False
+include-people-friend-mvi_5301,friend,train,videos/friend/MVI_5301.MOV,62,37,0.03293,True,0.9739,True,25,True,17,True,0.9802,True,25,True,17,hands_at_rest,False
+include-places-school-mvi_3290,school,train,videos/school/MVI_3290.MOV,72,43,0.01518,True,0.9624,True,29,True,26,True,0.9624,True,29,True,26,hands_at_rest,False
+include-places-school-mvi_3291,school,train,videos/school/MVI_3291.MOV,69,41,0.02644,True,0.9642,True,33,True,23,True,0.9776,True,33,True,23,hands_at_rest,False
+include-places-school-mvi_3292,school,test,videos/school/MVI_3292.MOV,65,39,0.02441,True,0.9672,True,34,True,25,True,0.987,True,34,True,25,hands_at_rest,False
+include-places-school-mvi_3293,school,train,videos/school/MVI_3293.MOV,72,43,0.00745,True,0.9652,True,28,True,19,True,0.9679,True,28,True,19,hands_at_rest,False
+include-places-school-mvi_3371,school,train,videos/school/MVI_3371.MOV,75,45,0.04705,True,0.952,True,28,True,19,True,0.9629,True,28,False,19,hands_at_rest,False
+include-places-school-mvi_3372,school,train,videos/school/MVI_3372.MOV,61,37,0.04744,True,0.9609,False,20,False,11,True,0.9389,False,20,False,11,hands_at_rest,False
+include-places-school-mvi_3373,school,val,videos/school/MVI_3373.MOV,66,40,0.02332,True,0.9623,True,26,True,18,True,0.9642,True,26,False,18,hands_at_rest,False
+include-places-school-mvi_3374,school,train,videos/school/MVI_3374.MOV,66,40,0.07173,True,0.9544,True,23,False,14,True,0.9768,False,23,False,14,hands_at_rest,False
+include-places-school-mvi_3456,school,train,videos/school/MVI_3456.MOV,47,28,0.01939,True,0.9726,True,26,True,21,True,0.9838,True,26,True,21,manual,False
+include-places-school-mvi_3457,school,val,videos/school/MVI_3457.MOV,51,31,0.02911,True,0.9633,True,28,True,26,True,0.9824,True,28,True,26,manual,False
+include-places-school-mvi_3458,school,train,videos/school/MVI_3458.MOV,55,33,0.05075,True,0.968,True,24,True,20,True,0.9468,True,24,True,20,manual,False
+include-places-school-mvi_3459,school,train,videos/school/MVI_3459.MOV,56,34,0.03885,True,0.968,True,20,True,16,True,0.9767,True,20,True,16,manual,False
+include-places-school-mvi_3535,school,train,videos/school/MVI_3535.MOV,55,33,0.06693,True,0.9579,False,19,False,13,True,0.9773,False,19,False,13,hands_at_rest,False
+include-places-school-mvi_3536,school,test,videos/school/MVI_3536.MOV,53,32,0.12123,True,0.9422,True,22,True,13,True,0.7152,True,22,False,13,hands_at_rest,False
+include-places-school-mvi_3537,school,test,videos/school/MVI_3537.MOV,43,26,0.08485,True,0.9123,False,14,False,7,True,0.8349,False,14,False,7,manual,False
+include-places-school-mvi_3538,school,train,videos/school/MVI_3538.MOV,56,34,0.1546,True,0.949,False,23,False,14,True,0.9545,False,23,False,14,hands_at_rest,False
+include-places-school-mvi_3614,school,train,videos/school/MVI_3614.MOV,56,34,0.03976,True,0.9647,True,26,True,16,True,0.9648,True,26,True,16,hands_at_rest,False
+include-places-school-mvi_3615,school,test,videos/school/MVI_3615.MOV,55,33,0.02429,True,0.9617,True,26,True,16,True,0.9744,True,26,True,16,hands_at_rest,False
+include-places-school-mvi_3616,school,train,videos/school/MVI_3616.MOV,46,28,0.04813,True,0.9661,True,23,True,17,True,0.9813,True,23,True,17,manual,False
+include-places-school-mvi_3617,school,train,videos/school/MVI_3617.MOV,49,29,0.04799,True,0.9656,True,28,True,20,True,0.9809,True,28,True,20,hands_at_rest,False
+include-places-university-mvi_3298,university,train,videos/university/MVI_3298.MOV,68,41,0.01046,True,0.9781,True,31,False,23,True,0.9614,True,31,True,23,hands_at_rest,False
+include-places-university-mvi_3299,university,test,videos/university/MVI_3299.MOV,64,38,0.00778,True,0.9392,True,32,False,24,True,0.7778,True,32,False,24,hands_at_rest,False
+include-places-university-mvi_3300,university,train,videos/university/MVI_3300.MOV,58,35,0.00896,True,0.9673,True,29,True,23,True,0.9462,True,29,True,23,manual,False
+include-places-university-mvi_3301,university,train,videos/university/MVI_3301.MOV,56,34,0.01945,True,0.9755,True,31,True,23,True,0.9657,True,31,True,23,hands_at_rest,False
+include-places-university-mvi_3375,university,train,videos/university/MVI_3375.MOV,66,40,0.00696,True,0.9624,True,31,False,23,True,0.9762,True,31,True,23,hands_at_rest,False
+include-places-university-mvi_3376,university,train,videos/university/MVI_3376.MOV,53,32,0.0072,True,0.8972,True,28,True,23,True,0.9587,True,28,True,23,manual,False
+include-places-university-mvi_3377,university,train,videos/university/MVI_3377.MOV,57,34,0.01808,True,0.9695,True,26,True,23,True,0.9745,True,26,True,23,manual,False
+include-places-university-mvi_3378,university,train,videos/university/MVI_3378.MOV,61,37,0.01194,True,0.7024,True,25,True,20,True,0.9745,True,25,True,20,hands_at_rest,False
+include-places-university-mvi_3464,university,train,videos/university/MVI_3464.MOV,48,29,0.0142,True,0.9092,True,28,False,21,True,0.9318,True,28,True,21,manual,False
+include-places-university-mvi_3465,university,test,videos/university/MVI_3465.MOV,55,33,0.01538,True,0.9515,True,33,True,25,True,0.9136,True,33,True,25,hands_at_rest,False
+include-places-university-mvi_3466,university,train,videos/university/MVI_3466.MOV,43,26,0.03833,True,0.9483,True,26,True,22,True,0.9809,True,26,True,22,manual,False
+include-places-university-mvi_3467,university,test,videos/university/MVI_3467.MOV,67,40,0.00959,False,0.2775,False,35,False,28,True,0.6935,True,35,True,28,manual,False
+include-places-university-mvi_3543,university,train,videos/university/MVI_3543.MOV,44,26,0.1328,True,0.7774,False,23,False,17,True,0.9864,True,23,True,17,manual,False
+include-places-university-mvi_3544,university,test,videos/university/MVI_3544.MOV,42,25,0.16257,False,0.874,False,20,False,11,True,0.9586,True,20,True,11,hands_at_rest,False
+include-places-university-mvi_3545,university,train,videos/university/MVI_3545.MOV,46,28,0.03262,True,0.8968,True,23,False,15,True,0.9823,True,23,True,15,hands_at_rest,False
+include-places-university-mvi_3546,university,train,videos/university/MVI_3546.MOV,49,29,0.28882,True,0.8627,False,23,False,16,True,0.9747,True,23,False,16,hands_at_rest,False
+include-places-university-mvi_3622,university,train,videos/university/MVI_3622.MOV,49,29,0.04841,True,0.958,False,23,False,13,True,0.9791,True,23,True,13,hands_at_rest,False
+include-places-university-mvi_3623,university,val,videos/university/MVI_3623.MOV,46,28,0.05587,True,0.9385,True,25,True,16,True,0.9538,True,25,True,16,manual,False
+include-places-university-mvi_3624,university,train,videos/university/MVI_3624.MOV,43,26,0.03217,True,0.8191,False,22,False,14,True,0.9739,True,22,False,14,hands_at_rest,False
+include-places-university-mvi_3625,university,train,videos/university/MVI_3625.MOV,44,26,0.09035,True,0.8304,True,22,False,13,True,0.9801,True,22,False,13,hands_at_rest,False
+include-places-library-mvi_3311,library,val,videos/library/MVI_3311.MOV,75,45,0.06158,True,0.9702,True,40,True,36,True,0.9594,True,40,True,36,hands_at_rest,False
+include-places-library-mvi_3312,library,train,videos/library/MVI_3312.MOV,75,45,0.03959,True,0.9597,True,37,True,37,True,0.976,True,37,True,37,hands_at_rest,False
+include-places-library-mvi_3313,library,train,videos/library/MVI_3313.MOV,72,43,0.0257,True,0.9709,True,38,True,30,True,0.9818,True,38,True,30,hands_at_rest,False
+include-places-library-mvi_3314,library,test,videos/library/MVI_3314.MOV,72,43,0.03358,True,0.9574,True,36,True,26,True,0.9068,True,36,True,26,hands_at_rest,False
+include-places-library-mvi_3389,library,train,videos/library/MVI_3389.MOV,83,50,0.03585,True,0.947,True,39,True,31,True,0.9693,True,39,True,31,hands_at_rest,False
+include-places-library-mvi_3390,library,train,videos/library/MVI_3390.MOV,75,45,0.03166,True,0.9698,True,35,True,27,True,0.9784,True,35,True,27,hands_at_rest,False
+include-places-library-mvi_3391,library,train,videos/library/MVI_3391.MOV,70,42,0.04337,True,0.9766,True,38,True,30,True,0.9814,True,38,True,30,hands_at_rest,False
+include-places-library-mvi_3392,library,train,videos/library/MVI_3392.MOV,70,42,0.04283,True,0.9682,True,38,True,30,True,0.9756,True,38,True,30,hands_at_rest,False
+include-places-library-mvi_3476,library,train,videos/library/MVI_3476.MOV,63,38,0.03115,True,0.97,True,35,True,31,True,0.9764,True,35,True,31,manual,False
+include-places-library-mvi_3477,library,train,videos/library/MVI_3477.MOV,67,40,0.0228,True,0.9703,True,37,True,28,True,0.9752,True,37,True,28,hands_at_rest,False
+include-places-library-mvi_3478,library,train,videos/library/MVI_3478.MOV,64,38,0.03,True,0.9706,True,35,True,31,True,0.9838,True,35,True,31,manual,False
+include-places-library-mvi_3479,library,train,videos/library/MVI_3479.MOV,56,34,0.04336,True,0.9593,True,28,True,25,True,0.983,True,28,True,25,manual,False
+include-places-library-mvi_3556,library,train,videos/library/MVI_3556.MOV,63,38,0.04989,True,0.964,True,16,True,7,True,0.9811,True,16,False,7,hands_at_rest,False
+include-places-library-mvi_3557,library,train,videos/library/MVI_3557.MOV,60,36,0.05679,True,0.9656,True,17,False,13,True,0.982,True,17,False,13,manual,False
+include-places-library-mvi_3558,library,train,videos/library/MVI_3558.MOV,58,35,0.04302,True,0.9678,False,17,False,14,True,0.9822,True,17,False,14,manual,False
+include-places-library-mvi_3559,library,test,videos/library/MVI_3559.MOV,71,43,0.10295,True,0.9579,True,34,True,25,True,0.9584,True,34,True,25,hands_at_rest,False
+include-places-library-mvi_3665,library,test,videos/library/MVI_3665.MOV,76,46,0.05741,True,0.9686,True,40,True,31,True,0.9807,True,40,True,31,hands_at_rest,False
+include-places-library-mvi_3666,library,val,videos/library/MVI_3666.MOV,62,37,0.03696,True,0.9637,True,35,True,31,True,0.9715,True,35,True,31,manual,False
+include-places-library-mvi_3667,library,train,videos/library/MVI_3667.MOV,67,40,0.0297,True,0.963,True,37,True,29,True,0.9766,True,37,True,29,manual,False
+include-places-library-mvi_3668,library,test,videos/library/MVI_3668.MOV,100,60,0.02432,True,0.76,True,45,True,43,True,0.2876,True,45,True,43,manual,False
+include-places-hospital-mvi_3315,hospital,train,videos/hospital/MVI_3315.MOV,81,49,0.02436,True,0.9688,True,26,True,32,True,0.9642,True,26,True,32,hands_at_rest,False
+include-places-hospital-mvi_3316,hospital,train,videos/hospital/MVI_3316.MOV,75,45,0.03376,True,0.9626,True,35,True,25,True,0.9529,True,35,True,25,hands_at_rest,False
+include-places-hospital-mvi_3317,hospital,train,videos/hospital/MVI_3317.MOV,71,43,0.02765,True,0.9652,True,31,True,27,True,0.9642,True,31,True,27,hands_at_rest,False
+include-places-hospital-mvi_3318,hospital,train,videos/hospital/MVI_3318.MOV,72,43,0.01516,True,0.9673,True,29,True,31,True,0.9624,True,29,True,31,hands_at_rest,False
+include-places-hospital-mvi_3397,hospital,train,videos/hospital/MVI_3397.MOV,78,47,0.03922,True,0.963,False,28,False,20,True,0.9639,False,28,False,20,hands_at_rest,False
+include-places-hospital-mvi_3398,hospital,train,videos/hospital/MVI_3398.MOV,70,42,0.04783,True,0.9636,True,29,False,19,True,0.9702,False,29,False,19,hands_at_rest,False
+include-places-hospital-mvi_3399,hospital,train,videos/hospital/MVI_3399.MOV,65,39,0.03901,True,0.961,True,37,False,18,True,0.9648,True,37,False,18,hands_at_rest,False
+include-places-hospital-mvi_3400,hospital,train,videos/hospital/MVI_3400.MOV,71,43,0.03638,True,0.9483,True,26,False,21,True,0.955,True,26,False,21,hands_at_rest,False
+include-places-hospital-mvi_3480,hospital,train,videos/hospital/MVI_3480.MOV,66,40,0.02225,True,0.9676,True,36,True,26,True,0.9637,True,36,True,26,hands_at_rest,False
+include-places-hospital-mvi_3481,hospital,test,videos/hospital/MVI_3481.MOV,69,41,0.02031,True,0.9687,True,37,True,29,True,0.9653,True,37,True,29,hands_at_rest,False
+include-places-hospital-mvi_3482,hospital,train,videos/hospital/MVI_3482.MOV,63,38,0.04388,True,0.9717,True,34,True,31,True,0.9604,True,34,True,31,manual,False
+include-places-hospital-mvi_3483,hospital,test,videos/hospital/MVI_3483.MOV,61,37,0.03512,True,0.9665,True,35,True,30,True,0.959,True,35,True,30,manual,False
+include-places-hospital-mvi_3560,hospital,train,videos/hospital/MVI_3560.MOV,59,35,0.07743,True,0.9653,True,29,True,23,True,0.9586,True,29,True,23,manual,False
+include-places-hospital-mvi_3561,hospital,train,videos/hospital/MVI_3561.MOV,56,34,0.08787,True,0.9593,True,31,True,29,True,0.9709,True,31,True,29,manual,False
+include-places-hospital-mvi_3562,hospital,train,videos/hospital/MVI_3562.MOV,59,35,0.03914,True,0.9636,False,19,True,26,True,0.9621,False,19,True,26,manual,False
+include-places-hospital-mvi_3563,hospital,val,videos/hospital/MVI_3563.MOV,65,39,0.09702,True,0.9085,False,18,False,14,True,0.8392,False,18,False,14,hands_at_rest,False
+include-places-hospital-mvi_3638,hospital,train,videos/hospital/MVI_3638.MOV,65,39,0.07727,True,0.965,True,25,True,23,True,0.9659,False,25,True,23,hands_at_rest,False
+include-places-hospital-mvi_3639,hospital,test,videos/hospital/MVI_3639.MOV,54,32,0.06235,True,0.9651,True,31,True,27,True,0.9554,True,31,True,27,manual,False
+include-places-hospital-mvi_3640,hospital,test,videos/hospital/MVI_3640.MOV,56,34,0.0686,True,0.9625,False,19,False,14,True,0.9585,False,19,False,14,manual,False
+include-places-hospital-mvi_3641,hospital,train,videos/hospital/MVI_3641.MOV,58,35,0.06229,True,0.9667,False,20,True,27,True,0.9611,False,20,True,27,manual,False
+include-pronouns-i-mvi_0001,i,test,videos/i/MVI_0001.MOV,66,40,0.00857,False,0.9687,False,31,False,26,False,0.7796,False,31,False,26,manual,False
+include-pronouns-i-mvi_0002,i,test,videos/i/MVI_0002.MOV,89,53,0.01327,False,0.9812,False,32,False,23,False,0.6638,False,32,False,23,hands_at_rest,False
+include-pronouns-i-mvi_0003,i,train,videos/i/MVI_0003.MOV,52,31,0.01149,False,0.7523,False,21,False,11,True,0.9114,False,21,False,11,hands_at_rest,False
+include-pronouns-i-mvi_0012,i,train,videos/i/MVI_0012.MOV,45,27,0.09748,True,0.9622,True,19,False,10,True,0.9598,True,19,False,10,hands_at_rest,False
+include-pronouns-i-mvi_0013,i,val,videos/i/MVI_0013.MOV,43,26,0.00684,True,0.976,True,20,False,10,True,0.9594,True,20,False,10,hands_at_rest,False
+include-pronouns-i-mvi_0014,i,train,videos/i/MVI_0014.MOV,45,27,0.04437,True,0.9754,True,24,False,16,True,0.9691,True,24,True,16,hands_at_rest,False
+include-pronouns-i-mvi_0064,i,train,videos/i/MVI_0064.MOV,65,39,0.11331,True,0.9539,False,0,False,0,True,0.7607,False,0,False,0,no_segment,False
+include-pronouns-i-mvi_0065,i,test,videos/i/MVI_0065.MOV,71,43,0.05006,True,0.9169,False,0,False,0,True,0.5352,False,0,False,0,no_segment,False
+include-pronouns-i-mvi_0066,i,val,videos/i/MVI_0066.MOV,65,39,0.11496,True,0.9588,False,0,False,0,True,0.9268,False,0,False,0,no_segment,False
+include-pronouns-i-mvi_9878,i,train,videos/i/MVI_9878.MOV,48,29,0.1289,True,0.9406,False,20,False,10,True,0.9736,True,20,False,10,hands_at_rest,False
+include-pronouns-i-mvi_9879,i,train,videos/i/MVI_9879.MOV,53,32,0.01065,True,0.9723,True,20,False,12,True,0.9734,True,20,False,12,hands_at_rest,False
+include-pronouns-i-mvi_9880,i,train,videos/i/MVI_9880.MOV,54,32,0.04512,True,0.9658,True,17,False,10,True,0.9735,True,17,False,10,hands_at_rest,False
+include-pronouns-i-mvi_9881,i,train,videos/i/MVI_9881.MOV,50,30,0.03793,True,0.9633,False,0,False,0,True,0.973,False,0,False,0,hands_at_rest,False
+include-pronouns-i-mvi_9918,i,train,videos/i/MVI_9918.MOV,83,50,0.02008,True,0.9139,False,36,False,28,True,0.8871,True,36,True,28,hands_at_rest,False
+include-pronouns-i-mvi_9919,i,train,videos/i/MVI_9919.MOV,81,49,0.03524,True,0.9353,True,23,True,15,True,0.9335,True,23,True,15,hands_at_rest,False
+include-pronouns-i-mvi_9920,i,test,videos/i/MVI_9920.MOV,80,48,0.02051,True,0.8888,False,25,True,30,True,0.9304,True,25,True,30,hands_at_rest,False
+include-pronouns-i-mvi_9922,i,train,videos/i/MVI_9922.MOV,68,41,0.01521,True,0.9264,False,34,True,39,True,0.926,True,34,True,39,manual,False
+include-pronouns-i-mvi_9957,i,train,videos/i/MVI_9957.MOV,46,28,0.01699,True,0.9686,True,23,False,13,True,0.9404,True,23,False,13,hands_at_rest,False
+include-pronouns-i-mvi_9958,i,train,videos/i/MVI_9958.MOV,47,28,0.02659,True,0.9674,True,25,True,17,True,0.9718,True,25,True,17,hands_at_rest,False
+include-pronouns-i-mvi_9959,i,train,videos/i/MVI_9959.MOV,50,30,0.02933,True,0.9733,True,26,False,17,True,0.9686,True,26,True,17,hands_at_rest,False
+include-pronouns-i-mvi_9995,i,train,videos/i/MVI_9995.MOV,74,44,0.01785,True,0.7076,True,29,True,25,False,0.6505,False,29,False,25,manual,False
+include-pronouns-you-mvi_0015,you,train,videos/you/MVI_0015.MOV,46,28,0.02928,True,0.9859,True,17,True,8,True,0.9732,False,17,False,8,hands_at_rest,False
+include-pronouns-you-mvi_0016,you,train,videos/you/MVI_0016.MOV,56,34,0.02591,True,0.9702,True,17,True,8,True,0.9878,False,17,False,8,hands_at_rest,False
+include-pronouns-you-mvi_0017,you,test,videos/you/MVI_0017.MOV,48,29,0.01735,True,0.9877,True,17,True,8,True,0.8245,False,17,False,8,hands_at_rest,False
+include-pronouns-you-mvi_0067,you,train,videos/you/MVI_0067.MOV,63,38,0.10369,True,0.9794,True,19,True,10,True,0.978,False,19,False,10,hands_at_rest,False
+include-pronouns-you-mvi_0068,you,val,videos/you/MVI_0068.MOV,63,38,0.05802,True,0.9827,True,20,False,11,True,0.9637,False,20,False,11,hands_at_rest,False
+include-pronouns-you-mvi_0069,you,train,videos/you/MVI_0069.MOV,64,38,0.0655,True,0.9832,True,19,True,13,True,0.9817,False,19,False,13,hands_at_rest,False
+include-pronouns-you-mvi_9885,you,train,videos/you/MVI_9885.MOV,42,25,0.05445,True,0.9762,True,16,True,7,True,0.9559,True,16,False,7,hands_at_rest,False
+include-pronouns-you-mvi_9886,you,test,videos/you/MVI_9886.MOV,45,27,0.07147,True,0.9867,False,0,False,0,False,0.3284,False,0,False,0,no_segment,False
+include-pronouns-you-mvi_9887,you,train,videos/you/MVI_9887.MOV,46,28,0.08362,True,0.9809,True,16,True,8,True,0.9861,False,16,False,8,hands_at_rest,False
+include-pronouns-you-mvi_9888,you,train,videos/you/MVI_9888.MOV,39,23,0.05754,True,0.9796,True,17,True,7,True,0.9776,False,17,False,7,hands_at_rest,False
+include-pronouns-you-mvi_9923,you,test,videos/you/MVI_9923.MOV,68,41,0.00714,True,0.9618,True,35,True,32,True,0.9496,True,35,True,32,manual,False
+include-pronouns-you-mvi_9924,you,test,videos/you/MVI_9924.MOV,92,55,0.01032,True,0.8856,True,40,True,38,True,0.9426,False,40,False,38,hands_at_rest,False
+include-pronouns-you-mvi_9925,you,val,videos/you/MVI_9925.MOV,83,50,0.00926,True,0.9075,True,40,True,37,True,0.9696,True,40,True,37,manual,False
+include-pronouns-you-mvi_9926,you,train,videos/you/MVI_9926.MOV,88,53,0.00736,True,0.9221,True,43,True,36,True,0.9782,True,43,True,36,hands_at_rest,False
+include-pronouns-you-mvi_9960,you,train,videos/you/MVI_9960.MOV,48,29,0.02919,True,0.9748,True,17,True,12,True,0.9851,True,17,False,12,hands_at_rest,False
+include-pronouns-you-mvi_9961,you,train,videos/you/MVI_9961.MOV,48,29,0.01067,True,0.9683,True,22,True,13,True,0.9835,True,22,False,13,hands_at_rest,False
+include-pronouns-you-mvi_9962,you,train,videos/you/MVI_9962.MOV,43,26,0.04114,True,0.9811,True,19,False,10,True,0.9863,True,19,False,10,hands_at_rest,False
+include-pronouns-you-mvi_9996,you,train,videos/you/MVI_9996.MOV,68,41,0.01629,False,0.6037,True,16,False,25,True,0.9683,False,16,False,25,manual,False
+include-pronouns-you-mvi_9997,you,train,videos/you/MVI_9997.MOV,64,38,0.01532,False,0.7321,False,29,False,23,True,0.9598,False,29,False,23,manual,False
+include-pronouns-you-mvi_9998,you,train,videos/you/MVI_9998.MOV,69,41,0.02081,True,0.4809,False,26,False,25,True,0.9594,False,26,False,25,manual,False
+include-pronouns-you-mvi_9999,you,train,videos/you/MVI_9999.MOV,71,43,0.02273,True,0.9754,True,28,True,25,True,0.9596,False,28,False,25,manual,False
+include-pronouns-he-mvi_0005,he,test,videos/he/MVI_0005.MOV,75,45,0.00899,False,0.5704,False,40,False,35,True,0.9632,True,40,True,35,manual,False
+include-pronouns-he-mvi_0006,he,train,videos/he/MVI_0006.MOV,79,47,0.01504,True,0.9711,True,41,True,34,True,0.9831,True,41,True,34,manual,False
+include-pronouns-he-mvi_0007,he,train,videos/he/MVI_0007.MOV,75,45,0.01355,True,0.96,True,38,True,30,True,0.9779,True,38,True,30,hands_at_rest,False
+include-pronouns-he-mvi_0008,he,train,videos/he/MVI_0008.MOV,70,42,0.02194,True,0.9645,True,34,True,25,True,0.9828,True,34,True,25,hands_at_rest,False
+include-pronouns-he-mvi_0018,he,test,videos/he/MVI_0018.MOV,42,25,0.04866,True,0.9383,True,23,True,18,True,0.8627,True,23,True,18,manual,False
+include-pronouns-he-mvi_0019,he,train,videos/he/MVI_0019.MOV,57,34,0.03488,True,0.9534,True,29,True,23,True,0.9716,True,29,True,23,manual,False
+include-pronouns-he-mvi_0020,he,test,videos/he/MVI_0020.MOV,53,32,0.01648,True,0.9595,True,28,True,19,True,0.9416,True,28,True,19,hands_at_rest,False
+include-pronouns-he-mvi_0070,he,train,videos/he/MVI_0070.MOV,72,43,0.03148,True,0.8711,True,30,False,20,True,0.9594,False,30,False,20,hands_at_rest,False
+include-pronouns-he-mvi_0071,he,val,videos/he/MVI_0071.MOV,78,47,0.0411,True,0.9198,True,32,True,22,True,0.9805,True,32,False,22,hands_at_rest,False
+include-pronouns-he-mvi_0072,he,train,videos/he/MVI_0072.MOV,78,47,0.07468,True,0.9304,True,34,True,25,True,0.9774,True,34,False,25,hands_at_rest,False
+include-pronouns-he-mvi_9889,he,train,videos/he/MVI_9889.MOV,49,29,0.02559,True,0.9521,True,23,False,15,True,0.9759,True,23,False,15,hands_at_rest,False
+include-pronouns-he-mvi_9890,he,train,videos/he/MVI_9890.MOV,54,32,0.02844,True,0.9497,True,28,True,19,True,0.9848,True,28,False,19,hands_at_rest,False
+include-pronouns-he-mvi_9891,he,train,videos/he/MVI_9891.MOV,51,31,0.02449,True,0.94,True,26,True,17,True,0.9695,True,26,False,17,hands_at_rest,False
+include-pronouns-he-mvi_9892,he,train,videos/he/MVI_9892.MOV,50,30,0.05285,True,0.9431,True,26,False,16,True,0.9702,True,26,False,16,hands_at_rest,False
+include-pronouns-he-mvi_9927,he,train,videos/he/MVI_9927.MOV,95,57,0.00785,True,0.9288,True,43,True,39,True,0.9766,True,43,True,39,hands_at_rest,False
+include-pronouns-he-mvi_9928,he,train,videos/he/MVI_9928.MOV,92,55,0.03106,True,0.9532,True,46,True,47,True,0.9683,True,46,True,47,manual,False
+include-pronouns-he-mvi_9930,he,train,videos/he/MVI_9930.MOV,76,46,0.02994,True,0.9565,True,41,True,39,True,0.9695,True,41,True,39,manual,False
+include-pronouns-he-mvi_9931,he,train,videos/he/MVI_9931.MOV,86,52,0.01849,True,0.9526,True,46,True,40,True,0.9788,True,46,True,40,manual,False
+include-pronouns-he-mvi_9963,he,test,videos/he/MVI_9963.MOV,51,31,0.05825,True,0.8424,False,29,False,25,True,0.9207,True,29,True,25,manual,False
+include-pronouns-he-mvi_9964,he,val,videos/he/MVI_9964.MOV,61,37,0.00916,True,0.9417,True,35,True,27,True,0.9327,True,35,False,27,hands_at_rest,False
+include-pronouns-he-mvi_9965,he,train,videos/he/MVI_9965.MOV,56,34,0.01458,True,0.9416,True,32,False,27,True,0.9781,True,32,True,27,manual,False
+include-pronouns-she-mvi_0009,she,val,videos/she/MVI_0009.MOV,74,44,0.01456,True,0.9675,True,32,True,29,True,0.9663,True,32,True,29,manual,False
+include-pronouns-she-mvi_0010,she,train,videos/she/MVI_0010.MOV,80,48,0.02474,True,0.9663,True,35,True,30,True,0.9735,True,35,True,30,hands_at_rest,False
+include-pronouns-she-mvi_0011,she,train,videos/she/MVI_0011.MOV,77,46,0.01314,True,0.9663,True,33,True,23,True,0.9751,True,33,True,23,hands_at_rest,False
+include-pronouns-she-mvi_0012,she,train,videos/she/MVI_0012.MOV,81,49,0.02409,True,0.9578,True,38,True,32,True,0.9788,True,38,True,32,manual,False
+include-pronouns-she-mvi_0021,she,train,videos/she/MVI_0021.MOV,41,25,0.00902,True,0.919,True,23,True,19,True,0.9626,True,23,True,19,manual,False
+include-pronouns-she-mvi_0022,she,test,videos/she/MVI_0022.MOV,50,30,0.03398,True,0.9407,True,27,True,19,True,0.8975,True,27,True,19,hands_at_rest,False
+include-pronouns-she-mvi_0023,she,test,videos/she/MVI_0023.MOV,51,31,0.04869,True,0.9415,True,28,True,19,True,0.7207,True,28,True,19,manual,False
+include-pronouns-she-mvi_0073,she,train,videos/she/MVI_0073.MOV,74,44,0.07475,True,0.9506,True,32,True,23,True,0.9684,True,32,False,23,hands_at_rest,False
+include-pronouns-she-mvi_0074,she,train,videos/she/MVI_0074.MOV,72,43,0.08834,True,0.9505,True,33,True,23,True,0.9719,True,33,False,23,hands_at_rest,False
+include-pronouns-she-mvi_0075,she,train,videos/she/MVI_0075.MOV,68,41,0.10419,True,0.9294,True,30,True,20,True,0.9658,True,30,False,20,hands_at_rest,False
+include-pronouns-she-mvi_9893,she,train,videos/she/MVI_9893.MOV,48,29,0.0589,True,0.9491,True,23,True,13,True,0.9672,True,23,False,13,hands_at_rest,False
+include-pronouns-she-mvi_9894,she,train,videos/she/MVI_9894.MOV,49,29,0.03163,True,0.9561,False,21,False,11,True,0.9306,False,21,False,11,hands_at_rest,False
+include-pronouns-she-mvi_9895,she,train,videos/she/MVI_9895.MOV,54,32,0.065,True,0.9542,True,23,True,14,True,0.9802,True,23,True,14,hands_at_rest,False
+include-pronouns-she-mvi_9896,she,val,videos/she/MVI_9896.MOV,51,31,0.03546,True,0.9166,True,21,False,11,True,0.9753,True,21,False,11,hands_at_rest,False
+include-pronouns-she-mvi_9932,she,train,videos/she/MVI_9932.MOV,109,65,0.01893,True,0.9502,True,45,True,37,True,0.9678,True,45,True,37,hands_at_rest,False
+include-pronouns-she-mvi_9933,she,test,videos/she/MVI_9933.MOV,94,56,0.01839,True,0.9482,True,43,True,37,True,0.9761,True,43,True,37,hands_at_rest,False
+include-pronouns-she-mvi_9934,she,train,videos/she/MVI_9934.MOV,88,53,0.01418,True,0.9586,True,47,True,38,True,0.978,True,47,True,38,hands_at_rest,False
+include-pronouns-she-mvi_9935,she,train,videos/she/MVI_9935.MOV,97,58,0.01211,True,0.9627,True,45,True,43,True,0.9744,True,45,True,43,hands_at_rest,False
+include-pronouns-she-mvi_9966,she,train,videos/she/MVI_9966.MOV,48,29,0.04293,True,0.962,True,26,True,20,True,0.9554,True,26,True,20,manual,False
+include-pronouns-she-mvi_9967,she,train,videos/she/MVI_9967.MOV,51,31,0.0216,True,0.96,True,28,True,22,True,0.9749,True,28,True,22,manual,False
+include-pronouns-she-mvi_9968,she,test,videos/she/MVI_9968.MOV,54,32,0.04757,True,0.931,True,28,True,22,True,0.9786,True,28,True,22,manual,False
+include-pronouns-we-mvi_0017,we,train,videos/we/MVI_0017.MOV,83,50,0.03476,True,0.9713,True,40,True,36,True,0.9673,True,40,True,36,manual,False
+include-pronouns-we-mvi_0018,we,test,videos/we/MVI_0018.MOV,81,49,0.02782,True,0.9702,True,43,True,34,True,0.9763,True,43,True,34,hands_at_rest,False
+include-pronouns-we-mvi_0019,we,train,videos/we/MVI_0019.MOV,83,50,0.01713,True,0.9617,True,43,True,35,True,0.9627,True,43,True,35,hands_at_rest,False
+include-pronouns-we-mvi_0020,we,val,videos/we/MVI_0020.MOV,79,47,0.0365,True,0.9674,True,40,True,35,True,0.9625,True,40,True,35,hands_at_rest,False
+include-pronouns-we-mvi_0027,we,train,videos/we/MVI_0027.MOV,51,31,0.03212,True,0.9629,True,31,True,25,True,0.9702,True,31,True,25,manual,False
+include-pronouns-we-mvi_0028,we,train,videos/we/MVI_0028.MOV,57,34,0.04912,True,0.9694,True,27,True,23,True,0.9804,True,27,True,23,manual,False
+include-pronouns-we-mvi_0029,we,test,videos/we/MVI_0029.MOV,62,37,0.05731,True,0.8407,True,26,True,17,True,0.8306,True,26,True,17,hands_at_rest,False
+include-pronouns-we-mvi_0079,we,test,videos/we/MVI_0079.MOV,72,43,0.05076,True,0.9559,True,31,True,28,True,0.9751,True,31,True,28,hands_at_rest,False
+include-pronouns-we-mvi_0080,we,train,videos/we/MVI_0080.MOV,73,44,0.09983,True,0.9572,False,0,False,10,True,0.9739,False,0,False,10,hands_at_rest,False
+include-pronouns-we-mvi_0081,we,train,videos/we/MVI_0081.MOV,76,46,0.11145,True,0.956,False,0,False,14,True,0.9694,False,0,False,14,hands_at_rest,False
+include-pronouns-we-mvi_9901,we,train,videos/we/MVI_9901.MOV,47,28,0.04106,True,0.9654,True,20,False,12,True,0.9732,True,20,False,12,hands_at_rest,False
+include-pronouns-we-mvi_9902,we,train,videos/we/MVI_9902.MOV,54,32,0.03547,True,0.9602,True,26,True,17,True,0.9738,True,26,True,17,hands_at_rest,False
+include-pronouns-we-mvi_9903,we,train,videos/we/MVI_9903.MOV,54,32,0.03559,True,0.9559,True,22,False,13,True,0.9681,True,22,True,13,hands_at_rest,False
+include-pronouns-we-mvi_9904,we,train,videos/we/MVI_9904.MOV,57,34,0.04528,True,0.9536,True,22,False,13,True,0.9797,True,22,True,13,hands_at_rest,False
+include-pronouns-we-mvi_9940,we,train,videos/we/MVI_9940.MOV,77,46,0.02749,True,0.959,True,40,True,31,True,0.9786,True,40,True,31,manual,False
+include-pronouns-we-mvi_9941,we,test,videos/we/MVI_9941.MOV,83,50,0.01435,True,0.948,True,44,True,37,True,0.9813,True,44,True,37,hands_at_rest,False
+include-pronouns-we-mvi_9942,we,train,videos/we/MVI_9942.MOV,78,47,0.02886,True,0.9522,True,43,True,35,True,0.9707,True,43,True,35,hands_at_rest,False
+include-pronouns-we-mvi_9943,we,train,videos/we/MVI_9943.MOV,89,53,0.031,True,0.9523,True,41,True,37,True,0.966,True,41,True,37,hands_at_rest,False
+include-pronouns-we-mvi_9972,we,train,videos/we/MVI_9972.MOV,53,32,0.04721,True,0.956,True,32,True,26,True,0.9657,True,32,True,26,manual,False
+include-pronouns-we-mvi_9973,we,val,videos/we/MVI_9973.MOV,46,28,0.05148,True,0.963,True,22,True,25,True,0.9737,True,22,True,25,manual,False
+include-pronouns-we-mvi_9974,we,train,videos/we/MVI_9974.MOV,48,29,0.07799,True,0.9545,True,28,True,26,True,0.9747,True,28,True,26,manual,False
