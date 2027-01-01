@@ -1,0 +1,25 @@
+{
+  "audited_utc": "2027-01-01T16:03:45Z",
+  "commit": "722581e",
+  "repo": "Exploration-Lab/iSign",
+  "colab_ssd_free_gb": 120.46,
+  "total_size_gb": 228.14,
+  "poses_total_gb": 170.24,
+  "videos_total_gb": 57.90,
+  "files": {
+    "iSign-poses_v1.1_part_aa": 48.32,
+    "iSign-poses_v1.1_part_ab": 48.32,
+    "iSign-poses_v1.1_part_ac": 48.32,
+    "iSign-poses_v1.1_part_ad": 25.28,
+    "iSign-videos_v1.1_part_aa": 32.21,
+    "iSign-videos_v1.1_part_ab": 25.69,
+    "iSign_v1.1.csv": 0.01
+  },
+  "access_status": {
+    "README.md": "public_ok",
+    "iSign_v1.1.csv": "403_GatedRepoError_terms_not_accepted_yet",
+    "facebook/dinov3-vitb16-pretrain-lvd1689m": "403_gated_manual",
+    "facebook/dinov2-base": "public_ok"
+  },
+  "action_required": "User must click Agree and access repository on https://huggingface.co/datasets/Exploration-Lab/iSign using the HF account owning HF_TOKEN. Because total size (228.14 GB) exceeds Colab SSD (120.46 GB), download videos (57.90 GB) or stage pose archives incrementally / via Google Drive."
+}
