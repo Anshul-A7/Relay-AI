@@ -299,6 +299,9 @@ def main() -> None:
     p.add_argument("--save-every-steps", type=int, default=None)
     p.add_argument("--max-steps", type=int, default=0, help="Optional hard cap on optimizer steps (0 = disabled); useful for benchmark/resume tests")
     p.add_argument("--precision", choices=("auto", "bf16", "fp32", "fp16"), default="auto", help="auto selects bf16 when hardware supports it, else fp32 to prevent FLAN-T5 fp16 NaN overflow on T4")
+    p.add_argument("--contrastive-weight", type=float, default=0.50, help="Symmetric InfoNCE pose<->FLAN-T5 alignment weight to prevent output collapse")
+    p.add_argument("--freeze-decoder-epochs", type=int, default=0, help="Optional initial epochs freezing FLAN-T5 weights to align pose encoder first")
+    p.add_argument("--export-dir", default="", help="Optional path to export backend-loadable candidate bundle")
     p.add_argument("--num-workers", type=int, default=None)
     p.add_argument("--cache-dir", default="data/cache/glosl_pose")
     p.add_argument("--cache-max-gb", type=float, default=8.0)
@@ -562,6 +565,13 @@ def main() -> None:
     local_every_seconds = float(ckpt_cfg.get("local_every_seconds", 300))
     remote_every_seconds = float(ckpt_cfg.get("remote_every_seconds", 600))
     for ep in range(start_ep, args.epochs):
+        dec_unfrozen = ep >= args.freeze_decoder_epochs
+        if raw_model.t5 is not None:
+            for pname, pval in raw_model.t5.named_parameters():
+                if dec_unfrozen and cfg.freeze_decoder_embeddings and pname.startswith("shared."):
+                    pval.requires_grad = False
+                else:
+                    pval.requires_grad = dec_unfrozen
         ep_cursor = consumed if ep == start_ep else 0
         if isinstance(tr_ds, GloSLIndexedDataset):
             base_sampler: Sampler[int] = ShardBlockResumableSampler(
@@ -596,9 +606,14 @@ def main() -> None:
                 if amp_dtype_opt is not None else nullcontext()
             )
             with amp_context:
-                out = model(lengths=lens, pose=poses, pose_schema=SCHEMA_GLOSL_543, timestamps=ts, labels=labels)
+                out = model(
+                    lengths=lens, pose=poses, pose_schema=SCHEMA_GLOSL_543, timestamps=ts, labels=labels,
+                    compute_contrastive=(args.contrastive_weight > 0),
+                )
                 logits = out["translation_logits"]
-                loss, _ = compute_quality_weighted_translation_loss(logits, labels, qw, label_smoothing=0.05, validate_values=False)
+                t_loss, _ = compute_quality_weighted_translation_loss(logits, labels, qw, label_smoothing=0.05, validate_values=False)
+                c_loss = out.get("contrastive_loss", t_loss.new_zeros(()))
+                loss = t_loss + args.contrastive_weight * c_loss
                 scaled_loss = loss / args.accum
             sync_ctx = model.no_sync() if (is_ddp and (accum_cnt + 1) < args.accum) else nullcontext()
             with sync_ctx:
@@ -620,6 +635,15 @@ def main() -> None:
                 opt.zero_grad(set_to_none=True)
                 accum_cnt = 0
                 global_step += 1
+                if is_main and (global_step % 25 == 0 or global_step == 1):
+                    cos_v = raw_model.encoder_cosine_sim_offdiag(out["memory"], out["enc_pad"])
+                    print(
+                        f"[RMCII-FULL] ep={ep+1}/{args.epochs} step={global_step}/{total_steps} "
+                        f"dec_unfrozen={dec_unfrozen} t_loss={float(t_loss.detach()):.4f} "
+                        f"c_loss={float(c_loss.detach()):.4f} enc_cos={cos_v:.3f} "
+                        f"elapsed={time.monotonic()-t0:.1f}s",
+                        flush=True,
+                    )
                 now_mono = time.monotonic()
                 max_steps_hit = args.max_steps > 0 and global_step >= args.max_steps
                 local_due = (
@@ -832,18 +856,25 @@ def main() -> None:
                 hyps.extend(tok.batch_decode(gen, skip_special_tokens=True))
         metrics = compute_generation_metrics(refs, hyps)
         raw_model.trained_heads["translation"] = True
+        samples = [{"ref": r, "hyp": h} for r, h in list(zip(refs, hyps, strict=True))[:5]]
         summary = {
             "run_id": args.run_id, "mode": mode_tag, "training_stage": "glosl_pose_only_pose_to_text_pretraining",
             "rgb_enabled": False, "isign_enabled": False, "backend": backend_name, "world_size": world_size,
             "global_step": global_step, "best_dev_teacher_forced_loss": best_val,
             "best_model_epoch": int(best_state["epoch"]),
+            "contrastive_weight": args.contrastive_weight,
+            "freeze_decoder_epochs": args.freeze_decoder_epochs,
             "rights_lane": "research_noncommercial",
             "promotion_state": "candidate_not_promoted",
             "head_status": raw_model.head_status(),
             "metrics_dev": metrics,
+            "sample_generations": samples,
             "created_utc": datetime.now(timezone.utc).isoformat(),
         }
         (run_dir / "eval_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        if args.export_dir:
+            from .train_multimodal import export_candidate_bundle
+            export_candidate_bundle(run_dir, cfg, [], summary, best_state, Path(args.export_dir))
         print(f"[RMCII-FULL] DONE {json.dumps(summary)}", flush=True)
     if is_ddp:
         dist.barrier()
