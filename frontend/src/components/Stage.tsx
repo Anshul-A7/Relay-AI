@@ -1,7 +1,7 @@
 "use client";
-import { Camera } from "lucide-react";
+import { Camera, Captions, CaptionsOff, Maximize2, Minimize2, Volume2, VolumeX } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import type { Hint, Point, Points } from "@/lib/protocol";
 import { RIBBON, type SessionState } from "@/lib/session";
@@ -25,19 +25,36 @@ const FACE = [
   [18, 20], [20, 19], [19, 21], [21, 18],
 ] as const;
 
-export default function Stage({ state, videoRef, status, tone, children }:
-  { state: SessionState; videoRef: RefObject<HTMLVideoElement | null>; status: string; tone: string; children: ReactNode }) {
+export default function Stage({
+  state, videoRef, status, tone, caption, captionFinal,
+  showCaptions = true, onToggleCaptions, speakingEnabled = true, onToggleSpeaking, onSilence, children,
+}: {
+  state: SessionState; videoRef: RefObject<HTMLVideoElement | null>; status: string; tone: string;
+  caption?: string; captionFinal?: boolean;
+  showCaptions?: boolean; onToggleCaptions?: () => void;
+  speakingEnabled?: boolean; onToggleSpeaking?: () => void; onSilence?: () => void;
+  children: ReactNode;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pointsRef = useRef<Points | null>(state.points);
+  const [expanded, setExpanded] = useState(false);
   const live = state.connection === "live" || state.connection === "paused" || state.connection === "reconnecting";
+  const words = showCaptions ? (caption ?? "").trim().split(/\s+/).filter(Boolean) : [];
 
   pointsRef.current = state.points;
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setExpanded(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [expanded]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const video = videoRef.current;
     if (canvas) paint(canvas, video?.videoWidth || 640, video?.videoHeight || 480, state.points);
-  }, [state.points, videoRef]);
+  }, [state.points, videoRef, expanded]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -51,7 +68,7 @@ export default function Stage({ state, videoRef, status, tone, children }:
   }, [videoRef]);
 
   return (
-    <div className="stage">
+    <div className={`stage${expanded ? " expanded" : ""}${words.length ? " has-caption" : ""}`}>
       <video ref={videoRef} playsInline muted aria-label="Your camera, mirrored" />
       <canvas ref={canvasRef} aria-hidden="true" />
       {!live && (
@@ -66,7 +83,67 @@ export default function Stage({ state, videoRef, status, tone, children }:
         </div>
       )}
       <span className={`status badge ${tone}`} role="status">{status}</span>
-      {state.connection === "live" && state.roundTripMs > 0 && <span className="status speed">{Math.round(state.roundTripMs)} ms</span>}
+      <div className="top-right">
+        {state.connection === "live" && state.roundTripMs > 0 && <span className="status speed">{Math.round(state.roundTripMs)} ms</span>}
+        {onToggleCaptions && (
+          <button
+            type="button"
+            className="expand-btn"
+            aria-label={showCaptions ? "Hide video captions" : "Show video captions"}
+            title={showCaptions ? "Hide captions" : "Show captions"}
+            onClick={onToggleCaptions}
+          >
+            {showCaptions ? <Captions size={16} /> : <CaptionsOff size={16} />}
+          </button>
+        )}
+        {onToggleSpeaking && (
+          <button
+            type="button"
+            className="expand-btn"
+            aria-label={speakingEnabled ? "Mute spoken output" : "Unmute spoken output"}
+            title={speakingEnabled ? "Stop speaking / Mute" : "Enable speaking"}
+            onClick={() => {
+              if (speakingEnabled) onSilence?.();
+              onToggleSpeaking();
+            }}
+          >
+            {speakingEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          </button>
+        )}
+        <button
+          type="button"
+          className="expand-btn"
+          aria-label={expanded ? "Exit full camera" : "Expand to full camera"}
+          title={expanded ? "Exit full camera (Esc)" : "Expand to full camera"}
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+        </button>
+      </div>
+      <AnimatePresence mode="wait">
+        {words.length > 0 && (
+          <motion.div
+            key={caption}
+            className="stage-caption"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ duration: 0.16 }}
+          >
+            {words.map((w, idx) => (
+              <span
+                key={`${idx}-${w}`}
+                className={`cap-word${idx === words.length - 1 ? " active" : ""}`}
+                data-final={captionFinal ? "true" : "false"}
+              >
+                {w}
+              </span>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
       <AnimatePresence mode="wait">
         {live && state.hint && (
           <motion.span key={state.hint} className={`status hint ${state.hint === "ok" ? "good" : "warn"}`}
@@ -102,8 +179,8 @@ function paint(canvas: HTMLCanvasElement, videoW: number, videoH: number, frame:
   ctx.clearRect(0, 0, cssW, cssH);
   if (!frame) return;
 
-  // Match the exact <video> object-fit: contain box so landmarks lock pixel-exact onto every feature.
-  const scale = Math.min(cssW / videoW, cssH / videoH);
+  // Match the exact <video> object-fit: cover box so landmarks stay pixel-locked with zero letterbox bars.
+  const scale = Math.max(cssW / videoW, cssH / videoH);
   const drawW = videoW * scale;
   const drawH = videoH * scale;
   const ox = (cssW - drawW) / 2;

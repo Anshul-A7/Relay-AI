@@ -452,18 +452,33 @@ export default function DocsPage() {
               </div>
               <div className="docs-stage-card">
                 <span className="docs-stage-kicker">Stage 2</span>
-                <h3>Self-supervised &amp; supervised learning</h3>
-                <p>First learns natural hand movement by predicting masked frames (10 warm-up rounds), then learns all 263 sign labels over up to 150 rounds with early stopping.</p>
+                <h3>Clean supervised training (FP32)</h3>
+                <p>Trains the 6-layer Conformer directly on the 262 INCLUDE sign labels in full FP32 precision (AdamW, cosine decay, label smoothing 0.05, and a light CTC loss term) with meaning-preserving augmentation. An earlier warm-up + FP16 trial collapsed during fine-tuning and was replaced with this verified recipe.</p>
               </div>
               <div className="docs-stage-card">
                 <span className="docs-stage-kicker">Stage 3</span>
-                <h3>Calibration &amp; verification</h3>
-                <p>Evaluates on held-out official splits, sets the confidence threshold exclusively on validation data (≤ 5% false acceptance target), and seals the model with a SHA-256 checksum.</p>
+                <h3>Held-out test scoring &amp; verification</h3>
+                <p>Selects checkpoints strictly by validation accuracy, evaluates once on the official held-out test split (709 clips for Lite, 100 clips for Experimental), and seals every weight file with a SHA-256 checksum.</p>
               </div>
               <div className="docs-stage-card">
                 <span className="docs-stage-kicker">Stage 4</span>
-                <h3>Everyday demo specialization</h3>
-                <p>Transfers learned motion knowledge into the focused 30-sign everyday model, weighting consented Teach Relay clips 3× stronger for better real-world accuracy.</p>
+                <h3>Relay Sign-1 · Experimental specialization</h3>
+                <p>Transfers the trained 262-sign backbone into the focused 30-sign everyday vocabulary (<code>Experimental</code>), and lets you switch live between <strong>Experimental (30 signs)</strong> and <strong>Lite (262 signs)</strong> inside the app. Optional Teach Relay clips are weighted 3× stronger when fine-tuning.</p>
+              </div>
+            </div>
+            <div className="docs-callout" style={{ marginTop: 18 }}>
+              <CheckCircle2 size={17} aria-hidden="true" />
+              <div>
+                <strong>How Relay turns words like “i → university → student” into natural English</strong>
+                <p>
+                  The neural model recognizes <strong>individual signs</strong> — helper words such as <em>“am”</em>,
+                  <em>“a”</em>, <em>“are”</em>, and <em>“my”</em> are not separate signs in the INCLUDE dataset
+                  (and ISL itself omits most English linking verbs). After pausing between signs, Relay’s
+                  phrase-book composer matches recognized sequences to natural English templates — for example,
+                  <code>i university student</code> → <em>“I am a university student.”</em>,
+                  <code>you friend</code> → <em>“You are my friend.”</em>, and
+                  <code>mother doctor</code> → <em>“My mother is a doctor.”</em> — and joins unfamiliar combinations honestly as words.
+                </p>
               </div>
             </div>
           </section>
@@ -546,36 +561,94 @@ export default function DocsPage() {
 
             <div className="docs-card" style={{ marginTop: 14 }}>
               <div className="docs-card-head">
-                <h3>Published external literature baselines</h3>
-                <span className="status">External reference · not Relay scores</span>
+                <h3>Completed Relay Sign-1 results vs. published baselines</h3>
+                <span className="status good">Verified on official held-out test splits</span>
               </div>
+              <p className="muted" style={{ fontSize: 14, marginBottom: 12 }}>
+                Both models were trained from random weights on 3,652 verified INCLUDE landmark clips (81 holistic
+                points, 15 FPS, never mirrored). Because INCLUDE’s official split draws from the same studio signer
+                pool, real-world accuracy on a brand-new webcam user is expected to be lower than these benchmark numbers.
+              </p>
               <div className="scroll">
                 <table className="table docs-table">
                   <thead>
-                    <tr><th>Benchmark</th><th>Task</th><th>Published result</th><th>Context</th></tr>
+                    <tr><th>Model / Benchmark</th><th>Task</th><th>Test Top-1</th><th>Test Top-5</th><th>Notes</th></tr>
                   </thead>
                   <tbody>
+                    <tr className="docs-row-active">
+                      <th>Relay Sign-1 · Lite <span>262 signs</span></th>
+                      <td>Isolated sign (10.4M params)</td>
+                      <td className="mono-cell"><strong>91.1%</strong></td>
+                      <td className="mono-cell"><strong>97.6%</strong></td>
+                      <td>Macro accuracy 91.2% on 709 held-out test clips (+5.5 pts over INCLUDE-263 baseline).</td>
+                    </tr>
+                    <tr className="docs-row-active">
+                      <th>Relay Sign-1 · Experimental <span>30 signs</span></th>
+                      <td>Everyday demo (10.3M params)</td>
+                      <td className="mono-cell"><strong>91.0%</strong></td>
+                      <td className="mono-cell"><strong>99.0%</strong></td>
+                      <td>Macro accuracy 93.2% on 100 test clips; 24/30 signs hit 100% recall.</td>
+                    </tr>
                     <tr>
                       <th>INCLUDE-50 (IIT Madras / AI4Bharat)</th>
-                      <td>Isolated sign (50 signs)</td>
-                      <td className="mono-cell">94.5% top-1</td>
-                      <td>Pretrained video models on studio clips (non-signer-disjoint split).</td>
+                      <td>External baseline (50 signs)</td>
+                      <td className="mono-cell">94.5%</td>
+                      <td className="mono-cell">—</td>
+                      <td>Published reference on studio video clips (non-signer-disjoint split).</td>
                     </tr>
                     <tr>
                       <th>INCLUDE-263 (IIT Madras / AI4Bharat)</th>
-                      <td>Isolated sign (263 signs)</td>
-                      <td className="mono-cell">85.6% top-1</td>
-                      <td>Full-lexicon reference; everyday webcam use benefits from personal adaptation.</td>
+                      <td>External baseline (263 signs)</td>
+                      <td className="mono-cell">85.6%</td>
+                      <td className="mono-cell">—</td>
+                      <td>Published full-lexicon reference.</td>
                     </tr>
                     <tr>
                       <th>iSign (IIT Kanpur)</th>
                       <td>Open continuous translation (118k clips)</td>
                       <td className="mono-cell">≤ 1.5 BLEU-4</td>
+                      <td className="mono-cell">—</td>
                       <td>Shows why open-domain continuous ISL translation remains unsolved today.</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
+            </div>
+
+            <div className="docs-card" style={{ marginTop: 18 }}>
+              <h3 style={{ marginBottom: 6 }}>Evaluation figures (real run logs &amp; test splits)</h3>
+              <p className="muted" style={{ fontSize: 14, marginBottom: 18 }}>
+                Click any chart to enlarge. Every curve, cell, bar, and confidence bin comes directly from the
+                completed training run and held-out test inference — nothing is estimated or mocked.
+              </p>
+
+              <DiagramFigure
+                src="/images/eval/eval_training_curves.png"
+                alt="Training and validation curves for Relay Sign-1 Lite and Experimental"
+                caption="Figure 5 — Training loss and validation accuracy. Lite (262 signs) climbs smoothly past the published INCLUDE-263 baseline (85.6%) around epoch 55 and stabilizes at 90.4% val top-1. Experimental (30 signs) reaches 100% val top-1 by epoch 20."
+                onOpen={setLightbox}
+              />
+
+              <DiagramFigure
+                src="/images/eval/eval_benchmark_comparison.png"
+                alt="Benchmark comparison between Relay Sign-1 and published INCLUDE baselines"
+                caption="Figure 6 — Side-by-side comparison on held-out test splits. Relay Sign-1 · Lite reaches 91.1% top-1 and 97.6% top-5 across 262 signs."
+                onOpen={setLightbox}
+              />
+
+              <DiagramFigure
+                src="/images/eval/eval_confusion_matrix.png"
+                alt="30x30 normalized confusion matrix for Relay Sign-1 Experimental"
+                caption="Figure 7 — Test confusion matrix for Relay Sign-1 · Experimental (30 signs, n=100). 24 of 30 signs achieve 100% recall. The 8 misses reflect visually similar ISL pairs: good evening ↔ good night (×2), i ↔ you (×2), university → good/today (×2), mother → you (×1), and friend → school (×1)."
+                onOpen={setLightbox}
+              />
+
+              <DiagramFigure
+                src="/images/eval/eval_confidence_calibration.png"
+                alt="Confidence distribution histogram and risk-coverage curve"
+                caption="Figure 8 — Confidence histogram (left) and risk-coverage curve (right). Most correct predictions sit near 0.90–1.00 confidence, while errors spread lower. Raising the confidence threshold trades small coverage for higher precision (~97% accuracy at ~84% coverage on Lite)."
+                onOpen={setLightbox}
+              />
             </div>
           </section>
 

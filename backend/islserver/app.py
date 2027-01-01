@@ -5,6 +5,8 @@ import asyncio
 import hmac
 import json
 import logging
+import os
+import urllib.request
 import uuid
 from collections.abc import Callable
 from pathlib import Path
@@ -15,7 +17,7 @@ from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconn
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from islml.features import FEATURE_SCHEMA
 from islml.perception import HolisticPerception
@@ -31,18 +33,79 @@ from .session import Job, Perception, SignerSession
 log = logging.getLogger("islserver")
 
 
-def _load_model(settings: Settings) -> tuple[Any, str]:
-    if not (settings.model_dir / "manifest.json").is_file():
+class ModelSelect(BaseModel):
+    id: str
+
+
+def _model_slots(settings: Settings) -> list[dict[str, Any]]:
+    models_root = settings.model_dir.parent
+    return [
+        {
+            "id": "experimental",
+            "displayName": "Relay Sign-1",
+            "tag": "Experimental",
+            "description": "Focused 30-sign everyday demo model for fast, high-precision live testing.",
+            "dir": models_root / "current",
+        },
+        {
+            "id": "lite",
+            "displayName": "Relay Sign-1",
+            "tag": "Lite",
+            "description": "Full 262-sign INCLUDE vocabulary landmark model trained from random weights.",
+            "dir": models_root / "full",
+        },
+    ]
+
+
+def _download_atomic(url: str, dest: Path) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(dest.suffix + ".tmp")
+    with urllib.request.urlopen(url, timeout=180) as resp, tmp.open("wb") as out:
+        while chunk := resp.read(1 << 16):
+            out.write(chunk)
+    tmp.replace(dest)
+
+
+def _bootstrap_release_models(settings: Settings) -> None:
+    """Download packaged ONNX models from ISL_MODEL_RELEASE_BASE if not bundled locally."""
+    base = (os.environ.get("ISL_MODEL_RELEASE_BASE") or "").strip().rstrip("/")
+    if not base:
+        return
+    models_root = settings.model_dir.parent
+    specs = [
+        (models_root / "current", "experimental"),
+        (models_root / "full", "lite"),
+    ]
+    for folder, prefix in specs:
+        mfile = folder / "manifest.json"
+        ofile = folder / "model.onnx"
+        if mfile.is_file() and ofile.is_file():
+            continue
+        try:
+            log.info("Downloading %s model assets from release...", prefix)
+            _download_atomic(f"{base}/{prefix}.manifest.json", mfile)
+            _download_atomic(f"{base}/{prefix}.onnx", ofile)
+        except Exception as exc:
+            log.warning("Could not fetch optional %s release model: %s", prefix, exc)
+
+
+def _load_model_dir(model_dir: Path, device: str) -> tuple[Any, str]:
+    if not (model_dir / "manifest.json").is_file():
         return None, "No trained sign model is installed."
     try:
-        return Interpreter(settings.model_dir, settings.device), ""
+        return Interpreter(model_dir, device), ""
     except Exception as exc:  # the server must still start and explain why
-        log.exception("model failed to load")
+        log.exception("model failed to load from %s", model_dir)
         return None, f"Model rejected: {exc}"
 
 
-def create_app(settings: Settings, perception_factory: Callable[[], Perception] | None = None,
+def _load_model(settings: Settings) -> tuple[Any, str]:
+    return _load_model_dir(settings.model_dir, settings.device)
+
+
+def create_app(settings: Settings | None = None, perception_factory: Callable[[], Perception] | None = None,
                interpreter: Any = None) -> FastAPI:
+    settings = settings or Settings.from_env()
     app = FastAPI(title="Relay", docs_url="/api/docs", openapi_url="/api/openapi.json")
     if settings.allowed_origins:  # website hosted separately from this service
         app.add_middleware(CORSMiddleware, allow_origins=list(settings.allowed_origins),
@@ -50,6 +113,12 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
                            allow_headers=["content-type", "x-access-token", "authorization"])
     factory = perception_factory or (lambda: HolisticPerception(settings.perception_model))
     perception_ready = perception_factory is not None or settings.perception_model.is_file()
+    _bootstrap_release_models(settings)
+    slots = _model_slots(settings)
+    active_model_id = next(
+        (s["id"] for s in slots if s["dir"].resolve() == settings.model_dir.resolve()),
+        "experimental",
+    )
     model, model_problem = (interpreter, "") if interpreter else _load_model(settings)
     model_lock = asyncio.Lock()
     store = RecordingStore(settings.data_root)
@@ -80,14 +149,76 @@ def create_app(settings: Settings, perception_factory: Callable[[], Perception] 
         return {"auth": accounts is not None, "supabaseUrl": settings.supabase_url if accounts else "",
                 "supabaseKey": settings.supabase_key if accounts else ""}
 
+    def _active_slot() -> dict[str, Any]:
+        return next((s for s in slots if s["id"] == active_model_id), slots[0])
+
     @app.get("/api/model")
     def model_info() -> dict[str, Any]:
+        slot = _active_slot()
         if model is None:
-            return {"installed": False, "reason": model_problem, "featureSchema": FEATURE_SCHEMA}
+            return {"installed": False, "id": slot["id"], "displayName": slot["displayName"],
+                    "tag": slot["tag"], "reason": model_problem, "featureSchema": FEATURE_SCHEMA}
         keys = ("name", "version", "lane", "featureSchema", "capabilities", "threshold", "languages",
                 "metrics", "evaluation")
-        return {"installed": True, **{k: model.manifest.get(k) for k in keys},
+        return {"installed": True, "id": slot["id"], "displayName": slot["displayName"], "tag": slot["tag"],
+                **{k: model.manifest.get(k) for k in keys},
                 "labels": model.manifest.get("labels", []), "device": str(model.device)}
+
+    @app.get("/api/models")
+    def list_models() -> dict[str, Any]:
+        items: list[dict[str, Any]] = []
+        for s in slots:
+            mfile = s["dir"] / "manifest.json"
+            if mfile.is_file():
+                try:
+                    data = json.loads(mfile.read_text("utf-8"))
+                    items.append({
+                        "id": s["id"],
+                        "displayName": s["displayName"],
+                        "tag": s["tag"],
+                        "description": s["description"],
+                        "installed": True,
+                        "active": s["id"] == active_model_id and model is not None,
+                        "name": data.get("name"),
+                        "version": data.get("version"),
+                        "parameters": data.get("parameters"),
+                        "labelCount": len(data.get("labels", [])),
+                        "metrics": data.get("metrics"),
+                        "evaluation": data.get("evaluation"),
+                    })
+                    continue
+                except Exception:
+                    log.exception("failed to read manifest in %s", s["dir"])
+            items.append({
+                "id": s["id"],
+                "displayName": s["displayName"],
+                "tag": s["tag"],
+                "description": s["description"],
+                "installed": False,
+                "active": False,
+            })
+        return {"activeId": active_model_id, "models": items}
+
+    @app.post("/api/model/select")
+    async def select_model(body: ModelSelect, request: Request) -> dict[str, Any]:
+        nonlocal model, model_problem, active_model_id
+        if not authorised(request.headers.get("x-access-token")):
+            raise HTTPException(401, "Wrong access code")
+        if not origin_ok(request.headers.get("origin"), request.headers.get("host")):
+            raise HTTPException(403, "Origin not allowed")
+        slot = next((s for s in slots if s["id"] == body.id), None)
+        if slot is None:
+            raise HTTPException(404, "Unknown model id")
+        if not (slot["dir"] / "manifest.json").is_file():
+            raise HTTPException(404, f"{slot['displayName']} ({slot['tag']}) is not installed")
+        async with model_lock:
+            new_model, problem = await asyncio.to_thread(_load_model_dir, slot["dir"], settings.device)
+            if new_model is None:
+                raise HTTPException(500, problem or "Failed to load selected model")
+            model = new_model
+            model_problem = ""
+            active_model_id = slot["id"]
+        return model_info()
 
     def require_recording(request: Request) -> str | None:
         """Returns the signed-in user id (None when accounts are off)."""

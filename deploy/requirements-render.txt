@@ -1,0 +1,7 @@
+numpy>=2,<3
+pydantic>=2,<3
+fastapi>=0.115
+uvicorn[standard]>=0.30
+mediapipe>=0.10.33,<2
+opencv-contrib-python-headless>=4.10
+onnxruntime>=1.20

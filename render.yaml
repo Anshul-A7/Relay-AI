@@ -1,25 +1,18 @@
-# Render Blueprint. The website is free. The model service needs a PAID plan:
-# the free web service (512 MB) cannot hold PyTorch and the vision model.
+# Render Blueprint for Relay API (free tier compatible via slim ONNX Runtime image).
+# Frontend is hosted separately on Vercel (https://relay-ai-sandy.vercel.app).
 services:
   - type: web
-    name: isl-web
-    runtime: static
-    rootDir: .
-    buildCommand: cd frontend && npm ci && npm run build
-    staticPublishPath: frontend/out
-    envVars:
-      - key: NEXT_PUBLIC_ISL_SERVER
-        sync: false # https URL of the isl-api service
-  - type: web
-    name: isl-api
+    name: relay-isl-api
     runtime: docker
-    plan: standard
-    dockerfilePath: ./deploy/Dockerfile
+    plan: free
+    dockerfilePath: ./deploy/Dockerfile.render
     dockerContext: .
     healthCheckPath: /api/health
     envVars:
       - key: ISL_ALLOWED_ORIGINS
-        sync: false # https URL of the isl-web service
+        sync: false # Set to https://relay-ai-sandy.vercel.app
+      - key: ISL_MODEL_RELEASE_BASE
+        sync: false # Set to https://github.com/Anshul-A7/Relay-AI/releases/download/v1.0-models
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY

@@ -15,6 +15,7 @@ WORKDIR /app
 ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
 RUN pip install --no-cache-dir torch --index-url ${TORCH_INDEX}
 COPY pyproject.toml .env.example ./
+COPY config config
 COPY ml ml
 COPY backend backend
 RUN pip install --no-cache-dir -e .

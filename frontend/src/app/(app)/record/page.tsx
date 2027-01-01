@@ -1,5 +1,5 @@
 "use client";
-import { Trash2, Upload } from "lucide-react";
+import { HelpCircle, Trash2, Upload } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -8,6 +8,44 @@ import { deleteCloudRecording, listCloudRecordings, uploadCloudRecording, type C
 import { api, read } from "@/lib/store";
 
 type Item = { id: string; text: string; signer: string; storagePath?: string; source?: "cloud" | "local" };
+
+function HelpTip({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span
+      style={{ position: "relative", display: "inline-flex", alignItems: "center", marginLeft: 6, verticalAlign: "middle" }}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button
+        type="button"
+        aria-label={text}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }}
+        style={{
+          border: "none", background: "transparent", padding: 0, cursor: "help",
+          display: "inline-flex", color: "var(--muted, #6b655e)", lineHeight: 1,
+        }}
+      >
+        <HelpCircle size={15} />
+      </button>
+      {open && (
+        <span
+          role="tooltip"
+          style={{
+            position: "absolute", bottom: "calc(100% + 8px)", left: "50%", transform: "translateX(-50%)",
+            width: 240, padding: "9px 11px", borderRadius: 10,
+            background: "#161513", color: "#faf7f2", fontSize: 12.5, fontWeight: 400, lineHeight: 1.45,
+            boxShadow: "0 10px 28px rgba(0,0,0,0.18)", zIndex: 30, pointerEvents: "none",
+          }}
+        >
+          {text}
+        </span>
+      )}
+    </span>
+  );
+}
 
 export default function Record() {
   const video = useRef<HTMLVideoElement>(null);
@@ -97,9 +135,27 @@ export default function Record() {
         </div>
         <div className="card" style={{ display: "grid", gap: 18 }}>
           <Switch label="I’m an adult, this is me, and Relay may store this clip and train on it." checked={consent} onChange={setConsent} />
-          <label className="field">English meaning<input value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder="Where is the hospital?" /></label>
-          <label className="field">Signer code<input value={signer} maxLength={40} onChange={(e) => setSigner(e.target.value)} placeholder="s01, not your name" /></label>
-          <label className="field">Sign name (needed to train). Commas between several<input value={gloss} maxLength={500} onChange={(e) => setGloss(e.target.value)} placeholder="thank you" /></label>
+          <label className="field">
+            <span>
+              English meaning
+              <HelpTip text="Write the plain English word or sentence you signed — for example: 'Hello' or 'I am a university student.'" />
+            </span>
+            <input value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder="Where is the hospital?" />
+          </label>
+          <label className="field">
+            <span>
+              Signer code
+              <HelpTip text="A short anonymous ID for the person on camera (use s01 for yourself, s02 for a friend). Do not type your real name — it keeps your clips private and tracks accuracy per person." />
+            </span>
+            <input value={signer} maxLength={40} onChange={(e) => setSigner(e.target.value)} placeholder="s01, not your name" />
+          </label>
+          <label className="field">
+            <span>
+              Sign name
+              <HelpTip text="The exact lowercase label from the vocabulary (for example: 'i', 'hello', 'thank you', 'university'). If you signed multiple words in one clip, separate them with commas." />
+            </span>
+            <input value={gloss} maxLength={500} onChange={(e) => setGloss(e.target.value)} placeholder="thank you" />
+          </label>
           <button className="btn primary" disabled={!clip || !consent || !text.trim() || !signer.trim()} onClick={() => void save()}><Upload size={17} />Save clip</button>
         </div>
       </div>
