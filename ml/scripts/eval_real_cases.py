@@ -10,7 +10,12 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
+
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 import numpy as np
 import torch
@@ -23,8 +28,8 @@ ROOT = Path(r"C:\Relay")
 OUT_JSON = ROOT / "audit/data_quality/real_life_eval_cases.json"
 
 
-def run_rmcii_cases() -> dict:
-    ckpt_dir = ROOT / "models/experiments/relay_final/rmcii_glosl_flant5_small_v1"
+def run_rmcii_cases(run_subdir: str = "rmcii_glosl_flant5_small_v2") -> dict:
+    ckpt_dir = ROOT / "models/experiments/relay_final" / run_subdir
     best_pt = ckpt_dir / "best.pt"
     last_pt = ckpt_dir / "last.pt"
 
@@ -33,7 +38,9 @@ def run_rmcii_cases() -> dict:
     cfg = RMCIIConfig(**last_st["config"])
     model = RMCIIModel(cfg)
     model.load_state_dict(last_st["model"])
-    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=3e-4, weight_decay=0.01)
+    enc_params = [p for n, p in model.named_parameters() if p.requires_grad and not n.startswith("t5.")]
+    dec_params = [p for n, p in model.named_parameters() if p.requires_grad and n.startswith("t5.")]
+    opt = torch.optim.AdamW([{"params": enc_params, "lr": 5e-4}, {"params": dec_params, "lr": 1e-4}], weight_decay=0.01)
     opt.load_state_dict(last_st["opt"])
     resume_check = {
         "last_pt_loaded_weights_only": True,
@@ -49,16 +56,16 @@ def run_rmcii_cases() -> dict:
     model.load_state_dict(best_st["model"])
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model.to(dev).eval()
-    tok = AutoTokenizer.from_pretrained("google/flan-t5-small")
+    tok = AutoTokenizer.from_pretrained("google/flan-t5-small", local_files_only=True)
 
     dv_ds = GloslPoseTarDataset(
         [ROOT / "data/glosl_sample/dev-00000.tar"],
         ROOT / "audit/data_quality/continuous_isl/annotations.csv",
-        max_frames=160,
+        max_frames=128,
         target_stride=2,
         limit=160,
     )
-    # Pick 8 diverse real-life English sentences (>=4 words) from held-out dev shard
+    # Pick 8 diverse real-life English sentences (>=5 words) from held-out dev shard
     chosen = [i for i, e in enumerate(dv_ds.entries) if len(e[3].split()) >= 5][:8]
     batch = collate_glosl([dv_ds[i] for i in chosen], tokenizer=tok, max_label_tokens=40)
 
@@ -68,20 +75,10 @@ def run_rmcii_cases() -> dict:
             pose=batch["poses"].to(dev),
             pose_schema=SCHEMA_GLOSL_543,
         )
-        # Unconstrained beam-4
+        # Unconstrained beam-4 (standard, NO min_new_tokens!)
         gen_free = model.generate_translation(enc["memory"], enc["enc_pad"], max_new_tokens=28, num_beams=4)
-        # Diagnostic only: prevent immediate EOS to reveal learned token preferences (NOT a benchmark!)
-        proj = model.mem_to_t5(enc["memory"])
+        proj = model._project_memory(enc["memory"])
         from transformers.modeling_outputs import BaseModelOutput
-        gen_min6 = model.t5.generate(
-            encoder_outputs=BaseModelOutput(last_hidden_state=proj),
-            attention_mask=(~enc["enc_pad"]).long(),
-            max_new_tokens=20,
-            min_new_tokens=6,
-            num_beams=4,
-            no_repeat_ngram_size=2,
-        )
-        # Step-0 logits (averaged across the 8 real sentences)
         dec_in = torch.full((len(chosen), 1), tok.pad_token_id, dtype=torch.long, device=dev)
         tf_out = model.t5(
             encoder_outputs=BaseModelOutput(last_hidden_state=proj),
@@ -111,7 +108,6 @@ def run_rmcii_cases() -> dict:
         n_tok = max(int(valid.sum().item()), 1)
 
         free_txt = tok.batch_decode(gen_free, skip_special_tokens=True)
-        min6_txt = tok.batch_decode(gen_min6, skip_special_tokens=True)
 
         # Also check causal streaming forward pass parity (no NaN, valid shapes)
         stream = model.forward_streaming_chunk(
@@ -130,13 +126,14 @@ def run_rmcii_cases() -> dict:
                 "frames_after_stride2": int(batch["lengths"][idx].item()),
                 "reference": batch["texts"][idx],
                 "unconstrained_beam4": free_txt[idx],
-                "diagnostic_min6_beam4": min6_txt[idx],
                 "teacher_forced_nll": round(nll, 4),
                 "teacher_forced_ppl": round(float(math.exp(min(nll, 20.0))), 1),
             })
 
     return {
+        "run_dir": run_subdir,
         "resume_check": resume_check,
+        "proj_mem_std": round(float(proj.std().item()), 4),
         "step0_top10_mean_logits": top10,
         "teacher_forced_summary_8_real_sentences": {
             "tokens_evaluated": n_tok,
@@ -197,10 +194,11 @@ def main() -> None:
     OUT_JSON.write_text(json.dumps(out, indent=2), encoding="utf-8")
     print("SAVED:", OUT_JSON)
     print("RESUME CHECK:", rmcii["resume_check"])
+    print("PROJ_MEM_STD:", rmcii["proj_mem_std"])
     print("TF SUMMARY:", rmcii["teacher_forced_summary_8_real_sentences"])
     print("STEP0 TOP5:", rmcii["step0_top10_mean_logits"][:5])
     for c in rmcii["rmcii_real_dev_cases"][:4]:
-        print(f"  [GloSL] ref={c['reference']!r} | free={c['unconstrained_beam4']!r} | min6(diag)={c['diagnostic_min6_beam4']!r} | ppl={c['teacher_forced_ppl']}")
+        print(f"  [GloSL v2] ref={c['reference']!r} | free={c['unconstrained_beam4']!r} | ppl={c['teacher_forced_ppl']}")
     print(f"LIVE MOV CASES: {len(mov['cases'])} real everyday signs extracted")
 
 

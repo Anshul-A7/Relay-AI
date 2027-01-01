@@ -9,11 +9,20 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+
+import logging
+logging.getLogger("kernels").setLevel(logging.ERROR)
+logging.getLogger("kernels._internals.hf_hub").setLevel(logging.ERROR)
 
 import numpy as np
 import sacrebleu
@@ -106,14 +115,18 @@ def main() -> None:
     p.add_argument("--train-tar", default="data/glosl_sample/train-00000.tar")
     p.add_argument("--dev-tar", default="data/glosl_sample/dev-00000.tar")
     p.add_argument("--annotations", default="audit/data_quality/continuous_isl/annotations.csv")
-    p.add_argument("--out", default="models/experiments/relay_final/rmcii_glosl_flant5_small_v1")
+    p.add_argument("--out", default="models/experiments/relay_final/rmcii_glosl_flant5_small_v2")
     p.add_argument("--decoder-model", default="google/flan-t5-small")
-    p.add_argument("--epochs", type=int, default=4)
-    p.add_argument("--batch-size", type=int, default=8)
+    p.add_argument("--epochs", type=int, default=12)
+    p.add_argument("--batch-size", type=int, default=4)
     p.add_argument("--accum", type=int, default=2)
-    p.add_argument("--lr", type=float, default=3e-4)
+    p.add_argument("--lr", type=float, default=5e-4)
+    p.add_argument("--decoder-lr", type=float, default=1e-4)
+    p.add_argument("--warmup-frac", type=float, default=0.10)
+    p.add_argument("--max-frames", type=int, default=128)
+    p.add_argument("--min-train-words", type=int, default=3)
     p.add_argument("--train-limit", type=int, default=1200)
-    p.add_argument("--dev-limit", type=int, default=128)
+    p.add_argument("--dev-limit", type=int, default=160)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--resume", action="store_true")
     p.add_argument("--device", default="auto")
@@ -143,9 +156,13 @@ def main() -> None:
     print("SHARD AUDIT:", json.dumps(shard_audit, indent=2), flush=True)
 
     # 2. Load pretrained FLAN-T5 tokenizer & datasets (first-class PoseOnly — zero fake RGB!)
-    tokenizer = AutoTokenizer.from_pretrained(args.decoder_model)
-    tr_ds = GloslPoseTarDataset([train_tar], ann_csv, max_frames=160, target_stride=2, limit=args.train_limit)
-    dv_ds = GloslPoseTarDataset([dev_tar], ann_csv, max_frames=160, target_stride=2, limit=args.dev_limit)
+    tokenizer = AutoTokenizer.from_pretrained(args.decoder_model, local_files_only=True)
+    tr_ds = GloslPoseTarDataset([train_tar], ann_csv, max_frames=args.max_frames, target_stride=2, limit=args.train_limit)
+    if args.min_train_words > 0:
+        before_n = len(tr_ds.entries)
+        tr_ds.entries = [e for e in tr_ds.entries if len(e[3].split()) >= args.min_train_words and e[4] != "weak_auto"]
+        print(f"Filtered train OCR/short noise (<{args.min_train_words}w or weak_auto): {before_n} -> {len(tr_ds.entries)}", flush=True)
+    dv_ds = GloslPoseTarDataset([dev_tar], ann_csv, max_frames=args.max_frames, target_stride=2, limit=args.dev_limit)
     tr_tiers: dict[str, int] = {}
     for x in tr_ds.entries:
         tr_tiers[x[4]] = tr_tiers.get(x[4], 0) + 1
@@ -174,9 +191,29 @@ def main() -> None:
     total_p = sum(p.numel() for p in model.parameters())
     print(f"RMCII params: total={total_p/1e6:.2f}M trainable={trainable/1e6:.2f}M", flush=True)
 
-    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=args.lr, weight_decay=0.01)
+    enc_params = [p for n, p in model.named_parameters() if p.requires_grad and not n.startswith("t5.")]
+    dec_params = [p for n, p in model.named_parameters() if p.requires_grad and n.startswith("t5.")]
+    opt = torch.optim.AdamW(
+        [
+            {"params": enc_params, "lr": args.lr},
+            {"params": dec_params, "lr": args.decoder_lr},
+        ],
+        weight_decay=0.01,
+    )
     total_steps = max(1, math.ceil(len(tr_loader) / args.accum) * args.epochs)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=total_steps)
+    warmup_steps = max(1, int(total_steps * args.warmup_frac))
+
+    def _lr_lambda(step: int) -> float:
+        if step < warmup_steps:
+            return float(step + 1) / float(warmup_steps)
+        prog = (step - warmup_steps) / max(1, total_steps - warmup_steps)
+        return max(0.05, 0.5 * (1.0 + math.cos(math.pi * min(1.0, prog))))
+
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, _lr_lambda)
+
+    # Fixed 4 real dev sentences (>=4 words) for live per-epoch generation probes
+    probe_idxs = [i for i, e in enumerate(dv_ds.entries) if len(e[3].split()) >= 4][:4]
+    probe_batch = collate_glosl([dv_ds[i] for i in probe_idxs], tokenizer=tokenizer, max_label_tokens=40) if probe_idxs else None
 
     last_pt = out_dir / "last.pt"
     best_pt = out_dir / "best.pt"
@@ -239,14 +276,32 @@ def main() -> None:
         row = {"epoch": ep, "train_loss": round(tr_avg, 4), "val_loss": round(va_avg, 4), "sec": round(ep_s, 1), "ex_per_s": round(ex_s, 1)}
         history.append(row)
         print(f"[RMCII] ep={ep}/{args.epochs} tr_loss={tr_avg:.4f} va_loss={va_avg:.4f} ({ep_s:.1f}s, {ex_s:.1f} ex/s){mark}", flush=True)
+        if probe_batch is not None and (ep == 1 or ep % 2 == 0 or ep == args.epochs):
+            with torch.no_grad():
+                pe = model.encode_sequence(
+                    lengths=probe_batch["lengths"].to(dev),
+                    pose=probe_batch["poses"].to(dev),
+                    pose_schema=SCHEMA_GLOSL_543,
+                )
+                pg = model.generate_translation(pe["memory"], pe["enc_pad"], max_new_tokens=28, num_beams=2)
+                p_hyps = tokenizer.batch_decode(pg, skip_special_tokens=True)
+            print(f"  probe hyps: {p_hyps}", flush=True)
 
-        # Atomic resumable checkpoint
-        tmp = last_pt.with_suffix(".tmp")
-        torch.save({
-            "model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
-            "epoch": ep, "best_val_loss": best_val_loss, "history": history, "config": cfg.to_dict(),
-        }, tmp)
-        tmp.replace(last_pt)
+        # Atomic resumable checkpoint (save every 2 epochs or final epoch to reduce disk churn)
+        if ep % 2 == 0 or ep == args.epochs or ep == start_ep:
+            tmp = last_pt.with_suffix(".tmp")
+            payload = {
+                "model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                "epoch": ep, "best_val_loss": best_val_loss, "history": history, "config": cfg.to_dict(),
+            }
+            try:
+                torch.save(payload, tmp)
+                tmp.replace(last_pt)
+            except RuntimeError as save_exc:
+                if tmp.exists():
+                    tmp.unlink()
+                print(f"  WARN: atomic last.pt save failed ({save_exc}); retrying direct save", flush=True)
+                torch.save(payload, last_pt)
 
     # Evaluate BEST checkpoint on real held-out GloSL dev clips (BLEU, chrF++, ROUGE-L)
     best_st = torch.load(best_pt, map_location="cpu", weights_only=True)
@@ -267,14 +322,18 @@ def main() -> None:
     bleu_score = float(sacrebleu.corpus_bleu(hyps, [refs]).score)
     chrf_score = float(sacrebleu.corpus_chrf(hyps, [refs], word_order=2).score)
     rouge_l = _rouge_l(refs, hyps)
+    non_empty = sum(1 for h in hyps if h.strip())
+    unique_hyps = len({h.strip() for h in hyps if h.strip()})
     clean_pairs = [(r, h) for r, h in zip(refs, hyps, strict=True) if len(r.split()) >= 3]
     if clean_pairs:
         c_refs, c_hyps = [p[0] for p in clean_pairs], [p[1] for p in clean_pairs]
         c_bleu = float(sacrebleu.corpus_bleu(c_hyps, [c_refs]).score)
         c_chrf = float(sacrebleu.corpus_chrf(c_hyps, [c_refs], word_order=2).score)
         c_rouge = _rouge_l(c_refs, c_hyps)
+        c_non_empty = sum(1 for h in c_hyps if h.strip())
     else:
         c_bleu = c_chrf = c_rouge = 0.0
+        c_non_empty = 0
     peak_vram_mb = (torch.cuda.max_memory_allocated() / 1048576) if dev.type == "cuda" else 0.0
 
     commit = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
@@ -285,6 +344,12 @@ def main() -> None:
         "dataset_revision": "4e73941545f5214a53d224626f277d30db663648",
         "shards_used": [train_tar.name, dev_tar.name],
         "decoder_model": args.decoder_model,
+        "fixes_applied": [
+            "mem_to_t5 RMSNorm-scale matched to FLAN-T5 encoder (~0.11 std instead of 1.0)",
+            "differential LR (encoder=5e-4, decoder=1e-4) + 10% linear warmup + cosine decay",
+            f"train noise filter: min_words={args.min_train_words}, drop weak_auto",
+            "HF_HUB_OFFLINE=1 preventing transformers 5.27.1 kernel API 429 stalls",
+        ],
         "train_clips": len(tr_ds),
         "dev_clips": len(dv_ds),
         "train_quality_tiers": tr_tiers,
@@ -293,6 +358,8 @@ def main() -> None:
         "total_duration_s": round(time.monotonic() - t_start, 1),
         "peak_vram_mb": round(peak_vram_mb, 1),
         "best_val_loss": round(best_val_loss, 4),
+        "non_empty_rate": round(non_empty / max(len(hyps), 1), 4),
+        "unique_non_empty_hyps": unique_hyps,
         "metrics_dev": {
             "bleu": round(bleu_score, 2),
             "chrf_pp": round(chrf_score, 2),
@@ -300,6 +367,7 @@ def main() -> None:
         },
         "metrics_dev_clean_ge3w": {
             "n": len(clean_pairs),
+            "non_empty_count": c_non_empty,
             "bleu": round(c_bleu, 2),
             "chrf_pp": round(c_chrf, 2),
             "rouge_l": round(c_rouge, 2),

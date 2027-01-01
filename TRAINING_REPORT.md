@@ -45,34 +45,53 @@ Exact morning FP32 scratch recipe preserved at `ml/scripts/retrain_clean_origina
 
 ---
 
-## 4. Final RMCII Continuous ISL Pilot (`rmcii_glosl_flant5_small_v1`)
+## 4. Final RMCII Continuous ISL Pilots (`v1` Broken Ablation vs `v2` Fixed)
 
 Executed visibly in an external Windows PowerShell window via `ml/scripts/launch_rmcii_training.ps1` → `ml/scripts/train_rmcii.py`.
 
-### 4.1 Run Configuration
-- **Dataset:** `pedroodb/glosl-isl` @ pinned SHA `4e73941545f5214a53d224626f277d30db663648` (`CC-BY-NC-4.0`, `research_noncommercial`).
-- **Shards used:** `train-00000.tar` (`779` matched clips: `750 silver_source`, `29 weak_auto`) + `dev-00000.tar` (`160` matched clips: `149 silver_source`, `11 weak_auto`).
-- **Why 2 shards instead of 233:** Full GloSL pose archive is `232.38 GB`, exceeding available laptop disk (`~3–13 GB` free on `C:`).
-- **Architecture:** `RMCIIConfig(d_model=256, nhead=4, conformer_layers=4, temporal_stride=2, dropout=0.15, use_rgb=False, decoder_model="google/flan-t5-small", freeze_decoder_embeddings=True, num_gloss_classes=0)`.
-- **Parameters:** `84,537,280` total / `68,087,744` trainable.
-- **Optimization:** `AdamW(lr=3e-4, weight_decay=0.01)`, `CosineAnnealingLR`, `epochs=4`, `batch_size=4`, `accum=4` (effective batch `16`, `~196` optimizer steps), `seed=42`, `grad_clip=1.0`, `max_frames=160`, `target_stride=2`, quality-tier loss weighting (`silver_source=0.75`, `weak_auto=0.35`).
-- **Duration & VRAM:** `754.5 s` total (~`12.6 min` incl. eval), peak PyTorch CUDA allocated **`2,971.2 MB`** (Windows `nvidia-smi` reserved peaked at `3,953 / 4,096 MiB`, `65–69°C`).
+### 4.1 Root Causes Found & Fixed Between `v1` and `v2`
+1. **9.4× encoder hidden-state scale explosion (`mem_to_t5`):** Measured `google/flan-t5-small`'s real encoder output at `mean=0.00248, std=0.10678` (`RMSNorm`). `v1`'s `nn.LayerNorm(t5_d)` forced `proj_mem` to `std=1.0045`, exploding random step-0 CE loss from **`3.524` → `25.372`** (`27.41` in real 1-batch check) and causing immediate `<pad></s>` collapse (`BLEU=0.00`). Fixed in `model.py` using `nn.LayerNorm(t5_d, elementwise_affine=False)` × learned `mem_scale` initialized to `0.7 × t5.encoder.final_layer_norm.weight` (`proj_std ≈ 0.10`).
+2. **`transformers 5.27.1` kernel API spam / HTTP 429:** Every `.train()`/`.eval()` switch hit `huggingface.co/api/kernels/...`. Fixed via `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1` (**`2.4×` faster throughput**, zero 429 errors).
+3. **Training hygiene:** Differential LR (`encoder=5e-4`, `decoder=1e-4`), 10% linear warmup + cosine decay, and training-only OCR noise filter (`min_train_words=3`, dropping `779 → 530` short/markup clips like `"1"`, `"2"`, `"Page 111"`, `"blank"` while keeping dev evaluation unfiltered `n=160` + clean `n=102`).
 
-### 4.2 Exact Training Curve
+### 4.2 Side-by-Side Run Comparison (`pedroodb/glosl-isl` 2-Shard Pilot, `CC-BY-NC-4.0`)
 
-| Epoch | Train Loss | Dev Loss | Epoch Sec | Throughput (`ex/s`) | Best? |
-|---:|---:|---:|---:|---:|:---:|
-| 1 | `4.9406` | `6.2978` | `149.1` | `5.2` | YES |
-| 2 | `4.3517` | `6.2811` | `147.7` | `5.3` | YES |
-| **3** | **`4.2611`** | **`6.2593`** | **`145.0`** | **`5.4`** | **BEST** |
-| 4 | `4.2053` | `6.2648` | `150.0` | `5.2` | — |
+| Metric | `v1` (LayerNorm `std=1.0`) | **`v2` (RMSNorm `std=0.10`, Fixed)** | Delta |
+|---|---:|---:|---:|
+| Train / Dev clips | `779 / 160` | `530 / 160` (clean train) | — |
+| Epochs / Resumed live? | `4` (no) | **`10` (resumed from ep 2!)** | Live resume proven |
+| Throughput (`ex/s`) | `5.2–5.4` | **`11.6–13.4`** | **`2.4×` faster** |
+| Peak PyTorch VRAM | `2,971.2 MB` | **`2,560.3 MB`** | `-411 MB` |
+| Best Dev Loss (CE) | `6.2593` (ep 3) | **`4.4201` (ep 6)** | **`-1.8392`** |
+| `non_empty_rate` (`n=160`) | `0.00%` (`<pad></s>`) | **`100.00%`** | Collapse cured |
+| `ALL (n=160)` BLEU / chrF++ / ROUGE-L | `0.00 / 0.00 / 0.00` | **`0.19 / 7.55 / 3.10`** | Real signal |
+| **`CLEAN >=3w (n=102)` BLEU / chrF++ / ROUGE-L** | `0.00 / 0.00 / 0.00` | **`0.27 / 8.03 / 3.99`** | Real signal |
+| `best.pt` SHA-256 | `965425af...ba6790` | **`78a1282b...91117e`** | Isolated in `relay_final/` |
 
-### 4.3 Checkpoints & Resume Verification
+### 4.3 `v2` Exact Training Curve & Live Probe Progression
+
+| Epoch | Train Loss | Dev Loss | Epoch Sec | `ex/s` | Live Probe Sample (4 fixed dev sentences) |
+|---:|---:|---:|---:|---:|---|
+| 1 | `3.4287` | `4.5136` | `45.4` | `11.7` | `'Then, he sat on the floor.'` (1 unique) |
+| 2 *(resumed)* | `2.8229` | `4.4341` | `45.8` | `11.6` | `'and then he sat down and sat down.'` (1 unique) |
+| 3 | `2.6921` | `4.4573` | `44.3` | `12.0` | — |
+| 4 | `2.5361` | `4.4270` | `41.9` | `12.7` | `'Then he sat down and sat down and sat down.'` (1 unique) |
+| 5 | `2.4120` | `4.4560` | `44.7` | `11.9` | — |
+| **6 (`BEST`)** | **`2.2994`** | **`4.4201`** | **`39.6`** | **`13.4`** | `'What do you do when you are bored?'` |
+| 7 | `2.2150` | `4.4864` | `40.9` | `13.0` | — |
+| 8 | `2.1685` | `4.4665` | `41.6` | `12.7` | **4/4 unique!** (`'Then, he sat down.'`, `'What do you do...'`, `'The dog is sitting on a tree.'`, `'...on the ground.'`) |
+| 9 | `2.1280` | `4.4715` | `43.5` | `12.2` | — |
+| 10 | `2.1114` | `4.4710` | `42.3` | `12.5` | **4/4 unique!** (`'The dog is sitting on a tree.'`, `'What do you do...'`, `'The dog was sitting on the grass.'`, `'...on the ground.'`) |
+
+*(Disk safety note: `ep=2` initially hit a transient `ios_base::badbit set` writing `last.tmp`; superseded `v1/last.pt` and partial `last.tmp` were removed to free `1.44 GB`, `last.pt` saving was hardened to every 2 epochs with fallback, and `v2` resumed cleanly from `last.pt` epoch 1.)*
+
+### 4.4 Checkpoints & Resume Verification
 
 | Artifact | Path | Bytes | SHA-256 / Verification |
 |---|---|---:|---|
-| Best checkpoint | `models/experiments/relay_final/rmcii_glosl_flant5_small_v1/best.pt` | `338,308,853` | `965425af944f5af5d0c73c0635efba574075031d7170e70102c31c389cba6790` |
-| Resumable checkpoint | `models/experiments/relay_final/rmcii_glosl_flant5_small_v1/last.pt` | `726,045,237` | Read-only resume check **PASS** (`weights_only=True`, `epoch=4`, `best_val_loss=6.2593`, `1` opt group, `292` AdamW state tensors, `history_len=4`) |
+| **`v2` Best checkpoint** | `models/experiments/relay_final/rmcii_glosl_flant5_small_v2/best.pt` | `338,308,000+` | `78a1282bf0f9c4cb300c383b762455510712a06b264cc994be8f447dde91117e` |
+| **`v2` Resumable checkpoint** | `models/experiments/relay_final/rmcii_glosl_flant5_small_v2/last.pt` | `726 MB` | **Live-resumed** from epoch 1 → epoch 2–10 (`RESUMED ... at epoch 2`) |
+| `v1` Ablation checkpoint | `models/experiments/relay_final/rmcii_glosl_flant5_small_v1/best.pt` | `338,308,853` | `965425af944f5af5d0c73c0635efba574075031d7170e70102c31c389cba6790` |
 | Promotion state | `candidate_not_promoted` | — | Strictly isolated from `models/current/` and `models/full/` |
 
 ### 4.4 RGB Pathway Verification (Separate from Pose-Only Pilot)

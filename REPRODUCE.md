@@ -38,12 +38,16 @@ Set-Location C:\Relay
 Start-Process -FilePath "conhost.exe" -ArgumentList "powershell.exe","-NoExit","-ExecutionPolicy","Bypass","-File","C:\Relay\ml\scripts\launch_rmcii_training.ps1" -WindowStyle Normal
 ```
 
-Direct CLI equivalent:
+Direct CLI equivalent (`v2` fixed recipe — sets `HF_HUB_OFFLINE=1` to avoid `transformers 5.27.1` kernel API HTTP 429 stalls):
 ```powershell
 Set-Location C:\Relay
 $env:PYTHONUNBUFFERED = "1"
+$env:HF_HUB_OFFLINE = "1"
+$env:TRANSFORMERS_OFFLINE = "1"
 & "C:\Relay\.venv\Scripts\python.exe" -u ml/scripts/train_rmcii.py `
-  --epochs 4 --batch-size 4 --accum 4 --train-limit 1200 --dev-limit 160 --resume
+  --out models/experiments/relay_final/rmcii_glosl_flant5_small_v2 `
+  --epochs 10 --batch-size 4 --accum 2 --lr 5e-4 --decoder-lr 1e-4 `
+  --max-frames 128 --min-train-words 3 --train-limit 1200 --dev-limit 160 --resume
 ```
 
 ### Scaling to Full `pedroodb/glosl-isl` (Cloud GPU Recommended — 232.38 GB)

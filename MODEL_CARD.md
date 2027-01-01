@@ -1,7 +1,7 @@
 # Model Card — Relay `RMCII` Continuous ISL Pilot (`candidate_not_promoted`)
 
-**Model ID:** `rmcii_pose543_flant5_small_v1`  
-**Artifact:** `models/experiments/relay_final/rmcii_glosl_flant5_small_v1/best.pt` (`SHA-256: 965425af944f5af5d0c73c0635efba574075031d7170e70102c31c389cba6790`)  
+**Model ID:** `rmcii_pose543_flant5_small_v2` (fixed RMSNorm bridge + diff-LR + clean train; supersedes `v1`)  
+**Artifact:** `models/experiments/relay_final/rmcii_glosl_flant5_small_v2/best.pt` (`SHA-256: 78a1282bf0f9c4cb300c383b762455510712a06b264cc994be8f447dde91117e`)  
 **Promotion state:** **`candidate_not_promoted`** (experimental research pilot — **NOT** production ready)  
 **Rights lane:** **`research_noncommercial`** (`CC-BY-NC-4.0`)
 
@@ -25,7 +25,7 @@
 
 ## 3. Known Limitations & Failure Modes
 
-1. **Immediate `<pad></s>` EOS collapse (`BLEU=0.00`, `chrF++=0.00`, `ROUGE-L=0.00`):** Only `196` optimizer steps on 1 shard (`779` clips) is severely under-trained; step-0 logit for `</s>` (`-8.45`) beats all content tokens.
+1. **Low translation accuracy on 0.52% pilot data (`ALL: BLEU=0.19, chrF++=7.55, ROUGE-L=3.10`; `CLEAN >=3w: BLEU=0.27, chrF++=8.03, ROUGE-L=3.99`):** Fixing the `mem_to_t5` RMSNorm scale completely cured `v1`'s `<pad></s>` collapse (`non_empty_rate=100%`, dev loss `6.26 → 4.42`), **but** `530` clean training clips (`0.52%` of GloSL's `101,481` rows) still causes low diversity on `ep=6` (`2` unique sentences across `160` dev clips, rising to `4/4` unique in `ep=8/10` probes). Scaling to all `233` shards (`232.38 GB`) on cloud GPU is required for genuine sentence generalization.
 2. **No signer independence (`signer_independent=false`):** `pedroodb/glosl-isl` has `126,846/126,846` empty `signer` IDs.
 3. **No human review (`human_reviewed=false`):** No Deaf/native ISL signer linguistic evaluation performed.
 4. **No RGB training:** Trained pose-only; `DINOv2 + 553×4` RGB pathway verified structurally on `hello/MVI_0029.MOV` only.

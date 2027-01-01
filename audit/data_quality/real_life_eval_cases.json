@@ -1,71 +1,73 @@
 {
   "rmcii_glosl_pilot": {
+    "run_dir": "rmcii_glosl_flant5_small_v2",
     "resume_check": {
       "last_pt_loaded_weights_only": true,
-      "last_pt_epoch": 4,
-      "last_pt_best_val_loss": 6.2593,
-      "optimizer_param_groups": 1,
-      "optimizer_state_tensors": 292,
-      "history_len": 4
+      "last_pt_epoch": 10,
+      "last_pt_best_val_loss": 4.4201,
+      "optimizer_param_groups": 2,
+      "optimizer_state_tensors": 291,
+      "history_len": 10
     },
+    "proj_mem_std": 0.0614,
     "step0_top10_mean_logits": [
       {
-        "id": 1,
-        "token": "</s>",
-        "mean_logit": -8.446
+        "id": 37,
+        "token": "The",
+        "mean_logit": -8.07
       },
       {
-        "id": 5,
-        "token": ".",
-        "mean_logit": -8.975
-      },
-      {
-        "id": 8,
-        "token": "the",
-        "mean_logit": -9.573
+        "id": 363,
+        "token": "What",
+        "mean_logit": -8.988
       },
       {
         "id": 3,
         "token": "",
-        "mean_logit": -9.632
+        "mean_logit": -9.244
       },
       {
-        "id": 9,
-        "token": "a",
-        "mean_logit": -10.012
+        "id": 27,
+        "token": "I",
+        "mean_logit": -9.341
       },
       {
-        "id": 7,
-        "token": "s",
-        "mean_logit": -10.468
+        "id": 947,
+        "token": "Here",
+        "mean_logit": -9.4
       },
       {
         "id": 11,
         "token": "and",
-        "mean_logit": -10.504
+        "mean_logit": -9.546
       },
       {
-        "id": 19,
-        "token": "is",
-        "mean_logit": -10.748
+        "id": 71,
+        "token": "A",
+        "mean_logit": -9.656
       },
       {
-        "id": 58,
-        "token": "?",
-        "mean_logit": -10.854
+        "id": 290,
+        "token": "There",
+        "mean_logit": -9.927
       },
       {
-        "id": 6,
-        "token": ",",
-        "mean_logit": -10.86
+        "id": 1563,
+        "token": "Let",
+        "mean_logit": -10.126
+      },
+      {
+        "id": 366,
+        "token": "When",
+        "mean_logit": -10.27
       }
     ],
     "teacher_forced_summary_8_real_sentences": {
       "tokens_evaluated": 96,
-      "mean_nll": 5.8333,
-      "perplexity": 341.5,
-      "token_top1": 0.0833,
-      "token_top5": 0.2396
+      "mean_nll": 3.7055,
+      "perplexity": 40.7,
+      "token_top1": 0.3333,
+      "token_top5": 0.5625
     },
     "causal_streaming_finite_check": true,
     "rmcii_real_dev_cases": [
@@ -73,73 +75,65 @@
         "clip_id": "0fb8102d6c95-3",
         "frames_after_stride2": 70,
         "reference": "Enjoy the rhythm of this poem.",
-        "unconstrained_beam4": "",
-        "diagnostic_min6_beam4": ". the.. .",
-        "teacher_forced_nll": 5.9142,
-        "teacher_forced_ppl": 370.3
+        "unconstrained_beam4": "What do you do when you are bored?",
+        "teacher_forced_nll": 2.7639,
+        "teacher_forced_ppl": 15.9
       },
       {
         "clip_id": "0fb8102d6c95-5",
         "frames_after_stride2": 77,
         "reference": "I met a man as I went walking. We got talking, man and...",
-        "unconstrained_beam4": "",
-        "diagnostic_min6_beam4": ". the.. .",
-        "teacher_forced_nll": 6.1547,
-        "teacher_forced_ppl": 470.9
+        "unconstrained_beam4": "What do you do when you are bored?",
+        "teacher_forced_nll": 4.3339,
+        "teacher_forced_ppl": 76.2
       },
       {
         "clip_id": "0fb8102d6c95-7",
         "frames_after_stride2": 72,
         "reference": "Where are you going to, man? I said.",
-        "unconstrained_beam4": "",
-        "diagnostic_min6_beam4": ". the.. .",
-        "teacher_forced_nll": 5.3122,
-        "teacher_forced_ppl": 202.8
+        "unconstrained_beam4": "What do you do when you are bored?",
+        "teacher_forced_nll": 3.3748,
+        "teacher_forced_ppl": 29.2
       },
       {
         "clip_id": "0fb8102d6c95-8",
         "frames_after_stride2": 80,
         "reference": "I said to the man as he went by.",
-        "unconstrained_beam4": "",
-        "diagnostic_min6_beam4": ". the.. .",
-        "teacher_forced_nll": 5.3156,
-        "teacher_forced_ppl": 203.5
+        "unconstrained_beam4": "What do you do when you are bored?",
+        "teacher_forced_nll": 2.6972,
+        "teacher_forced_ppl": 14.8
       },
       {
         "clip_id": "0fb8102d6c95-9",
         "frames_after_stride2": 77,
         "reference": "Down to the village to get some bread.",
-        "unconstrained_beam4": "",
-        "diagnostic_min6_beam4": ". the.. .",
-        "teacher_forced_nll": 6.0449,
-        "teacher_forced_ppl": 421.9
+        "unconstrained_beam4": "What do you do when you are bored?",
+        "teacher_forced_nll": 3.9824,
+        "teacher_forced_ppl": 53.6
       },
       {
         "clip_id": "0fb8102d6c95-10",
         "frames_after_stride2": 61,
         "reference": "Will you come with me? No",
-        "unconstrained_beam4": "",
-        "diagnostic_min6_beam4": ". the.. .",
-        "teacher_forced_nll": 6.1496,
-        "teacher_forced_ppl": 468.5
+        "unconstrained_beam4": "What do you do when you are bored?",
+        "teacher_forced_nll": 3.4411,
+        "teacher_forced_ppl": 31.2
       },
       {
         "clip_id": "0fb8102d6c95-12",
-        "frames_after_stride2": 147,
+        "frames_after_stride2": 128,
         "reference": "I met a horse as I went walking. We got talking, horse and I.",
-        "unconstrained_beam4": "",
-        "diagnostic_min6_beam4": ". the.. .",
-        "teacher_forced_nll": 5.8653,
-        "teacher_forced_ppl": 352.6
+        "unconstrained_beam4": "Here is a picture of a dog.",
+        "teacher_forced_nll": 4.3058,
+        "teacher_forced_ppl": 74.1
       },
       {
         "clip_id": "0fb8102d6c95-13",
         "frames_after_stride2": 45,
         "reference": "Where are you going to horse today?",
-        "unconstrained_beam4": "",
-        "diagnostic_min6_beam4": ". the.. .",
-        "teacher_forced_nll": 5.9196,
-        "teacher_forced_ppl": 372.3
+        "unconstrained_beam4": "What do you do when you are bored?",
+        "teacher_forced_nll": 3.7312,
+        "teacher_forced_ppl": 41.7
       }
     ]
   },

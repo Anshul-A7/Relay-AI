@@ -93,6 +93,7 @@ class RMCIIModel(nn.Module):
         # Task head 8: Pretrained FLAN-T5 English decoder via cross-attention to projected memory
         self.t5: Any = None
         self.mem_to_t5: nn.Module | None = None
+        self.mem_scale: nn.Parameter | None = None
         if cfg.use_decoder:
             from transformers import AutoModelForSeq2SeqLM, T5Config, T5ForConditionalGeneration
             if cfg.decoder_pretrained:
@@ -104,7 +105,14 @@ class RMCIIModel(nn.Module):
                 )
                 self.t5 = T5ForConditionalGeneration(tiny)
             t5_d = int(self.t5.config.d_model)
-            self.mem_to_t5 = nn.Sequential(nn.Linear(d, t5_d), nn.LayerNorm(t5_d))
+            # Match FLAN-T5 encoder's native RMSNorm hidden-state scale (~0.11 std) instead of
+            # unit-variance LayerNorm (std=1.0), which explodes step-0 CE loss from ~3.5 to ~25.4!
+            self.mem_to_t5 = nn.Sequential(nn.Linear(d, t5_d), nn.LayerNorm(t5_d, elementwise_affine=False))
+            if cfg.decoder_pretrained and hasattr(self.t5, "encoder") and hasattr(self.t5.encoder, "final_layer_norm"):
+                init_w = self.t5.encoder.final_layer_norm.weight.detach().float().clone() * 0.7
+            else:
+                init_w = torch.full((t5_d,), 0.11, dtype=torch.float32)
+            self.mem_scale = nn.Parameter(init_w)
             if cfg.freeze_decoder_embeddings and cfg.decoder_pretrained:
                 for p in self.t5.shared.parameters():
                     p.requires_grad = False
@@ -159,11 +167,18 @@ class RMCIIModel(nn.Module):
             "non_manual_logits": self.non_manual_head(memory),
         }
 
+    def _project_memory(self, memory: Tensor) -> Tensor:
+        assert self.mem_to_t5 is not None
+        proj = self.mem_to_t5(memory)
+        if self.mem_scale is not None:
+            proj = proj * self.mem_scale.to(proj.dtype)
+        return proj
+
     def forward_translation(self, memory: Tensor, enc_pad: Tensor, labels: Tensor) -> Tensor:
         """Teacher-forced seq2seq loss using pretrained FLAN-T5 decoder cross-attending to RMCII memory."""
         if self.t5 is None or self.mem_to_t5 is None:
             raise RuntimeError("RMCIIModel was instantiated without a translation decoder")
-        proj_mem = self.mem_to_t5(memory)
+        proj_mem = self._project_memory(memory)
         attn_mask = (~enc_pad).long()
         # Pass projected temporal memory as encoder_outputs so FLAN-T5 decoder cross-attends directly
         out = self.t5(
@@ -183,7 +198,7 @@ class RMCIIModel(nn.Module):
     ) -> Tensor:
         if self.t5 is None or self.mem_to_t5 is None:
             raise RuntimeError("RMCIIModel was instantiated without a translation decoder")
-        proj_mem = self.mem_to_t5(memory)
+        proj_mem = self._project_memory(memory)
         attn_mask = (~enc_pad).long()
         return self.t5.generate(
             encoder_outputs=BaseModelOutput(last_hidden_state=proj_mem),

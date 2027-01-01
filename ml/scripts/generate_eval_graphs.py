@@ -152,50 +152,73 @@ def graph_02_phase2_b4_experiments() -> None:
 
 
 def graph_03_rmcii_training_and_collapse() -> None:
-    ev = json.loads((ROOT / "models/experiments/relay_final/rmcii_glosl_flant5_small_v1/eval_report.json").read_text(encoding="utf-8"))
+    v1 = json.loads((ROOT / "models/experiments/relay_final/rmcii_glosl_flant5_small_v1/eval_report.json").read_text(encoding="utf-8"))
+    v2 = json.loads((ROOT / "models/experiments/relay_final/rmcii_glosl_flant5_small_v2/eval_report.json").read_text(encoding="utf-8"))
     rc = json.loads((ROOT / "audit/data_quality/real_life_eval_cases.json").read_text(encoding="utf-8"))
 
-    eps = [r["epoch"] for r in ev["history"]]
-    tr = [r["train_loss"] for r in ev["history"]]
-    va = [r["val_loss"] for r in ev["history"]]
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15.4, 4.7), gridspec_kw={"width_ratios": [1.3, 1.25, 0.95]})
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 4.6), gridspec_kw={"width_ratios": [1.1, 1.25]})
-
-    ax1.plot(eps, tr, marker="o", linewidth=2.2, color=BLK, label="Train Loss (GloSL train=779)")
-    ax1.plot(eps, va, marker="s", linewidth=2.2, color=ACC, label="Dev Loss (GloSL dev=160)")
-    best_i = int(np.argmin(va))
-    ax1.scatter([eps[best_i]], [va[best_i]], s=110, facecolors="none", edgecolors=WRN, linewidths=2.0, zorder=5, label=f"Best Dev (ep {eps[best_i]}: {va[best_i]:.3f})")
-    for e, tv, vv in zip(eps, tr, va):
-        ax1.text(e, tv - 0.18, f"{tv:.2f}", ha="center", va="top", fontsize=8)
-        ax1.text(e, vv + 0.12, f"{vv:.2f}", ha="center", va="bottom", fontsize=8, color=ACC)
-    ax1.set_xticks(eps)
-    ax1.set_ylim(3.5, 7.0)
-    ax1.set_xlabel("Epoch (pilot: 1/233 GloSL shards, ~196 opt steps)")
-    ax1.set_ylabel("Cross-Entropy Loss (FLAN-T5-small decoder)")
-    ax1.set_title("RMCII Continuous ISL Pilot Loss Curves")
-    ax1.legend(loc="center right", frameon=True, edgecolor=BLK, fontsize=8.3)
+    # Panel 1: v1 vs v2 train & dev loss curves
+    e1 = [r["epoch"] for r in v1["history"]]
+    e2 = [r["epoch"] for r in v2["history"]]
+    ax1.plot(e1, [r["train_loss"] for r in v1["history"]], "--o", color=GRY, linewidth=1.6, markersize=4.5, label="v1 Train (LayerNorm std=1.0)")
+    ax1.plot(e1, [r["val_loss"] for r in v1["history"]], "--s", color=WRN, linewidth=1.8, markersize=4.5, label="v1 Dev (best: 6.26)")
+    ax1.plot(e2, [r["train_loss"] for r in v2["history"]], "-o", color=BLK, linewidth=2.1, markersize=4.5, label="v2 Train (RMSNorm std=0.10)")
+    ax1.plot(e2, [r["val_loss"] for r in v2["history"]], "-s", color=ACC, linewidth=2.2, markersize=4.5, label="v2 Dev (best: 4.42)")
+    best_i = int(np.argmin([r["val_loss"] for r in v2["history"]]))
+    ax1.scatter([e2[best_i]], [v2["history"][best_i]["val_loss"]], s=110, facecolors="none", edgecolors=ACC, linewidths=2.2, zorder=5)
+    ax1.set_xticks(range(1, 11))
+    ax1.set_ylim(1.7, 6.8)
+    ax1.set_xlabel("Epoch (resumed live from ep 2 in v2)")
+    ax1.set_ylabel("Cross-Entropy Loss (FLAN-T5-small)")
+    ax1.set_title("RMCII v1 vs v2 Loss Curves (-1.84 Dev Loss)")
+    ax1.legend(loc="upper right", frameon=True, edgecolor=BLK, fontsize=7.6)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
 
-    # Step-0 mean logit diagnostic explaining empty <pad></s> collapse
+    # Panel 2: v2 healthy Step-0 token distribution (EOS no longer wins!)
     top10 = rc["rmcii_glosl_pilot"]["step0_top10_mean_logits"]
     toks = [repr(x["token"]) if x["token"].strip() == "" else x["token"] for x in top10]
     vals = [x["mean_logit"] for x in top10]
-    base_x = -12.0
+    base_x = min(vals) - 1.5
     widths = [v - base_x for v in vals]
     y = np.arange(len(toks))[::-1]
-    colors = [WRN if x["id"] == 1 else LTG for x in top10]
-    ax2.barh(y, widths, left=base_x, color=colors, edgecolor=BLK, linewidth=0.8)
+    colors = [WRN if x["id"] == 1 else ACC if i == 0 else LTG for i, x in enumerate(top10)]
+    ax2.barh(y, widths, left=base_x, color=colors, edgecolor=BLK, linewidth=0.7)
     ax2.set_yticks(y)
-    ax2.set_yticklabels(toks, fontsize=9)
-    ax2.set_xlim(base_x, -6.3)
+    ax2.set_yticklabels(toks, fontsize=8.8)
+    ax2.set_xlim(base_x, max(vals) + 2.4)
     for yi, v, item in zip(y, vals, top10):
-        tag = "  <-- EOS wins!" if item["id"] == 1 else ""
-        ax2.text(v + 0.12, yi, f"{v:.2f}{tag}", va="center", ha="left", fontsize=8.2, fontweight="bold" if item["id"] == 1 else "normal", color=WRN if item["id"] == 1 else BLK)
-    ax2.set_xlabel("Mean Step-0 Raw Logit (less negative = higher probability)")
-    ax2.set_title("Root Cause of BLEU=0.00: Immediate </s> Collapse")
+        tag = "  (EOS)" if item["id"] == 1 else ""
+        ax2.text(v + 0.08, yi, f"{v:.2f}{tag}", va="center", ha="left", fontsize=7.8, fontweight="bold" if item["id"] == 1 or v == max(vals) else "normal", color=WRN if item["id"] == 1 else BLK)
+    ax2.set_xlabel("Mean Step-0 Raw Logit (v2 Fixed)")
+    ax2.set_title("v2 Step-0 Logits: Real Words Beat </s>")
     ax2.spines["top"].set_visible(False)
     ax2.spines["right"].set_visible(False)
+
+    # Panel 3: Honest v1 vs v2 held-out clean (>=3w, n=102) metrics
+    m_lbls = ["BLEU", "ROUGE-L", "chrF++", "Non-Empty\n(%/10)"]
+    m_v1 = [0.0, 0.0, 0.0, 0.0]
+    m_v2 = [
+        v2["metrics_dev_clean_ge3w"]["bleu"],
+        v2["metrics_dev_clean_ge3w"]["rouge_l"],
+        v2["metrics_dev_clean_ge3w"]["chrf_pp"],
+        v2["non_empty_rate"] * 10.0,
+    ]
+    xm = np.arange(len(m_lbls))
+    w = 0.36
+    ax3.bar(xm - w / 2, m_v1, w, color=LTG, edgecolor=BLK, linewidth=0.7, label="v1 (collapsed)")
+    b2 = ax3.bar(xm + w / 2, m_v2, w, color=ACC, edgecolor=BLK, linewidth=0.7, label="v2 (0.5% pilot)")
+    for bar, v, lbl in zip(b2, m_v2, ["0.27", "3.99", "8.03", "100%"]):
+        ax3.text(bar.get_x() + bar.get_width() / 2, v + 0.25, lbl, ha="center", va="bottom", fontsize=7.8, fontweight="bold")
+    ax3.set_xticks(xm)
+    ax3.set_xticklabels(m_lbls, fontsize=8.3)
+    ax3.set_ylim(0, 12.2)
+    ax3.set_ylabel("Score (n=102 clean dev sentences)")
+    ax3.set_title("v1 vs v2 Held-Out Pilot Metrics")
+    ax3.legend(loc="upper left", frameon=True, edgecolor=BLK, fontsize=7.8)
+    ax3.spines["top"].set_visible(False)
+    ax3.spines["right"].set_visible(False)
 
     _save(fig, "graph_03_rmcii_training_and_collapse.png")
 

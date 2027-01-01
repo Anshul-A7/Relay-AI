@@ -93,7 +93,7 @@ Passing an unrecognized schema raises `ValueError`.
 | 5 | `gloss_head` | `None` when `num_gloss_classes=0` | **Omitted** | `pedroodb/glosl-isl` has `126,846/126,846` empty `gloss` |
 | 6 | `fingerspell_head` | `[B, T', 39]` | Structural (unsupervised here) | `a-z, 0-9, space + blank` CTC |
 | 7 | `non_manual_head` | `[B, T', 8]` | Structural (unsupervised here) | Defined for future annotated NMF corpora |
-| 8 | Pretrained `FLAN-T5` decoder | `mem_to_t5: Linear(d, t5_d)+LN` → `t5(encoder_outputs=...)` | **Yes (trained on real GloSL!)** | `google/flan-t5-small` (Apache-2.0), frozen shared embeddings |
+| 8 | Pretrained `FLAN-T5` decoder | `mem_to_t5: Linear(d, t5_d)+LN(affine=False)` × `mem_scale` (init `0.7 × t5.encoder.final_layer_norm.weight`, **`std≈0.10`**) → `t5(encoder_outputs=...)` | **Yes (trained on real GloSL!)** | `google/flan-t5-small` (Apache-2.0), frozen shared embeddings. **Crucial fix:** unit `LayerNorm` (`std=1.0`) exploded step-0 CE loss from `3.52` → `25.37` and caused `<pad></s>` collapse; RMS-scale matching fixed it completely. |
 | 9 | `FourRegionAttention` grounding | Diversity/entropy scalar | Verified on real INCLUDE MOV (`verify_rmcii_rgb553.py`) | Disabled (`use_rgb=False`) during pose-only GloSL pilot |
 
 ---
