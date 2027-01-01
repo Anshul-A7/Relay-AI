@@ -21,7 +21,7 @@ ENV PYTHONPATH=/app/ml/src:/app/backend \
     ISL_ENABLE_RECORDING=0 \
     OMP_NUM_THREADS=1
 
-RUN python scripts/setup.py
+RUN python -c "from scripts.setup import fetch_vision_model; fetch_vision_model(); import mediapipe, onnxruntime; print('Render Free API image ready')"
 
 RUN useradd -m app && mkdir -p data models/current models/full && chown -R app data models
 USER app
