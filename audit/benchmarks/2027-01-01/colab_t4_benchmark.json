@@ -1,0 +1,59 @@
+{
+  "recorded_utc": "2027-01-01T14:47:52Z",
+  "provider": "Google Colab",
+  "notebook_url": "https://colab.research.google.com/drive/1U20UUi4vDwo-qwsCAD0-jA3zPkh8Xr2x",
+  "commit": "4132aa9",
+  "hardware": {
+    "gpu": "Tesla T4",
+    "vram_gb": 15.6,
+    "pytorch": "2.14.1+cu130",
+    "python": "3.13.18",
+    "bf16_reported": true,
+    "ssd_free_gb": 120.8
+  },
+  "drive_store": "/content/drive/MyDrive/Relay-RMCII",
+  "hf_access_metadata_probe": {
+    "Exploration-Lab/iSign": "metadata_ok_gated_auto",
+    "facebook/dinov3-vitb16-pretrain-lvd1689m": "metadata_ok_gated_manual",
+    "facebook/dinov2-base": "public_ok",
+    "google/flan-t5-base": "public_ok",
+    "note": "Metadata info() checks visibility; actual file download authorization must be verified with a gated config/file read."
+  },
+  "bench_t4_v1_flan_t5_small": {
+    "backend": "cuda_single",
+    "resolved_dtype": "torch.bfloat16",
+    "grad_scaler": false,
+    "pilot_limit": 64,
+    "dev_eval_limit": 16,
+    "batch_size": 2,
+    "accum": 4,
+    "remote_checkpoint_bytes_label": "888M",
+    "drive_resume_required_rc": 0,
+    "resumed_kind": "exact_bitwise",
+    "resumed_step": 8,
+    "resumed_consumed": 64,
+    "best_dev_teacher_forced_loss": 0.8210888653993607,
+    "drive_best_committed": true,
+    "drive_best_bytes": 357477053,
+    "drive_best_sha256": "7fb77defb6d67103c6968ea7ceed0e33c30529c17dbc6c3a7559db3c8c2d34bb",
+    "resume_eval_elapsed_sec": 36.0,
+    "metrics_dev_8_steps": {
+      "n": 16,
+      "bleu": 0.0,
+      "empty_rate": 1.0,
+      "note": "Sanity check only at 8 optimizer steps over 64 weak-caption clips; not a translation-quality claim."
+    }
+  },
+  "bench_t4_base_v1_flan_t5_base": {
+    "decoder_model": "google/flan-t5-base",
+    "resolved_dtype": "torch.bfloat16",
+    "batch_size": 2,
+    "accum": 4,
+    "steps": 10,
+    "consumed_clips": 80,
+    "return_code": 0,
+    "elapsed_sec_incl_cold_download_and_http206": 115.9,
+    "gross_clips_per_sec": 0.69
+  },
+  "packaging_issue_found": "pyproject.toml sits at repo root (not /ml) and specifies requires-python = '>=3.12,<3.13', blocking Colab Python 3.13.18 without --ignore-requires-python."
+}
