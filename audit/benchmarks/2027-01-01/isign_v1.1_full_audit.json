@@ -1,0 +1,44 @@
+{
+  "recorded_utc": "2027-01-01T16:55:19Z",
+  "commit": "9f7de17",
+  "dataset": "Exploration-Lab/iSign",
+  "license": "CC-BY-NC-SA-4.0",
+  "rights_lane": "research_noncommercial",
+  "disk_after_cleanup": {
+    "used_gb": 56,
+    "free_gb": 58,
+    "total_gb": 113,
+    "extracted_video_files": 127238
+  },
+  "isign_audit": {
+    "detected_columns": {"uid": "uid", "video_id": null, "text": "text", "split": null},
+    "total_rows": 127237,
+    "dropped_unusable_text": 3337,
+    "kept_rows": 123900,
+    "has_video": 123900,
+    "unique_video_groups": 4240,
+    "splits": {"train": 97955, "val": 14218, "test": 11727},
+    "tiers": {"silver_source": 118112, "weak_auto": 5788},
+    "overlaps_glosl_text": 122359,
+    "word_vocab_size": 13,
+    "has_word_presence": 14
+  },
+  "active_training_run": {
+    "run_id": "rmcii_mm_isign_v1",
+    "pid": 16901,
+    "provider": "Google Colab Tesla T4 (15.6 GB), bfloat16",
+    "vision_model": "facebook/dinov2-base (LoRA last 2 blocks)",
+    "decoder_model": "google/flan-t5-base",
+    "max_rgb_frames": 16,
+    "batch_size": 2,
+    "grad_accum": 8,
+    "epochs": 10,
+    "contrastive_weight": 0.25,
+    "presence_weight": 0.30,
+    "grounding_weight": 0.10,
+    "freeze_decoder_epochs": 1,
+    "save_every_steps": 100,
+    "remote_store": "/content/drive/MyDrive/Relay-RMCII",
+    "log_path": "/content/drive/MyDrive/Relay-RMCII/rmcii_mm_isign_v1_direct.log"
+  }
+}
