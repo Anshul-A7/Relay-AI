@@ -1,0 +1,80 @@
+# Reproducing Relay RMCII & Verifying Baselines
+
+All commands below assume Windows PowerShell 5.1 from `C:\Relay` with the existing `.venv` (`Python 3.12.13`, `torch 2.14.1+cu130`, `transformers 5.27.1`, `glosl 0.1.0`, `pose-format 0.15.0`, `sacrebleu 2.6.0`).
+
+---
+
+## 1. Environment & Tests
+
+```powershell
+Set-Location C:\Relay
+git status --short
+# Backend + ML unit tests (includes RMCII schema, fusion, causal streaming, and dataset checks)
+& "C:\Relay\.venv\Scripts\pytest.exe" backend/tests ml/tests -q
+
+# Frontend typecheck & unit tests (unchanged Phase 2 Zod contracts)
+Set-Location C:\Relay\frontend
+npx tsc --noEmit
+npx vitest run
+```
+
+## 2. Stage Verified GloSL Pose Pilot Shards (No Bulk 232 GB Download)
+
+Pinned immutable Hub revision: `4e73941545f5214a53d224626f277d30db663648` (`CC-BY-NC-4.0`, `research_noncommercial`):
+- `data/glosl_sample/train-00000.tar` (`1,001,431,040 B`, SHA-256 `a139155a197ae28db3838b8a9797df493b58a595675c47ea215ba89e1f6c3159`)
+- `data/glosl_sample/dev-00000.tar` (`1,001,830,400 B`, SHA-256 `2d737c21047dd8a39169dabf3615e4c5226ba00645a60d7ae05d390436a81720`)
+- `audit/data_quality/continuous_isl/annotations.csv` (`17,729,635 B`, SHA-256 `7effbdbd937b9bd3c073ca370a536736be22c6245e818cd7bdc131ddc87b4fee`)
+
+```powershell
+# Verify RGB DINOv2 + canonical 553x4 Holistic pathway on one real INCLUDE video
+Set-Location C:\Relay
+& "C:\Relay\.venv\Scripts\python.exe" -u ml/scripts/verify_rmcii_rgb553.py
+```
+
+## 3. Run Resumable RMCII Continuous Pilot Training (External Terminal)
+
+```powershell
+# Visible external PowerShell launcher (writes strictly to models/experiments/relay_final/)
+Start-Process -FilePath "conhost.exe" -ArgumentList "powershell.exe","-NoExit","-ExecutionPolicy","Bypass","-File","C:\Relay\ml\scripts\launch_rmcii_training.ps1" -WindowStyle Normal
+```
+
+Direct CLI equivalent:
+```powershell
+Set-Location C:\Relay
+$env:PYTHONUNBUFFERED = "1"
+& "C:\Relay\.venv\Scripts\python.exe" -u ml/scripts/train_rmcii.py `
+  --epochs 4 --batch-size 4 --accum 4 --train-limit 1200 --dev-limit 160 --resume
+```
+
+### Scaling to Full `pedroodb/glosl-isl` (Cloud GPU Recommended — 232.38 GB)
+Download additional `tars/poses/train-00000.tar ... train-00186.tar`, `dev-*.tar`, and `test-*.tar` from pinned SHA `4e73941545f5214a53d224626f277d30db663648`, pass `--train-limit 0 --dev-limit 0`, and optionally upgrade `--decoder-model google/flan-t5-base` with `bfloat16`/`fp16` on >=24 GB VRAM. Keep `research_noncommercial` lane enforcement enabled.
+
+## 4. Full 520-MOV Live Replay Parity Benchmark (Phase 2)
+
+```powershell
+Set-Location C:\Relay
+$env:ISL_RUNTIME = "onnx"
+$env:OMP_NUM_THREADS = "1"
+& "C:\Relay\.venv\Scripts\python.exe" -u ml/scripts/replay_live_videos.py `
+  --workers 3 --max-side 960 --jpeg-quality 90 --out-dir audit/replay_v2_960
+```
+
+## 5. Protected Baseline Verification
+
+```powershell
+& "C:\Relay\.venv\Scripts\python.exe" audit/baseline/verify_protected.py
+```
+Compares file counts, total bytes, and SHA-256 hashes of `data/cache`, `data/include/manifest.jsonl`, `data/include/videos`, `models/current`, `models/full`, `models/runs/demo_clean`, `models/runs/full_clean`, and `models/perception` against `audit/baseline/2027-01-01/baseline_inventory.json`.
+
+## 6. Local Serving (Unchanged Production Models)
+
+```powershell
+Set-Location C:\Relay
+# Default SegmenterV1 (rollback-safe)
+& "C:\Relay\.venv\Scripts\python.exe" -m islserver
+
+# Opt-in Phase 2 SegmenterV2
+$env:ISL_SEGMENTER = "v2"
+& "C:\Relay\.venv\Scripts\python.exe" -m islserver
+```
+Copy `.env.example` to `.env` for local configuration; never commit `.env` or secret tokens.

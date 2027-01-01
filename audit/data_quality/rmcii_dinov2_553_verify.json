@@ -1,0 +1,34 @@
+{
+  "verified": true,
+  "sample_video": "data/include/videos/hello/MVI_0029.MOV",
+  "schema": "mediapipe-holistic-553x4-v1",
+  "vision_model": "facebook/dinov2-base",
+  "frames_tested": 8,
+  "region_mask_means": [
+    1.0,
+    1.0,
+    1.0,
+    0.875
+  ],
+  "memory_shape": [
+    1,
+    4,
+    256
+  ],
+  "region_attn_shape": [
+    8,
+    4,
+    256
+  ],
+  "grounding_loss": 0.04301,
+  "gate_diag": {
+    "rgb_gate_mean": 0.433194637298584,
+    "pose_gate_mean": 0.566805362701416
+  },
+  "isolated_logits_shape": [
+    1,
+    262
+  ],
+  "peak_vram_mb": 392.8,
+  "elapsed_s": 134.1
+}

@@ -48,8 +48,8 @@ def _wilson_ci(k: int, n: int, z: float = 1.95996) -> tuple[float, float]:
     return (round(max(0.0, centre - half), 4), round(min(1.0, centre + half), 4))
 
 
-def _replay_one(args: tuple[str, str, str, str, str, int]) -> dict[str, Any]:
-    rid, label, split, rel_video, source_id, max_side = args
+def _replay_one(args: tuple[str, str, str, str, str, int, int]) -> dict[str, Any]:
+    rid, label, split, rel_video, source_id, max_side, jpeg_q = args
     from islml import features as F
     from islml.data.cache import cache_path
     from islml.data.records import Record
@@ -81,7 +81,7 @@ def _replay_one(args: tuple[str, str, str, str, str, int]) -> dict[str, Any]:
             h, w = bgr.shape[:2]
             sc = min(1.0, float(max_side) / max(h, w))
             small = cv2.resize(bgr, (max(1, round(w * sc)), max(1, round(h * sc))))
-            ok_j, enc = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, 75])
+            ok_j, enc = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, jpeg_q])
             if ok_j:
                 frames_jpeg.append((len(frames_jpeg) + 1, t, enc.tobytes()))
             due = max(due + 1000.0 / F.TARGET_FPS, t)
@@ -283,6 +283,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--max-side", type=int, default=640)
+    p.add_argument("--jpeg-quality", type=int, default=75)
     p.add_argument("--limit", type=int, default=0, help="0 = all 520 retained MOVs")
     p.add_argument("--out-dir", default="audit/replay")
     args = p.parse_args()
@@ -296,12 +297,12 @@ def main() -> None:
             continue
         r = json.loads(line)
         if str(r.get("video", "")).startswith("videos/"):
-            jobs.append((r["id"], r["label"], r["split"], r["video"], r["source_id"], args.max_side))
+            jobs.append((r["id"], r["label"], r["split"], r["video"], r["source_id"], args.max_side, args.jpeg_quality))
     if args.limit > 0:
         jobs = jobs[:args.limit]
 
     t0 = time.monotonic()
-    print(f"Replaying {len(jobs)} retained MOV clips (workers={args.workers}, max_side={args.max_side})...", flush=True)
+    print(f"Replaying {len(jobs)} retained MOV clips (workers={args.workers}, max_side={args.max_side}, jpeg_q={args.jpeg_quality})...", flush=True)
     rows: list[dict[str, Any]] = []
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for i, row in enumerate(pool.map(_replay_one, jobs, chunksize=2), 1):

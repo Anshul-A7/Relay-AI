@@ -1,0 +1,38 @@
+{
+  "audited_utc": "2027-01-01T09:16:12.118195+00:00",
+  "pinned_revision": "4e73941545f5214a53d224626f277d30db663648",
+  "train_shard": {
+    "tar": "train-00000.tar",
+    "tar_bytes": 1001431040,
+    "tar_sha256": "a139155a197ae28db3838b8a9797df493b58a595675c47ea215ba89e1f6c3159",
+    "total_pose_members": 800,
+    "inspected": 60,
+    "decoded_ok": 60,
+    "nan_after_norm": 0,
+    "inf_after_norm": 0,
+    "point_count_histogram": {
+      "543": 60
+    },
+    "mean_conf_avg": 0.9338,
+    "raw_frames_median": 123.5,
+    "raw_frames_p95": 331.5,
+    "decode_errors": []
+  },
+  "dev_shard": {
+    "tar": "dev-00000.tar",
+    "tar_bytes": 1001830400,
+    "tar_sha256": "2d737c21047dd8a39169dabf3615e4c5226ba00645a60d7ae05d390436a81720",
+    "total_pose_members": 794,
+    "inspected": 60,
+    "decoded_ok": 60,
+    "nan_after_norm": 0,
+    "inf_after_norm": 0,
+    "point_count_histogram": {
+      "543": 60
+    },
+    "mean_conf_avg": 0.939,
+    "raw_frames_median": 119.0,
+    "raw_frames_p95": 201.25,
+    "decode_errors": []
+  }
+}

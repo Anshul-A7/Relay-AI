@@ -1,0 +1,678 @@
+{
+  "rmcii_glosl_pilot": {
+    "resume_check": {
+      "last_pt_loaded_weights_only": true,
+      "last_pt_epoch": 4,
+      "last_pt_best_val_loss": 6.2593,
+      "optimizer_param_groups": 1,
+      "optimizer_state_tensors": 292,
+      "history_len": 4
+    },
+    "step0_top10_mean_logits": [
+      {
+        "id": 1,
+        "token": "</s>",
+        "mean_logit": -8.446
+      },
+      {
+        "id": 5,
+        "token": ".",
+        "mean_logit": -8.975
+      },
+      {
+        "id": 8,
+        "token": "the",
+        "mean_logit": -9.573
+      },
+      {
+        "id": 3,
+        "token": "",
+        "mean_logit": -9.632
+      },
+      {
+        "id": 9,
+        "token": "a",
+        "mean_logit": -10.012
+      },
+      {
+        "id": 7,
+        "token": "s",
+        "mean_logit": -10.468
+      },
+      {
+        "id": 11,
+        "token": "and",
+        "mean_logit": -10.504
+      },
+      {
+        "id": 19,
+        "token": "is",
+        "mean_logit": -10.748
+      },
+      {
+        "id": 58,
+        "token": "?",
+        "mean_logit": -10.854
+      },
+      {
+        "id": 6,
+        "token": ",",
+        "mean_logit": -10.86
+      }
+    ],
+    "teacher_forced_summary_8_real_sentences": {
+      "tokens_evaluated": 96,
+      "mean_nll": 5.8333,
+      "perplexity": 341.5,
+      "token_top1": 0.0833,
+      "token_top5": 0.2396
+    },
+    "causal_streaming_finite_check": true,
+    "rmcii_real_dev_cases": [
+      {
+        "clip_id": "0fb8102d6c95-3",
+        "frames_after_stride2": 70,
+        "reference": "Enjoy the rhythm of this poem.",
+        "unconstrained_beam4": "",
+        "diagnostic_min6_beam4": ". the.. .",
+        "teacher_forced_nll": 5.9142,
+        "teacher_forced_ppl": 370.3
+      },
+      {
+        "clip_id": "0fb8102d6c95-5",
+        "frames_after_stride2": 77,
+        "reference": "I met a man as I went walking. We got talking, man and...",
+        "unconstrained_beam4": "",
+        "diagnostic_min6_beam4": ". the.. .",
+        "teacher_forced_nll": 6.1547,
+        "teacher_forced_ppl": 470.9
+      },
+      {
+        "clip_id": "0fb8102d6c95-7",
+        "frames_after_stride2": 72,
+        "reference": "Where are you going to, man? I said.",
+        "unconstrained_beam4": "",
+        "diagnostic_min6_beam4": ". the.. .",
+        "teacher_forced_nll": 5.3122,
+        "teacher_forced_ppl": 202.8
+      },
+      {
+        "clip_id": "0fb8102d6c95-8",
+        "frames_after_stride2": 80,
+        "reference": "I said to the man as he went by.",
+        "unconstrained_beam4": "",
+        "diagnostic_min6_beam4": ". the.. .",
+        "teacher_forced_nll": 5.3156,
+        "teacher_forced_ppl": 203.5
+      },
+      {
+        "clip_id": "0fb8102d6c95-9",
+        "frames_after_stride2": 77,
+        "reference": "Down to the village to get some bread.",
+        "unconstrained_beam4": "",
+        "diagnostic_min6_beam4": ". the.. .",
+        "teacher_forced_nll": 6.0449,
+        "teacher_forced_ppl": 421.9
+      },
+      {
+        "clip_id": "0fb8102d6c95-10",
+        "frames_after_stride2": 61,
+        "reference": "Will you come with me? No",
+        "unconstrained_beam4": "",
+        "diagnostic_min6_beam4": ". the.. .",
+        "teacher_forced_nll": 6.1496,
+        "teacher_forced_ppl": 468.5
+      },
+      {
+        "clip_id": "0fb8102d6c95-12",
+        "frames_after_stride2": 147,
+        "reference": "I met a horse as I went walking. We got talking, horse and I.",
+        "unconstrained_beam4": "",
+        "diagnostic_min6_beam4": ". the.. .",
+        "teacher_forced_nll": 5.8653,
+        "teacher_forced_ppl": 352.6
+      },
+      {
+        "clip_id": "0fb8102d6c95-13",
+        "frames_after_stride2": 45,
+        "reference": "Where are you going to horse today?",
+        "unconstrained_beam4": "",
+        "diagnostic_min6_beam4": ". the.. .",
+        "teacher_forced_nll": 5.9196,
+        "teacher_forced_ppl": 372.3
+      }
+    ]
+  },
+  "live_include_960_v2": {
+    "source": "audit/replay_v2_960/replay_520.jsonl",
+    "capture_profile": "960px JPEG q=90 + SegmenterV2 envelope",
+    "cases": [
+      {
+        "label": "hello",
+        "split": "test",
+        "clip": "videos/hello/MVI_0029.MOV",
+        "mae_xy": 0.0075,
+        "raw_frames": 63,
+        "v2_kept_frames": 38,
+        "v2_duration_ms": 2480.0,
+        "offline_exp": {
+          "pred": "hello",
+          "conf": 0.9378,
+          "accepted": true,
+          "margin": 0.9324,
+          "reason": null,
+          "correct": true
+        },
+        "v2_exp": {
+          "pred": "hello",
+          "conf": 0.937,
+          "accepted": true,
+          "margin": 0.9314,
+          "reason": null,
+          "correct": true
+        },
+        "offline_lite": {
+          "pred": "hello",
+          "conf": 0.9616,
+          "accepted": true,
+          "margin": 0.9592,
+          "reason": null,
+          "correct": true
+        },
+        "v2_lite": {
+          "pred": "hello",
+          "conf": 0.9614,
+          "accepted": true,
+          "margin": 0.9589,
+          "reason": null,
+          "correct": true
+        }
+      },
+      {
+        "label": "how are you",
+        "split": "test",
+        "clip": "videos/how are you/MVI_0033.MOV",
+        "mae_xy": 0.00699,
+        "raw_frames": 81,
+        "v2_kept_frames": 49,
+        "v2_duration_ms": 3200.0,
+        "offline_exp": {
+          "pred": "how are you",
+          "conf": 0.962,
+          "accepted": true,
+          "margin": 0.958,
+          "reason": null,
+          "correct": true
+        },
+        "v2_exp": {
+          "pred": "how are you",
+          "conf": 0.9626,
+          "accepted": true,
+          "margin": 0.9588,
+          "reason": null,
+          "correct": true
+        },
+        "offline_lite": {
+          "pred": "how are you",
+          "conf": 0.9647,
+          "accepted": true,
+          "margin": 0.9616,
+          "reason": null,
+          "correct": true
+        },
+        "v2_lite": {
+          "pred": "how are you",
+          "conf": 0.9674,
+          "accepted": true,
+          "margin": 0.9652,
+          "reason": null,
+          "correct": true
+        }
+      },
+      {
+        "label": "thank you",
+        "split": "test",
+        "clip": "videos/thank you/MVI_0059.MOV",
+        "mae_xy": 0.00335,
+        "raw_frames": 56,
+        "v2_kept_frames": 34,
+        "v2_duration_ms": 2160.0,
+        "offline_exp": {
+          "pred": "thank you",
+          "conf": 0.9669,
+          "accepted": true,
+          "margin": 0.9652,
+          "reason": null,
+          "correct": true
+        },
+        "v2_exp": {
+          "pred": "thank you",
+          "conf": 0.9668,
+          "accepted": true,
+          "margin": 0.9651,
+          "reason": null,
+          "correct": true
+        },
+        "offline_lite": {
+          "pred": "thank you",
+          "conf": 0.9589,
+          "accepted": true,
+          "margin": 0.9548,
+          "reason": null,
+          "correct": true
+        },
+        "v2_lite": {
+          "pred": "thank you",
+          "conf": 0.965,
+          "accepted": true,
+          "margin": 0.9619,
+          "reason": null,
+          "correct": true
+        }
+      },
+      {
+        "label": "good morning",
+        "split": "test",
+        "clip": "videos/good morning/MVI_0043.MOV",
+        "mae_xy": 0.00795,
+        "raw_frames": 83,
+        "v2_kept_frames": 50,
+        "v2_duration_ms": 2960.0,
+        "offline_exp": {
+          "pred": "good morning",
+          "conf": 0.9573,
+          "accepted": true,
+          "margin": 0.9537,
+          "reason": null,
+          "correct": true
+        },
+        "v2_exp": {
+          "pred": "good morning",
+          "conf": 0.9612,
+          "accepted": true,
+          "margin": 0.9577,
+          "reason": null,
+          "correct": true
+        },
+        "offline_lite": {
+          "pred": "good morning",
+          "conf": 0.966,
+          "accepted": true,
+          "margin": 0.9634,
+          "reason": null,
+          "correct": true
+        },
+        "v2_lite": {
+          "pred": "good morning",
+          "conf": 0.9555,
+          "accepted": true,
+          "margin": 0.9513,
+          "reason": null,
+          "correct": true
+        }
+      },
+      {
+        "label": "hospital",
+        "split": "test",
+        "clip": "videos/hospital/MVI_3481.MOV",
+        "mae_xy": 0.00291,
+        "raw_frames": 69,
+        "v2_kept_frames": 41,
+        "v2_duration_ms": 2680.0,
+        "offline_exp": {
+          "pred": "hospital",
+          "conf": 0.9687,
+          "accepted": true,
+          "margin": 0.9667,
+          "reason": null,
+          "correct": true
+        },
+        "v2_exp": {
+          "pred": "hospital",
+          "conf": 0.9686,
+          "accepted": true,
+          "margin": 0.9666,
+          "reason": null,
+          "correct": true
+        },
+        "offline_lite": {
+          "pred": "hospital",
+          "conf": 0.9653,
+          "accepted": true,
+          "margin": 0.9641,
+          "reason": null,
+          "correct": true
+        },
+        "v2_lite": {
+          "pred": "hospital",
+          "conf": 0.9649,
+          "accepted": true,
+          "margin": 0.9637,
+          "reason": null,
+          "correct": true
+        }
+      },
+      {
+        "label": "doctor",
+        "split": "test",
+        "clip": "videos/doctor/MVI_4471.MOV",
+        "mae_xy": 0.16137,
+        "raw_frames": 68,
+        "v2_kept_frames": 40,
+        "v2_duration_ms": 2200.0,
+        "offline_exp": {
+          "pred": "doctor",
+          "conf": 0.9276,
+          "accepted": true,
+          "margin": 0.9131,
+          "reason": null,
+          "correct": true
+        },
+        "v2_exp": {
+          "pred": "doctor",
+          "conf": 0.9488,
+          "accepted": true,
+          "margin": 0.9394,
+          "reason": null,
+          "correct": true
+        },
+        "offline_lite": {
+          "pred": "doctor",
+          "conf": 0.9531,
+          "accepted": true,
+          "margin": 0.9443,
+          "reason": null,
+          "correct": true
+        },
+        "v2_lite": {
+          "pred": "doctor",
+          "conf": 0.9826,
+          "accepted": true,
+          "margin": 0.9815,
+          "reason": null,
+          "correct": true
+        }
+      },
+      {
+        "label": "school",
+        "split": "test",
+        "clip": "videos/school/MVI_3292.MOV",
+        "mae_xy": 0.00596,
+        "raw_frames": 65,
+        "v2_kept_frames": 39,
+        "v2_duration_ms": 2280.0,
+        "offline_exp": {
+          "pred": "school",
+          "conf": 0.9672,
+          "accepted": true,
+          "margin": 0.9653,
+          "reason": null,
+          "correct": true
+        },
+        "v2_exp": {
+          "pred": "school",
+          "conf": 0.9696,
+          "accepted": true,
+          "margin": 0.9677,
+          "reason": null,
+          "correct": true
+        },
+        "offline_lite": {
+          "pred": "school",
+          "conf": 0.987,
+          "accepted": true,
+          "margin": 0.9864,
+          "reason": null,
+          "correct": true
+        },
+        "v2_lite": {
+          "pred": "school",
+          "conf": 0.9896,
+          "accepted": true,
+          "margin": 0.989,
+          "reason": null,
+          "correct": true
+        }
+      },
+      {
+        "label": "library",
+        "split": "test",
+        "clip": "videos/library/MVI_3314.MOV",
+        "mae_xy": 0.02516,
+        "raw_frames": 72,
+        "v2_kept_frames": 43,
+        "v2_duration_ms": 2600.0,
+        "offline_exp": {
+          "pred": "library",
+          "conf": 0.9574,
+          "accepted": true,
+          "margin": 0.9547,
+          "reason": null,
+          "correct": true
+        },
+        "v2_exp": {
+          "pred": "library",
+          "conf": 0.9565,
+          "accepted": true,
+          "margin": 0.9536,
+          "reason": null,
+          "correct": true
+        },
+        "offline_lite": {
+          "pred": "library",
+          "conf": 0.9068,
+          "accepted": true,
+          "margin": 0.8967,
+          "reason": null,
+          "correct": true
+        },
+        "v2_lite": {
+          "pred": "library",
+          "conf": 0.9415,
+          "accepted": true,
+          "margin": 0.9334,
+          "reason": null,
+          "correct": true
+        }
+      },
+      {
+        "label": "university",
+        "split": "test",
+        "clip": "videos/university/MVI_3299.MOV",
+        "mae_xy": 0.00766,
+        "raw_frames": 64,
+        "v2_kept_frames": 38,
+        "v2_duration_ms": 2480.0,
+        "offline_exp": {
+          "pred": "university",
+          "conf": 0.9392,
+          "accepted": true,
+          "margin": 0.9207,
+          "reason": null,
+          "correct": true
+        },
+        "v2_exp": {
+          "pred": "university",
+          "conf": 0.9724,
+          "accepted": true,
+          "margin": 0.9684,
+          "reason": null,
+          "correct": true
+        },
+        "offline_lite": {
+          "pred": "university",
+          "conf": 0.7778,
+          "accepted": true,
+          "margin": 0.6839,
+          "reason": null,
+          "correct": true
+        },
+        "v2_lite": {
+          "pred": "university",
+          "conf": 0.8788,
+          "accepted": true,
+          "margin": 0.8493,
+          "reason": null,
+          "correct": true
+        }
+      },
+      {
+        "label": "friend",
+        "split": "test",
+        "clip": "videos/friend/MVI_3828.MOV",
+        "mae_xy": 0.00311,
+        "raw_frames": 61,
+        "v2_kept_frames": 37,
+        "v2_duration_ms": 2160.0,
+        "offline_exp": {
+          "pred": "friend",
+          "conf": 0.9821,
+          "accepted": true,
+          "margin": 0.9803,
+          "reason": null,
+          "correct": true
+        },
+        "v2_exp": {
+          "pred": "friend",
+          "conf": 0.98,
+          "accepted": true,
+          "margin": 0.9781,
+          "reason": null,
+          "correct": true
+        },
+        "offline_lite": {
+          "pred": "friend",
+          "conf": 0.9883,
+          "accepted": true,
+          "margin": 0.9875,
+          "reason": null,
+          "correct": true
+        },
+        "v2_lite": {
+          "pred": "friend",
+          "conf": 0.9865,
+          "accepted": true,
+          "margin": 0.9855,
+          "reason": null,
+          "correct": true
+        }
+      },
+      {
+        "label": "mother",
+        "split": "test",
+        "clip": "videos/mother/MVI_3906.MOV",
+        "mae_xy": 0.00452,
+        "raw_frames": 66,
+        "v2_kept_frames": 28,
+        "v2_duration_ms": 1400.0,
+        "offline_exp": {
+          "pred": "you",
+          "conf": 0.9617,
+          "accepted": true,
+          "margin": 0.956,
+          "reason": null,
+          "correct": false
+        },
+        "v2_exp": {
+          "pred": "you",
+          "conf": 0.9748,
+          "accepted": true,
+          "margin": 0.9703,
+          "reason": null,
+          "correct": false
+        },
+        "offline_lite": {
+          "pred": "quiet",
+          "conf": 0.5013,
+          "accepted": true,
+          "margin": 0.3571,
+          "reason": null,
+          "correct": false
+        },
+        "v2_lite": {
+          "pred": "mother",
+          "conf": 0.3604,
+          "accepted": false,
+          "margin": 0.2791,
+          "reason": "below_threshold",
+          "correct": true
+        }
+      },
+      {
+        "label": "father",
+        "split": "test",
+        "clip": "videos/father/MVI_3764.MOV",
+        "mae_xy": 0.00391,
+        "raw_frames": 56,
+        "v2_kept_frames": 34,
+        "v2_duration_ms": 2200.0,
+        "offline_exp": {
+          "pred": "father",
+          "conf": 0.9637,
+          "accepted": true,
+          "margin": 0.9612,
+          "reason": null,
+          "correct": true
+        },
+        "v2_exp": {
+          "pred": "father",
+          "conf": 0.9639,
+          "accepted": true,
+          "margin": 0.9616,
+          "reason": null,
+          "correct": true
+        },
+        "offline_lite": {
+          "pred": "father",
+          "conf": 0.9463,
+          "accepted": true,
+          "margin": 0.9423,
+          "reason": null,
+          "correct": true
+        },
+        "v2_lite": {
+          "pred": "father",
+          "conf": 0.9501,
+          "accepted": true,
+          "margin": 0.9464,
+          "reason": null,
+          "correct": true
+        }
+      }
+    ]
+  },
+  "rgb_dinov2_553_verify": {
+    "verified": true,
+    "sample_video": "data/include/videos/hello/MVI_0029.MOV",
+    "schema": "mediapipe-holistic-553x4-v1",
+    "vision_model": "facebook/dinov2-base",
+    "frames_tested": 8,
+    "region_mask_means": [
+      1.0,
+      1.0,
+      1.0,
+      0.875
+    ],
+    "memory_shape": [
+      1,
+      4,
+      256
+    ],
+    "region_attn_shape": [
+      8,
+      4,
+      256
+    ],
+    "grounding_loss": 0.04301,
+    "gate_diag": {
+      "rgb_gate_mean": 0.433194637298584,
+      "pose_gate_mean": 0.566805362701416
+    },
+    "isolated_logits_shape": [
+      1,
+      262
+    ],
+    "peak_vram_mb": 392.8,
+    "elapsed_s": 134.1
+  }
+}
