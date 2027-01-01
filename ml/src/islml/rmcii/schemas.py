@@ -372,10 +372,28 @@ def extract_region_crops_with_bounds(
         raise ValueError(
             f"Region crops require a holistic schema ({SCHEMA_HOLISTIC_553!r} or {SCHEMA_GLOSL_543!r}), got {schema!r}"
         )
+    if not isinstance(landmarks, np.ndarray) or landmarks.ndim != 2:
+        raise ValueError(f"Cropper expects one frame of landmarks [V,4], got {getattr(landmarks, 'shape', None)}")
     require_schema_shape(landmarks, schema)
+    if not isinstance(frame_rgb, np.ndarray) or frame_rgb.ndim != 3 or frame_rgb.shape[2] != 3:
+        raise ValueError(f"frame_rgb must be an HxWx3 RGB array, got {getattr(frame_rgb, 'shape', None)}")
+    if crop_size < 16:
+        raise ValueError(f"crop_size must be >=16, got {crop_size}")
+    if not 0.0 <= float(confidence_threshold) <= 1.0:
+        raise ValueError("confidence_threshold must be in [0,1]")
+    if not np.isfinite(np.asarray(letterbox_offset_xy, dtype=np.float64)).all():
+        raise ValueError("letterbox_offset_xy must contain finite values")
+    if not np.isfinite(float(letterbox_scale)) or float(letterbox_scale) <= 0:
+        raise ValueError("letterbox_scale must be finite and >0")
     img_h, img_w = frame_rgb.shape[:2]
+    if img_h <= 0 or img_w <= 0:
+        raise ValueError(f"Invalid frame_rgb dimensions: {(img_h, img_w)}")
     src_w, src_h = (frame_dimensions if frame_dimensions is not None else (img_w, img_h))
-    if src_w <= 0 or src_h <= 0:
+    try:
+        src_w, src_h = float(src_w), float(src_h)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Invalid frame dimensions: {(src_w, src_h)}") from exc
+    if not np.isfinite([src_w, src_h]).all() or src_w <= 0 or src_h <= 0:
         raise ValueError(f"Invalid frame dimensions: {(src_w, src_h)}")
 
     offsets = SCHEMA_OFFSETS[schema]

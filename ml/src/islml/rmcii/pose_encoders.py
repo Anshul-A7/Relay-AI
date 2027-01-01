@@ -14,6 +14,7 @@ from __future__ import annotations
 import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
+from torch.utils.checkpoint import checkpoint
 
 from .schemas import FACE_IRIS_EXTRA_553, FACE_REGION_INDICES
 
@@ -119,6 +120,8 @@ def compute_time_aware_kinematics(
     b, t, v, _ = xyz.shape
     dev = xyz.device
     if timestamps is not None:
+        if timestamps.shape != (b, t):
+            raise ValueError(f"timestamps must have shape {(b, t)}, got {tuple(timestamps.shape)}")
         ts = timestamps.to(device=dev, dtype=torch.float32)
     elif fps is not None:
         if isinstance(fps, Tensor):
@@ -132,20 +135,26 @@ def compute_time_aware_kinematics(
 
     vel = torch.zeros((b, t, v, 3), device=dev, dtype=torch.float32)
     acc = torch.zeros((b, t, v, 3), device=dev, dtype=torch.float32)
+    dt_valid = None
     if t > 1:
-        dt = (ts[:, 1:] - ts[:, :-1]).clamp_min(1e-3)  # [B, T-1]
-        v_ok = valid[:, 1:] & valid[:, :-1]
+        dt_raw = ts[:, 1:] - ts[:, :-1]
+        dt_valid = torch.isfinite(dt_raw) & (dt_raw > 0.0)
+        dt_safe = torch.where(dt_valid, dt_raw, torch.ones_like(dt_raw))
+        v_ok = valid[:, 1:] & valid[:, :-1] & dt_valid[:, :, None, None]
         vel[:, 1:] = torch.where(
             v_ok,
-            (xyz[:, 1:].float() - xyz[:, :-1].float()) / dt[:, :, None, None],
+            (xyz[:, 1:].float() - xyz[:, :-1].float()) / dt_safe[:, :, None, None],
             0.0,
         )
     if t > 2:
-        dt2 = (ts[:, 2:] - ts[:, 1:-1]).clamp_min(1e-3)
-        a_ok = valid[:, 2:] & valid[:, 1:-1] & valid[:, :-2]
+        assert dt_valid is not None
+        dt2_raw = ts[:, 2:] - ts[:, 1:-1]
+        dt2_valid = torch.isfinite(dt2_raw) & (dt2_raw > 0.0) & dt_valid[:, 1:]
+        dt2_safe = torch.where(dt2_valid, dt2_raw, torch.ones_like(dt2_raw))
+        a_ok = valid[:, 2:] & valid[:, 1:-1] & valid[:, :-2] & dt2_valid[:, :, None, None]
         acc[:, 2:] = torch.where(
             a_ok,
-            (vel[:, 2:] - vel[:, 1:-1]) / dt2[:, :, None, None],
+            (vel[:, 2:] - vel[:, 1:-1]) / dt2_safe[:, :, None, None],
             0.0,
         )
     return vel.clamp(-200.0, 200.0), acc.clamp(-1000.0, 1000.0)
@@ -156,23 +165,32 @@ def compute_bone_and_angle_features(
     valid: Tensor,
     edges: tuple[tuple[int, int], ...],
     triplets: tuple[tuple[int, int, int], ...],
+    *,
+    edge_indices: tuple[Tensor, Tensor] | None = None,
+    triplet_indices: tuple[Tensor, Tensor, Tensor] | None = None,
 ) -> Tensor:
     """Per-frame compact geometry vector: unit bone vectors + joint-angle cosines (strictly masked)."""
     b, t, _, _ = xyz.shape
     dev = xyz.device
     parts: list[Tensor] = []
     if edges:
-        src = torch.tensor([a for a, _ in edges], device=dev, dtype=torch.long)
-        dst = torch.tensor([c for _, c in edges], device=dev, dtype=torch.long)
+        if edge_indices is None:
+            src = torch.tensor([a for a, _ in edges], device=dev, dtype=torch.long)
+            dst = torch.tensor([c for _, c in edges], device=dev, dtype=torch.long)
+        else:
+            src, dst = edge_indices
         vec = xyz[:, :, dst, :].float() - xyz[:, :, src, :].float()
         norm = torch.linalg.norm(vec, dim=-1, keepdim=True)
         e_ok = valid[:, :, src, :] & valid[:, :, dst, :] & (norm > 1e-5)
         unit = torch.where(e_ok, vec / norm.clamp_min(1e-5), 0.0)
         parts.append(unit.reshape(b, t, -1))
     if triplets:
-        a = torch.tensor([x[0] for x in triplets], device=dev, dtype=torch.long)
-        c = torch.tensor([x[1] for x in triplets], device=dev, dtype=torch.long)
-        d = torch.tensor([x[2] for x in triplets], device=dev, dtype=torch.long)
+        if triplet_indices is None:
+            a = torch.tensor([x[0] for x in triplets], device=dev, dtype=torch.long)
+            c = torch.tensor([x[1] for x in triplets], device=dev, dtype=torch.long)
+            d = torch.tensor([x[2] for x in triplets], device=dev, dtype=torch.long)
+        else:
+            a, c, d = triplet_indices
         v1 = xyz[:, :, a, :].float() - xyz[:, :, c, :].float()
         v2 = xyz[:, :, d, :].float() - xyz[:, :, c, :].float()
         n1 = torch.linalg.norm(v1, dim=-1, keepdim=True)
@@ -187,26 +205,45 @@ def compute_bone_and_angle_features(
 
 
 class AdaptiveGraphBlock(nn.Module):
-    """Residual spatial graph block with learnable edge-importance matrix & node mask."""
+    """Sparse anatomical graph block with learnable per-edge weights.
+
+    Neighbour lists are padded to the maximum anatomical degree, not V×V. This keeps
+    face/hand graph aggregation tractable for long clips and avoids dense all-pairs
+    message passing over 468/478 face landmarks.
+    """
 
     def __init__(self, num_nodes: int, dim: int, edges: tuple[tuple[int, int], ...], dropout: float = 0.1) -> None:
         super().__init__()
-        adj = _binary_adjacency(num_nodes, edges)
-        self.register_buffer("adj_mask", adj, persistent=False)
-        # Learnable importance strictly on anatomical edges + self loops (stays sparse!)
-        self.edge_logits = nn.Parameter(torch.zeros(num_nodes, num_nodes))
+        neighbours: list[set[int]] = [{i} for i in range(num_nodes)]
+        for a, b in edges:
+            if 0 <= a < num_nodes and 0 <= b < num_nodes:
+                neighbours[a].add(b)
+                neighbours[b].add(a)
+        max_degree = max(len(row) for row in neighbours)
+        indices = torch.zeros((num_nodes, max_degree), dtype=torch.long)
+        valid = torch.zeros((num_nodes, max_degree), dtype=torch.bool)
+        for node, row in enumerate(neighbours):
+            vals = sorted(row)
+            indices[node, :len(vals)] = torch.tensor(vals, dtype=torch.long)
+            valid[node, :len(vals)] = True
+        self.register_buffer("neighbour_index", indices, persistent=True)
+        self.register_buffer("neighbour_valid", valid, persistent=True)
+        self.edge_logits = nn.Parameter(torch.zeros(num_nodes, max_degree))
         self.proj_self = nn.Linear(dim, dim)
         self.proj_nbr = nn.Linear(dim, dim)
         self.norm = nn.LayerNorm(dim)
         self.drop = nn.Dropout(dropout)
 
     def forward(self, h: Tensor, node_ok: Tensor) -> Tensor:
-        """h: [B, T, V, C], node_ok: [B, T, V, 1] bool -> [B, T, V, C]."""
-        # Mask edge weights to valid anatomical topology, then softmax over neighbours
-        mask = self.adj_mask > 0
-        logits = self.edge_logits.masked_fill(~mask, -1e4)
-        w = logits.softmax(dim=-1).to(h.dtype)
-        msg = torch.einsum("ij,btjc->btic", w, h * node_ok.to(h.dtype))
+        """h: [B,T,V,C], node_ok: [B,T,V,1] -> [B,T,V,C]."""
+        # Fixed topology gather: [B,T,V,K,C], where K is anatomical max degree (small).
+        nbr = h[:, :, self.neighbour_index, :]
+        nbr_ok = node_ok.squeeze(-1)[:, :, self.neighbour_index] & self.neighbour_valid[None, None]
+        logits = self.edge_logits[None, None].expand(h.shape[0], h.shape[1], -1, -1)
+        logits = logits.masked_fill(~nbr_ok, -1e4)
+        weights = logits.softmax(dim=-1) * nbr_ok.to(logits.dtype)
+        weights = weights / weights.sum(dim=-1, keepdim=True).clamp_min(1e-8)
+        msg = (nbr * weights.unsqueeze(-1).to(nbr.dtype)).sum(dim=-2)
         out = self.proj_self(h) + self.proj_nbr(msg)
         out = self.norm(h + self.drop(F.gelu(out)))
         return out * node_ok.to(out.dtype)
@@ -222,11 +259,18 @@ class GraphGroupEncoder(nn.Module):
         edges: tuple[tuple[int, int], ...] = (),
         triplets: tuple[tuple[int, int, int], ...] = (),
         dropout: float = 0.1,
+        frame_chunk_size: int = 128,
     ) -> None:
         super().__init__()
         self.num_nodes = num_nodes
+        self.frame_chunk_size = max(1, int(frame_chunk_size))
         self.edges = edges
         self.triplets = triplets
+        self.register_buffer("edge_src", torch.tensor([a for a, _ in edges], dtype=torch.long), persistent=False)
+        self.register_buffer("edge_dst", torch.tensor([b for _, b in edges], dtype=torch.long), persistent=False)
+        self.register_buffer("triplet_a", torch.tensor([a for a, _, _ in triplets], dtype=torch.long), persistent=False)
+        self.register_buffer("triplet_b", torch.tensor([b for _, b, _ in triplets], dtype=torch.long), persistent=False)
+        self.register_buffer("triplet_c", torch.tensor([c for _, _, c in triplets], dtype=torch.long), persistent=False)
         d_node = max(32, d_model // 2)
         # Dual coordinate path: global/body-relative xyz(3) + conf(1) + vel(3) + acc(3) = 10
         self.in_proj = nn.Sequential(nn.Linear(10, d_node), nn.LayerNorm(d_node), nn.GELU())
@@ -245,29 +289,61 @@ class GraphGroupEncoder(nn.Module):
         timestamps: Tensor | None = None,
         fps: Tensor | float | None = 25.0,
     ) -> tuple[Tensor, Tensor]:
-        """pts: [B, T, V, 4] (x,y,z,conf) -> (group_token [B, T, D], group_present [B, T])."""
+        """pts: [B,T,V,4] -> (group_token [B,T,D], group_present [B,T]).
+
+        Kinematics are computed across the full clip so chunk boundaries remain exact;
+        expensive graph activations are processed in bounded temporal chunks.
+        """
         xyz = torch.nan_to_num(pts[..., :3].float(), nan=0.0, posinf=0.0, neginf=0.0)
         conf = torch.nan_to_num(pts[..., 3:4].float(), nan=0.0, posinf=0.0, neginf=0.0).clamp(0.0, 1.0)
         if valid_mask is None:
-            pt_ok = (conf > 0.0) & (xyz.abs().sum(dim=-1, keepdim=True) > 1e-6)
+            pt_ok = (conf > 0.0) & torch.isfinite(pts[..., :3]).all(dim=-1, keepdim=True)
         else:
-            pt_ok = valid_mask.unsqueeze(-1).bool()
+            if valid_mask.shape not in (pts.shape[:-1], pts.shape[:-1] + (1,)):
+                raise ValueError(
+                    f"valid_mask shape {tuple(valid_mask.shape)} does not match pose {tuple(pts.shape)}"
+                )
+            pt_ok = valid_mask.unsqueeze(-1).bool() if valid_mask.ndim == pts.ndim - 1 else valid_mask.bool()
+            pt_ok = pt_ok & (conf > 0.0)
         vel, acc = compute_time_aware_kinematics(xyz, pt_ok, timestamps=timestamps, fps=fps)
-        feats = torch.cat([xyz, conf, vel, acc], dim=-1) * pt_ok.float()
-        h = self.in_proj(feats) + self.node_id[None, None, :, :].to(feats.dtype)
-        h = self.block1(h, pt_ok)
-        h = self.block2(h, pt_ok)
-        h = self.node_out(h) * pt_ok.to(h.dtype)
 
-        w = pt_ok.float()
-        denom = w.sum(dim=2).clamp(min=1.0)
-        pooled = (h * w).sum(dim=2) / denom
-        present = (w.sum(dim=2).squeeze(-1) > 0)
+        pooled_chunks: list[Tensor] = []
+        present_chunks: list[Tensor] = []
+        for start in range(0, pts.shape[1], self.frame_chunk_size):
+            end = min(pts.shape[1], start + self.frame_chunk_size)
+            ok_c = pt_ok[:, start:end]
+            feats = torch.cat(
+                [xyz[:, start:end], conf[:, start:end], vel[:, start:end], acc[:, start:end]], dim=-1
+            ) * ok_c.float()
+            h = self.in_proj(feats) + self.node_id[None, None, :, :].to(feats.dtype)
 
-        geom = compute_bone_and_angle_features(xyz, pt_ok, self.edges, self.triplets)
-        pooled = self.fuse_norm(pooled + self.geom_proj(geom.to(pooled.dtype)))
-        pooled = pooled * present.unsqueeze(-1).to(pooled.dtype)
-        return pooled, present
+            if self.training and torch.is_grad_enabled():
+                h = checkpoint(self.block1, h, ok_c, use_reentrant=False)
+                h = checkpoint(self.block2, h, ok_c, use_reentrant=False)
+            else:
+                h = self.block1(h, ok_c)
+                h = self.block2(h, ok_c)
+            h = self.node_out(h) * ok_c.to(h.dtype)
+
+            w = ok_c.float()
+            denom = w.sum(dim=2).clamp(min=1.0)
+            pooled = (h * w).sum(dim=2) / denom
+            present = (w.sum(dim=2).squeeze(-1) > 0)
+
+            geom = compute_bone_and_angle_features(
+                xyz[:, start:end], ok_c, self.edges, self.triplets,
+                edge_indices=(self.edge_src, self.edge_dst),
+                triplet_indices=(self.triplet_a, self.triplet_b, self.triplet_c),
+            )
+            pooled = self.fuse_norm(pooled + self.geom_proj(geom.to(pooled.dtype)))
+            pooled = pooled * present.unsqueeze(-1).to(pooled.dtype)
+            pooled_chunks.append(pooled)
+            present_chunks.append(present)
+
+        if not pooled_chunks:
+            empty = pts.new_zeros((pts.shape[0], 0, self.node_out.out_features))
+            return empty, torch.zeros((pts.shape[0], 0), dtype=torch.bool, device=pts.device)
+        return torch.cat(pooled_chunks, dim=1), torch.cat(present_chunks, dim=1)
 
 
 class StructuredFaceEncoder(nn.Module):
@@ -285,7 +361,11 @@ class StructuredFaceEncoder(nn.Module):
             groups["iris"] = FACE_IRIS_EXTRA_553
         self.group_names = tuple(groups.keys())
         self.register_buffer("group_len", torch.tensor(len(self.group_names)), persistent=False)
-        self._group_idx = {k: torch.tensor(v, dtype=torch.long) for k, v in groups.items()}
+        self._group_buffer_names: dict[str, str] = {}
+        for index, (name, values) in enumerate(groups.items()):
+            buffer_name = f"face_group_index_{index}"
+            self.register_buffer(buffer_name, torch.tensor(values, dtype=torch.long), persistent=False)
+            self._group_buffer_names[name] = buffer_name
         self.region_proj = nn.Linear(len(self.group_names) * 4, d_model)
         self.norm = nn.LayerNorm(d_model)
 
@@ -302,9 +382,9 @@ class StructuredFaceEncoder(nn.Module):
         summaries: list[Tensor] = []
         dev = face_pts.device
         for name in self.group_names:
-            idx = self._group_idx[name].to(dev)
+            idx = getattr(self, self._group_buffer_names[name])
             sub = face_pts[:, :, idx, :].float()
-            sub_ok = (sub[..., 3:4] > 0.0) & (sub[..., :3].abs().sum(dim=-1, keepdim=True) > 1e-6)
+            sub_ok = (sub[..., 3:4] > 0.0) & torch.isfinite(sub[..., :3]).all(dim=-1, keepdim=True)
             w = sub_ok.float()
             mean = (sub * w).sum(dim=2) / w.sum(dim=2).clamp(min=1.0)
             summaries.append(torch.nan_to_num(mean, nan=0.0, posinf=0.0, neginf=0.0))

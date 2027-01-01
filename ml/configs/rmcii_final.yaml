@@ -5,13 +5,18 @@
 run_id: rmcii_final_full_v1
 rights_lane: research_noncommercial
 seed: 42
+training_scope: glosl_pose_only_pose_to_text_pretraining
+rgb_enabled: false
+isign_enabled: false
+# This config identifies target accelerators, not proof that distributed launch is implemented.
+hosted_full_train_enabled: false
 
 backend:
   # Primary candidate (after 300-500 step benchmark gate): torch_xla_spmd (Kaggle TPU v5e-8, BF16)
-  # Native PyTorch reference fallback: cuda_ddp (Kaggle T4 x2 / Colab T4, FP16 + GradScaler)
+  # Native PyTorch reference fallback: cuda_ddp (Kaggle T4 x2 / Colab T4; auto selects bf16 when native else fp32 to prevent FLAN-T5 fp16 NaN overflow!)
   preferred: torch_xla_spmd
   fallback: cuda_ddp
-  precision_cuda: fp16
+  precision_cuda: auto_bf16_or_fp32_for_flant5
   precision_tpu: bf16
   grad_checkpointing: true
   max_cache_len: 256
@@ -22,6 +27,9 @@ datasets:
     revision: 4e73941545f5214a53d224626f277d30db663648
     license: CC-BY-NC-4.0
     modality: pose_only_543
+    text_alignment: unverified_source_caption
+    signer_independent: false
+    human_reviewed: false
     shards_total: 233
     approx_gb: 232.38
     use_indexed_range_or_staged_ssd: true
@@ -94,6 +102,8 @@ checkpointing:
   remote_every_seconds: 600
   keep_last_n: 3
   persistent_store: colab_drive_or_approved_private_store
+  durable_store_marker: .rmcii_durable_store
+  durable_store_marker_value: RMCII_CROSS_SESSION_DURABILITY_CONFIRMED_V1
   remote_root: Relay-RMCII
 
 evaluation:

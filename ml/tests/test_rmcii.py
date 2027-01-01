@@ -27,10 +27,10 @@ def test_rights_lane_blocks_noncommercial_in_commercial_clean() -> None:
 
 
 def test_text_quality_classifier_flags_ocr_noise() -> None:
-    assert classify_text_quality("Page 111") == "weak_auto"
-    assert classify_text_quality("12 / 40") == "weak_auto"
+    assert classify_text_quality("Page 111") == "unusable"
+    assert classify_text_quality("12 / 40") == "unusable"
     assert classify_text_quality("") == "unusable"
-    assert classify_text_quality("One day, Akbar drew a line on the floor.") == "silver_source"
+    assert classify_text_quality("One day, Akbar drew a line on the floor.") == "weak_auto"
 
 
 def test_extract_region_crops_553_shapes_and_missing_mask() -> None:

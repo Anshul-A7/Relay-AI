@@ -99,22 +99,25 @@ class RegionAlignedCrossModalFusion(nn.Module):
         r_reg_ok = r_ok[:, :, 1:]
 
         # Token-level bidirectional cross-attention strictly on frames where BOTH exist
-        both_ok = (has_rgb_any & has_pose_any).reshape(b * t)
-        p_int = p_tok.clone()
-        r_int = r_reg.clone()
-        if both_ok.any():
-            pf = p_tok.reshape(b * t, 4, self.d_model)[both_ok]
-            rf = r_reg.reshape(b * t, 4, self.d_model)[both_ok]
-            p_ca, _ = self.p2r_attn(pf, rf, rf, need_weights=False)
-            r_ca, _ = self.r2p_attn(rf, pf, pf, need_weights=False)
-            pf_out = self.norm_p(pf + p_ca)
-            rf_out = self.norm_r(rf + r_ca)
-            p_flat = p_int.reshape(b * t, 4, self.d_model).clone()
-            r_flat = r_int.reshape(b * t, 4, self.d_model).clone()
-            p_flat[both_ok] = pf_out
-            r_flat[both_ok] = rf_out
-            p_int = p_flat.reshape(b, t, 4, self.d_model)
-            r_int = r_flat.reshape(b, t, 4, self.d_model)
+        both_ok = (has_rgb_any & has_pose_any)  # [B, T]
+        # Keep tensor shapes static for XLA/TPU compilation. Invalid rows are computed but
+        # discarded with where; no data-dependent boolean gather/scatter is performed.
+        p_ca, _ = self.p2r_attn(
+            p_tok.reshape(b * t, 4, self.d_model),
+            r_reg.reshape(b * t, 4, self.d_model),
+            r_reg.reshape(b * t, 4, self.d_model),
+            need_weights=False,
+        )
+        r_ca, _ = self.r2p_attn(
+            r_reg.reshape(b * t, 4, self.d_model),
+            p_tok.reshape(b * t, 4, self.d_model),
+            p_tok.reshape(b * t, 4, self.d_model),
+            need_weights=False,
+        )
+        p_candidate = self.norm_p(p_tok + p_ca.reshape(b, t, 4, self.d_model))
+        r_candidate = self.norm_r(r_reg + r_ca.reshape(b, t, 4, self.d_model))
+        p_int = torch.where(both_ok[..., None, None], p_candidate, p_tok)
+        r_int = torch.where(both_ok[..., None, None], r_candidate, r_reg)
 
         # Per-region reliability gate; STRICTLY ZERO where BOTH region tokens are missing!
         reg_any = r_reg_ok | p_ok  # [B, T, 4]
@@ -133,12 +136,12 @@ class RegionAlignedCrossModalFusion(nn.Module):
 
         with torch.no_grad():
             denom = reg_any.float().sum().clamp_min(1.0)
-            rgb_g = float((g_w[..., 0].float() * reg_any.float()).sum() / denom)
-            pose_g = float((g_w[..., 1].float() * reg_any.float()).sum() / denom)
+            rgb_g = (g_w[..., 0].float() * reg_any.float()).sum() / denom
+            pose_g = (g_w[..., 1].float() * reg_any.float()).sum() / denom
             diag = {
-                "rgb_gate_mean": rgb_g,
-                "pose_gate_mean": pose_g,
-                "valid_frame_frac": float(frame_valid.float().mean()),
+                "rgb_gate_mean": rgb_g.detach(),
+                "pose_gate_mean": pose_g.detach(),
+                "valid_frame_frac": frame_valid.float().mean().detach(),
             }
         return fused, frame_valid, diag
 
@@ -157,7 +160,7 @@ class StreamingState:
     down_hist: Tensor | None = None          # last (down_k - 1) input frames for left-only conv
     stride_rem: int = 0                      # phase offset into stride-S downsampling
     pos_offset: int = 0                      # global encoded position offset
-    last_timestamp: float | None = None
+    last_timestamp: Tensor | None = None
     pose_tail: Tensor | None = None          # last 2 raw pose frames for exact velocity/acc across chunks
     ts_tail: Tensor | None = None            # last 2 timestamps (seconds) paired with pose_tail
     kv_caches: list[tuple[Tensor, Tensor, Tensor]] = field(default_factory=list)  # (k, v, valid_mask) per layer
@@ -192,18 +195,21 @@ class ConformerTemporalBlock(nn.Module):
         self.pw2 = nn.Conv1d(d_model, d_model, 1)
         self.out_norm = nn.LayerNorm(d_model)
 
-    def forward(self, x: Tensor, src_pad: Tensor, causal: bool = False) -> Tensor:
+    def forward(self, x: Tensor, src_pad: Tensor, causal: bool = False, max_context: int | None = None) -> Tensor:
         x = x + 0.5 * self.ff1(x)
         q = self.attn_norm(x)
         t = x.shape[1]
-        attn_mask = (
-            torch.triu(torch.ones((t, t), device=x.device, dtype=torch.bool), diagonal=1) if causal else None
-        )
-        # Guard fully padded rows so softmax never yields NaN
-        safe_pad = src_pad.clone()
-        all_pad = safe_pad.all(dim=1)
-        if all_pad.any():
-            safe_pad[all_pad, 0] = False
+        attn_mask = None
+        if causal:
+            rows = torch.arange(t, device=x.device)[:, None]
+            cols = torch.arange(t, device=x.device)[None, :]
+            attn_mask = cols > rows
+            if max_context is not None and max_context > 0:
+                # Match forward_chunk: retain at most max_context prior keys plus self.
+                attn_mask = attn_mask | (cols < (rows - max_context))
+        # Guard fully padded rows without data-dependent indexing (XLA static-shape safe).
+        all_pad = src_pad.all(dim=1, keepdim=True)
+        safe_pad = torch.cat([src_pad[:, :1] & (~all_pad), src_pad[:, 1:]], dim=1)
         x = x + self.attn(q, q, q, attn_mask=attn_mask, key_padding_mask=safe_pad, need_weights=False)[0]
         c = self.conv_norm(x).masked_fill(src_pad.unsqueeze(-1), 0).transpose(1, 2)
         c = F.glu(self.pw1(c), dim=1)
@@ -240,12 +246,10 @@ class ConformerTemporalBlock(nn.Module):
         # Causal mask over full [cache | current] sequence
         rows = torch.arange(tc, device=x.device)[:, None] + tp
         cols = torch.arange(tp + tc, device=x.device)[None, :]
-        attn_mask = cols > rows
+        attn_mask = (cols > rows) | (cols < (rows - max_cache_len))
         pad_all = ~ok_all
-        all_pad = pad_all.all(dim=1)
-        if all_pad.any():
-            pad_all = pad_all.clone()
-            pad_all[all_pad, 0] = False
+        all_pad = pad_all.all(dim=1, keepdim=True)
+        pad_all = torch.cat([pad_all[:, :1] & (~all_pad), pad_all[:, 1:]], dim=1)
         attn_out = self.attn(q_cur, k_all, v_all, attn_mask=attn_mask, key_padding_mask=pad_all, need_weights=False)[0]
         x = x + attn_out
 
@@ -323,7 +327,7 @@ class TemporalConformerEncoder(nn.Module):
         pad = ~out_valid
         y = y + _sinusoid_offset(y.shape[1], self.d_model, 0, y.device, y.dtype)
         for layer in self.layers:
-            y = layer(y, pad, causal=causal)
+            y = layer(y, pad, causal=causal, max_context=self.max_cache_len if causal else None)
         return y, pad
 
     def forward_chunk(
@@ -356,7 +360,7 @@ class TemporalConformerEncoder(nn.Module):
             new_down_hist = x_cat[:, :, -(self.down_kernel - 1):].detach()
             new_st = StreamingState(
                 down_hist=new_down_hist, stride_rem=next_rem, pos_offset=st.pos_offset,
-                last_timestamp=float(timestamps[:, -1].max().item()) if timestamps is not None else st.last_timestamp,
+                last_timestamp=timestamps[:, -1].detach() if timestamps is not None else st.last_timestamp,
                 kv_caches=st.kv_caches, conv_caches=st.conv_caches,
             )
             return x_chunk.new_zeros((b, 0, self.d_model)), new_st, valid_mask_chunk.new_zeros((b, 0), dtype=torch.bool)
@@ -378,7 +382,7 @@ class TemporalConformerEncoder(nn.Module):
             down_hist=x_cat[:, :, -(self.down_kernel - 1):].detach(),
             stride_rem=0 if is_final else next_rem,
             pos_offset=st.pos_offset + int(y.shape[1]),
-            last_timestamp=float(timestamps[:, -1].max().item()) if timestamps is not None else st.last_timestamp,
+            last_timestamp=timestamps[:, -1].detach() if timestamps is not None else st.last_timestamp,
             kv_caches=new_kv,
             conv_caches=new_cc,
         )

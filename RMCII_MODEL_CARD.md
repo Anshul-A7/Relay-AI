@@ -2,7 +2,7 @@
 
 **Architecture:** Relay Multimodal Continuous ISL Interpreter (`RMCII`, upgraded spec build on `research/rmcii-final-build`)  
 **Rights lane:** `research_noncommercial` (cannot enter `commercial_clean`)  
-**Release status:** **`candidate_not_promoted`** (code, tests, and cloud staging complete; **full-corpus hosted training NOT yet run**)
+**Release status:** **`candidate_not_promoted`** (local source implementation and tests only; hosted multi-device training is not backend-approved and full-corpus training has NOT run)
 
 ## Trained vs Untrained Capabilities (Honest Matrix)
 - **Existing local isolated baselines (`models/current`, `models/full`):** Trained on `INCLUDE` (`isl-mc-v1`), live at `http://127.0.0.1:8000` (`96.15%` / `95.38%` 520-MOV replay @ `960px q=90 + SegmenterV2`).
@@ -15,3 +15,12 @@
 - `human_reviewed`: **`false`**
 - `openSetCalibrated`: **`false`**
 - `commercial_ok`: **`false`**
+
+
+## Post-audit training scope (2027-01-01)
+
+- The current `train_full.py` entry point is **GloSL pose-only pose-to-text pretraining**. `rgb_enabled=false` and `isign_enabled=false`; the current full trainer does not train DINOv2/DINOv3 or consume iSign RGB+pose pairs.
+- Hosted `cuda_ddp` and `torch_xla_spmd` execution is **blocked** until real DDP gradient synchronization and XLA SPMD mesh/sharding are implemented and validated. `hosted_full_train_enabled=false`; `--full` fails closed.
+- Unreviewed natural GloSL captions are `weak_auto` with an absolute `0.20` loss factor. OCR/page-furniture/markup examples are excluded. This does not establish that pose sequences and captions are semantically aligned.
+- The final generation report uses the best committed validation checkpoint. A best checkpoint is stored separately and verified by SHA-256.
+- The added local hardening suite has 13 passing tests. These tests do not establish hosted TPU/GPU execution, signer-independent quality, human review, or open-set calibration.

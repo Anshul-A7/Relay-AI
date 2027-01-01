@@ -90,13 +90,14 @@ def build_patch_box_masks(
     inside = (cx >= x0) & (cx <= x1) & (cy >= y0) & (cy <= y1) & valid_box
     # If a valid box is narrower than 1 patch cell, assign its nearest single patch centre
     empty_valid = valid_box.squeeze(-1) & (~inside.any(dim=-1))
-    if empty_valid.any():
-        bcx = 0.5 * (x0 + x1)
-        bcy = 0.5 * (y0 + y1)
-        dist2 = (cx - bcx).pow(2) + (cy - bcy).pow(2)
-        nearest = dist2.argmin(dim=-1)  # [N, 4]
-        one_hot = F.one_hot(nearest, num_classes=grid_h * grid_w).bool()
-        inside = torch.where(empty_valid.unsqueeze(-1), one_hot, inside)
+    # Always materialize the fallback mask, then select with torch.where. This avoids
+    # data-dependent Python branches in XLA/TPU graphs.
+    bcx = 0.5 * (x0 + x1)
+    bcy = 0.5 * (y0 + y1)
+    dist2 = (cx - bcx).pow(2) + (cy - bcy).pow(2)
+    nearest = dist2.argmin(dim=-1)  # [N, 4]
+    one_hot = F.one_hot(nearest, num_classes=grid_h * grid_w).bool()
+    inside = torch.where(empty_valid.unsqueeze(-1), one_hot, inside)
     return inside
 
 
@@ -299,10 +300,14 @@ class DINOVisualBackbone(nn.Module):
             frame_ok = rgb_mask.bool() if rgb_mask.ndim == 2 else rgb_mask[..., 0].bool()
 
         if norm_bounds is not None:
-            reg_m = region_crop_mask.reshape(b * t, 4) if region_crop_mask is not None else None
+            reg_m = region_crop_mask.reshape(b * t, 4).bool() if region_crop_mask is not None else None
             box_masks = build_patch_box_masks(norm_bounds.reshape(b * t, 4, 4), grid_h, grid_w, reg_m)
         else:
-            box_masks = None
+            # Without landmark-derived boxes the ROI tokens are not grounded. Keep only the
+            # global token valid instead of silently pooling arbitrary whole-image patches.
+            empty_bounds = frames.new_zeros((b * t, 4, 4), dtype=torch.float32)
+            empty_region_mask = torch.zeros((b * t, 4), device=frames.device, dtype=torch.bool)
+            box_masks = build_patch_box_masks(empty_bounds, grid_h, grid_w, empty_region_mask)
 
         r_proj, r_valid, r_attn, ground_loss = self.region_attn(patches, patch_box_masks=box_masks)
 
@@ -314,16 +319,15 @@ class DINOVisualBackbone(nn.Module):
                 else torch.ones((b * t, 4), device=frames.device, dtype=torch.bool)
             )
             cm = cm & frame_ok.reshape(b * t, 1)
-            if cm.any():
-                c_flat = region_crops.reshape(b * t, 4, c, region_crops.shape[-2], region_crops.shape[-1])
-                valid_imgs = c_flat[cm]
-                c_cls, _ = self._encode_images_chunked(valid_imgs)
-                c_tok = self.crop_proj(c_cls).to(r_proj.dtype)
-                r_out = r_proj.clone()
-                # Blend crop CLS + landmark-grounded ROI patch token for valid regions
-                r_out[cm] = 0.5 * r_out[cm] + 0.5 * c_tok
-                r_proj = r_out
-                r_valid = r_valid | cm
+            # Static-shape crop encoding supports XLA. Missing crops may still be encoded as
+            # zero/placeholder images, but their outputs are discarded and never mark a region
+            # present. This is preferable to boolean indexing that forces dynamic shapes.
+            c_flat = region_crops.reshape(b * t * 4, c, region_crops.shape[-2], region_crops.shape[-1])
+            c_cls, _ = self._encode_images_chunked(c_flat)
+            c_tok = self.crop_proj(c_cls).reshape(b * t, 4, self.d_out).to(r_proj.dtype)
+            blended = 0.5 * r_proj + 0.5 * c_tok
+            r_proj = torch.where(cm.unsqueeze(-1), blended, r_proj)
+            r_valid = r_valid | cm
 
         f_ok_bt = frame_ok.reshape(b * t, 1)
         present = torch.cat([f_ok_bt, r_valid & f_ok_bt], dim=1).reshape(b, t, 5)

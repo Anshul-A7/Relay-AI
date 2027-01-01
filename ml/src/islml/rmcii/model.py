@@ -79,6 +79,7 @@ def compute_quality_weighted_translation_loss(
     labels: Tensor,
     quality_weights: Tensor,
     label_smoothing: float = 0.0,
+    validate_values: bool = True,
 ) -> tuple[Tensor, Tensor]:
     """Exact per-example and per-token quality-weighted cross-entropy (Spec Section 1.2.G.8).
 
@@ -89,6 +90,14 @@ def compute_quality_weighted_translation_loss(
     Returns:
       (weighted_scalar_loss, per_example_loss [B])
     """
+    if logits.ndim != 3 or labels.ndim != 2:
+        raise ValueError(f"Expected logits [B,L,V] and labels [B,L], got {tuple(logits.shape)} and {tuple(labels.shape)}")
+    if logits.shape[:2] != labels.shape:
+        raise ValueError(f"Logit/label sequence shapes differ: {tuple(logits.shape[:2])} vs {tuple(labels.shape)}")
+    if quality_weights.ndim != 1 or quality_weights.shape[0] != labels.shape[0]:
+        raise ValueError("quality_weights must be a [B] tensor aligned with the examples")
+    if not 0.0 <= float(label_smoothing) < 1.0:
+        raise ValueError("label_smoothing must be in [0, 1)")
     token_loss = F.cross_entropy(
         logits.float().transpose(1, 2),
         labels,
@@ -100,10 +109,19 @@ def compute_quality_weighted_translation_loss(
     tok_counts = valid_tokens.sum(dim=1)
     per_example_loss = (token_loss * valid_tokens).sum(dim=1) / tok_counts.clamp_min(1)
     weights = quality_weights.to(per_example_loss.device, dtype=per_example_loss.dtype)
+    if validate_values:
+        if not torch.isfinite(weights).all() or torch.any(weights < 0):
+            raise ValueError("quality_weights must be finite and non-negative")
     usable = (weights > 0) & (tok_counts > 0)
-    if not usable.any():
+    if validate_values and not bool(usable.any()):
         raise RuntimeError("Batch contains no usable translation targets")
-    weighted = (per_example_loss[usable] * weights[usable]).sum() / weights[usable].sum().clamp_min(1e-8)
+    weighted_sum = (per_example_loss * weights * usable.to(per_example_loss.dtype)).sum()
+    # Divide by the count of eligible examples, not sum(weights). A conventional
+    # weighted-mean denominator would cancel a uniform 0.20 weak_auto weight and
+    # train an all-weak batch at full strength. This preserves absolute confidence
+    # attenuation while still excluding zero-weight/unlabelled records.
+    weighted_denom = usable.to(per_example_loss.dtype).sum().clamp_min(1.0)
+    weighted = weighted_sum / weighted_denom
     return weighted, per_example_loss
 
 
@@ -172,6 +190,7 @@ class RMCIIModel(nn.Module):
         self.t5: Any = None
         self.mem_to_t5: nn.Module | None = None
         self.mem_scale: nn.Parameter | None = None
+        self.register_buffer("_translation_prompt_ids", torch.empty((1, 0), dtype=torch.long), persistent=False)
         if cfg.use_decoder:
             from transformers import AutoModelForSeq2SeqLM, T5Config, T5ForConditionalGeneration
             if cfg.decoder_pretrained:
@@ -196,6 +215,45 @@ class RMCIIModel(nn.Module):
             if cfg.freeze_decoder_embeddings and cfg.decoder_pretrained:
                 for p in self.t5.shared.parameters():
                     p.requires_grad = False
+            # Reduce activation memory for FLAN-T5-base. use_cache and gradient checkpointing
+            # are mutually exclusive during teacher-forced training.
+            if hasattr(self.t5, "config"):
+                self.t5.config.use_cache = False
+            if hasattr(self.t5, "gradient_checkpointing_enable"):
+                try:
+                    self.t5.gradient_checkpointing_enable(
+                        gradient_checkpointing_kwargs={"use_reentrant": False}
+                    )
+                except TypeError:
+                    self.t5.gradient_checkpointing_enable()
+
+    def set_translation_prompt(self, token_ids: Tensor | list[int] | tuple[int, ...]) -> None:
+        """Set a fixed natural-language task instruction encoded by the decoder tokenizer."""
+        ids = torch.as_tensor(token_ids, dtype=torch.long, device=self._translation_prompt_ids.device)
+        if ids.ndim == 1:
+            ids = ids.unsqueeze(0)
+        if ids.ndim != 2 or ids.shape[0] != 1 or ids.shape[1] == 0:
+            raise ValueError("Translation prompt must contain one non-empty token sequence")
+        self._translation_prompt_ids = ids
+
+    def _t5_encoder_context(self, memory: Tensor, enc_pad: Tensor) -> tuple[BaseModelOutput, Tensor]:
+        if self.t5 is None:
+            raise RuntimeError("Translation decoder is not initialized")
+        pose_memory = self._project_memory(memory)
+        pose_mask = (~enc_pad).long()
+        prompt_ids = self._translation_prompt_ids
+        if prompt_ids.numel() == 0:
+            return BaseModelOutput(last_hidden_state=pose_memory), pose_mask
+        prompt_ids = prompt_ids.to(memory.device).expand(memory.shape[0], -1)
+        prompt_mask = torch.ones_like(prompt_ids, dtype=torch.long)
+        prompt_states = self.t5.encoder(
+            input_ids=prompt_ids,
+            attention_mask=prompt_mask,
+            return_dict=True,
+        ).last_hidden_state
+        context = torch.cat([prompt_states.to(pose_memory.dtype), pose_memory], dim=1)
+        context_mask = torch.cat([prompt_mask, pose_mask], dim=1)
+        return BaseModelOutput(last_hidden_state=context), context_mask
 
     def head_status(self) -> dict[str, str]:
         out: dict[str, str] = {}
@@ -314,16 +372,19 @@ class RMCIIModel(nn.Module):
             proj = proj * self.mem_scale.to(proj.dtype)
         return proj
 
-    def forward_translation_logits(self, memory: Tensor, enc_pad: Tensor, labels: Tensor) -> Tensor:
+    def forward_translation_logits(
+        self, memory: Tensor, enc_pad: Tensor, labels: Tensor, *, validate_memory: bool = True
+    ) -> Tensor:
         """Return unreduced decoder logits [B, L, V] for exact per-example/per-token weighted loss."""
         if self.t5 is None or self.mem_to_t5 is None:
             raise RuntimeError("RMCIIModel was instantiated without a translation decoder")
-        if bool(enc_pad.all()):
+        if enc_pad.ndim != 2 or memory.ndim != 3 or enc_pad.shape != memory.shape[:2]:
+            raise ValueError("Encoder memory and padding mask have incompatible shapes")
+        if validate_memory and bool(enc_pad.all()):
             raise ValueError("Cannot translate empty/all-invalid encoder memory")
-        proj_mem = self._project_memory(memory)
-        attn_mask = (~enc_pad).long()
+        encoder_context, attn_mask = self._t5_encoder_context(memory, enc_pad)
         out = self.t5(
-            encoder_outputs=BaseModelOutput(last_hidden_state=proj_mem),
+            encoder_outputs=encoder_context,
             attention_mask=attn_mask,
             labels=labels,
         )
@@ -336,6 +397,29 @@ class RMCIIModel(nn.Module):
         loss, _ = compute_quality_weighted_translation_loss(logits, labels, ones)
         return loss
 
+    def forward(
+        self,
+        *,
+        lengths: Tensor,
+        pose: Tensor | None = None,
+        pose_schema: str = SCHEMA_GLOSL_543,
+        timestamps: Tensor | None = None,
+        labels: Tensor | None = None,
+        rgb_frames: Tensor | None = None,
+        rgb_mask: Tensor | None = None,
+        norm_bounds: Tensor | None = None,
+    ) -> dict[str, Any]:
+        """Unified forward entrypoint so DistributedDataParallel hooks synchronize all gradients."""
+        enc = self.encode_sequence(
+            lengths=lengths, pose=pose, pose_schema=pose_schema, timestamps=timestamps,
+            rgb_frames=rgb_frames, rgb_mask=rgb_mask, norm_bounds=norm_bounds,
+        )
+        if labels is not None:
+            enc["translation_logits"] = self.forward_translation_logits(
+                enc["memory"], enc["enc_pad"], labels, validate_memory=False
+            )
+        return enc
+
     @torch.no_grad()
     def generate_translation(
         self,
@@ -346,12 +430,11 @@ class RMCIIModel(nn.Module):
     ) -> Tensor:
         if self.t5 is None or self.mem_to_t5 is None:
             raise RuntimeError("RMCIIModel was instantiated without a translation decoder")
-        if bool(enc_pad.all()):
-            raise ValueError("Cannot generate from empty/all-invalid encoder memory")
-        proj_mem = self._project_memory(memory)
-        attn_mask = (~enc_pad).long()
+        if enc_pad.ndim != 2 or memory.ndim != 3 or enc_pad.shape != memory.shape[:2]:
+            raise ValueError("Encoder memory and padding mask have incompatible shapes")
+        encoder_context, attn_mask = self._t5_encoder_context(memory, enc_pad)
         return self.t5.generate(
-            encoder_outputs=BaseModelOutput(last_hidden_state=proj_mem),
+            encoder_outputs=encoder_context,
             attention_mask=attn_mask,
             max_new_tokens=max_new_tokens,
             num_beams=num_beams,

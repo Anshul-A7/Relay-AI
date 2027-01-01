@@ -146,7 +146,15 @@ def download_file_resumable(
     opener: Callable[..., object] | None = None,
     sleep_fn: Callable[[float], None] = time.sleep,
 ) -> dict[str, object]:
-    """Download a shard into `.partial`, resume ONLY via verified HTTP 206, commit atomically."""
+    """Resume a whole-object download only when the server confirms the exact byte offset.
+
+    A 206 response is never appended based on status alone: Content-Range start/end and
+    response length must agree. A server that ignores Range and returns 200 restarts the
+    partial file from byte zero. The final file is exposed only after size/hash validation.
+    """
+    if expected_size is not None and expected_size < 0:
+        raise ValueError("expected_size must be non-negative")
+    dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.is_file():
         sz = dest.stat().st_size
@@ -156,9 +164,22 @@ def download_file_resumable(
 
     partial = dest.with_suffix(dest.suffix + ".partial")
     existing = partial.stat().st_size if partial.is_file() else 0
+    if expected_size is not None and existing > expected_size:
+        partial.unlink(missing_ok=True)
+        existing = 0
+
+    if expected_size is not None and existing == expected_size:
+        actual_sha = _sha256_file(partial)
+        if expected_sha256 is not None and actual_sha != expected_sha256:
+            partial.unlink(missing_ok=True)
+            raise RuntimeError(f"SHA-256 mismatch for complete partial {dest.name}")
+        os.replace(partial, dest)
+        return {"status": "resumed_verified", "bytes": existing, "sha256": actual_sha, "path": str(dest)}
+
     open_fn = opener or urllib.request.urlopen
     retries = 0
     http_status = 0
+    last_error: Exception | None = None
 
     for attempt in range(max_retries + 1):
         headers = _auth_headers()
@@ -168,52 +189,96 @@ def download_file_resumable(
         try:
             with open_fn(req, timeout=timeout_s) as resp:  # type: ignore[attr-defined]
                 http_status = int(resp.status if hasattr(resp, "status") else resp.getcode())
-                if existing > 0:
-                    if http_status == 206:
-                        mode = "ab"
-                    elif http_status == 200:
-                        # CRITICAL: never append HTTP 200 full body onto a partial file!
-                        mode = "wb"
-                        existing = 0
-                    else:
-                        raise RuntimeError(f"Unexpected HTTP {http_status} resuming {dest.name}")
-                else:
-                    if http_status not in (200, 206):
-                        raise RuntimeError(f"Unexpected HTTP {http_status} fetching {dest.name}")
+                content_range = resp.headers.get("Content-Range")
+
+                if http_status == 206:
+                    if not content_range:
+                        raise RuntimeError("Missing Content-Range on HTTP 206 shard response")
+                    match = _CONTENT_RANGE_RE.match(content_range.strip())
+                    if not match:
+                        raise RuntimeError(f"Malformed Content-Range: {content_range!r}")
+                    range_start, range_end, total_text = match.groups()
+                    range_start, range_end = int(range_start), int(range_end)
+                    if range_start != existing or range_end < range_start:
+                        raise RuntimeError(
+                            f"Resume offset mismatch: local={existing}, server={range_start}-{range_end}"
+                        )
+                    if total_text != "*":
+                        total = int(total_text)
+                        if total <= range_end:
+                            raise RuntimeError(f"Invalid Content-Range total={total} for end={range_end}")
+                        if expected_size is not None and total != expected_size:
+                            raise RuntimeError(
+                                f"Remote object size changed: expected={expected_size}, Content-Range total={total}"
+                            )
+                    response_expected = range_end - range_start + 1
+                    mode = "ab" if existing > 0 else "wb"
+                elif http_status == 200:
+                    # Server ignored Range or returned a full object: restart, never append.
+                    existing = 0
+                    response_expected = expected_size
                     mode = "wb"
+                else:
+                    raise RuntimeError(f"Unexpected HTTP {http_status} downloading {dest.name}")
+
+                written = 0
                 with partial.open(mode) as out:
-                    while chunk := resp.read(1 << 20):
+                    while True:
+                        chunk = resp.read(1 << 20)
+                        if not chunk:
+                            break
                         out.write(chunk)
+                        written += len(chunk)
                     out.flush()
                     os.fsync(out.fileno())
+
+                if http_status == 206 and written != response_expected:
+                    raise RuntimeError(
+                        f"HTTP 206 body length mismatch for {dest.name}: expected={response_expected}, got={written}"
+                    )
+                if expected_size is not None and partial.stat().st_size > expected_size:
+                    raise RuntimeError(
+                        f"Shard exceeds expected size: {partial.stat().st_size} > {expected_size}"
+                    )
             break
         except urllib.error.HTTPError as exc:
-            http_status = exc.code
+            last_error = exc
             if exc.code in (401, 403):
                 raise PermissionError(f"Access denied (HTTP {exc.code}) for {dest.name}") from None
-            retries += 1
             if exc.code == 429:
                 ra = exc.headers.get("Retry-After") if exc.headers else None
                 wait = float(ra) if ra and ra.replace(".", "", 1).isdigit() else (2.0 ** attempt)
                 sleep_fn(min(wait, 60.0))
-                continue
-            if attempt >= max_retries:
+            elif 500 <= exc.code < 600 and attempt < max_retries:
+                sleep_fn((2.0 ** attempt) * 0.5 + random.uniform(0, 0.25))
+            else:
                 raise
-            sleep_fn((2.0 ** attempt) * 0.5)
-        except (urllib.error.URLError, TimeoutError):
             retries += 1
             existing = partial.stat().st_size if partial.is_file() else 0
-            if attempt >= max_retries:
+        except (urllib.error.URLError, TimeoutError, RuntimeError) as exc:
+            last_error = exc
+            if isinstance(exc, RuntimeError) and (
+                "Content-Range" in str(exc) or "offset mismatch" in str(exc) or "Remote object size changed" in str(exc)
+            ):
                 raise
-            sleep_fn((2.0 ** attempt) * 0.5)
+            if attempt >= max_retries:
+                break
+            sleep_fn((2.0 ** attempt) * 0.5 + random.uniform(0, 0.25))
+            existing = partial.stat().st_size if partial.is_file() else 0
 
-    actual_size = partial.stat().st_size
+    else:
+        raise RuntimeError(f"Download failed after {max_retries + 1} attempts: {last_error}")
+
+    if last_error is not None and not partial.exists():
+        raise RuntimeError(f"Download failed: {last_error}")
+    actual_size = partial.stat().st_size if partial.is_file() else 0
     if expected_size is not None and actual_size != expected_size:
         raise RuntimeError(f"Size mismatch for {dest.name}: expected {expected_size}, got {actual_size}")
     actual_sha = _sha256_file(partial)
     if expected_sha256 is not None and actual_sha != expected_sha256:
+        partial.unlink(missing_ok=True)
         raise RuntimeError(f"SHA-256 mismatch for {dest.name}: expected {expected_sha256}, got {actual_sha}")
-    partial.replace(dest)
+    os.replace(partial, dest)
     return {
         "status": "downloaded_verified",
         "bytes": actual_size,

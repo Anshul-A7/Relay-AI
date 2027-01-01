@@ -1,6 +1,6 @@
 # Reproducing Relay RMCII & Verifying Baselines
 
-All commands below assume Windows PowerShell 5.1 from `C:\Relay` with the existing `.venv` (`Python 3.12.13`, `torch 2.14.1+cu130`, `transformers 5.27.1`, `glosl 0.1.0`, `pose-format 0.15.0`, `sacrebleu 2.6.0`).
+Use the training-only packages listed in `requirements-rmcii-train.txt`. Do not blindly replace the hosted runtime's platform-provided `torch` or `torch_xla` builds. The commands below cover historical local reproduction and protected-baseline checks only. Hosted full training is currently blocked; see `RMCII_KAGGLE_PREFLIGHT_CHECKLIST.md`.
 
 ---
 
@@ -31,14 +31,18 @@ Set-Location C:\Relay
 & "C:\Relay\.venv\Scripts\python.exe" -u ml/scripts/verify_rmcii_rgb553.py
 ```
 
-## 3. Run Resumable RMCII Continuous Pilot Training (External Terminal)
+## 3. Existing Local Pilot Reproduction (Historical Run)
+
+The command below reproduces the previously reported 530/1,200-sample local pilot, not the newly patched full trainer and not the final multimodal model. Use it only to reproduce that historical experiment.
+
+## 4. Run Resumable RMCII Continuous Pilot Training (External Terminal)
 
 ```powershell
 # Visible external PowerShell launcher (writes strictly to models/experiments/relay_final/)
 Start-Process -FilePath "conhost.exe" -ArgumentList "powershell.exe","-NoExit","-ExecutionPolicy","Bypass","-File","C:\Relay\ml\scripts\launch_rmcii_training.ps1" -WindowStyle Normal
 ```
 
-Direct CLI equivalent (`v2` fixed recipe — sets `HF_HUB_OFFLINE=1` to avoid `transformers 5.27.1` kernel API HTTP 429 stalls):
+Direct CLI equivalent (`v2` fixed recipe — sets `HF_HUB_OFFLINE=1` to avoid unneeded Hub fetches during the historical local reproduction):
 ```powershell
 Set-Location C:\Relay
 $env:PYTHONUNBUFFERED = "1"
@@ -50,10 +54,11 @@ $env:TRANSFORMERS_OFFLINE = "1"
   --max-frames 128 --min-train-words 3 --train-limit 1200 --dev-limit 160 --resume
 ```
 
-### Scaling to Full `pedroodb/glosl-isl` (Cloud GPU Recommended — 232.38 GB)
-Download additional `tars/poses/train-00000.tar ... train-00186.tar`, `dev-*.tar`, and `test-*.tar` from pinned SHA `4e73941545f5214a53d224626f277d30db663648`, pass `--train-limit 0 --dev-limit 0`, and optionally upgrade `--decoder-model google/flan-t5-base` with `bfloat16`/`fp16` on >=24 GB VRAM. Keep `research_noncommercial` lane enforcement enabled.
+### Hosted full training status: BLOCKED
 
-## 4. Full 520-MOV Live Replay Parity Benchmark (Phase 2)
+Do not use the old generic scaling suggestion as a launch instruction. The patched `train_full.py` is GloSL pose-only, does not integrate iSign/RGB/DINO, and rejects both `cuda_ddp` and `torch_xla_spmd`. `hosted_full_train_enabled` is `false`; `--full` is intentionally blocked. Follow `RMCII_KAGGLE_PREFLIGHT_CHECKLIST.md` and do not flip the config gate until the missing backend and multimodal integration work is implemented and benchmarked.
+
+## 5. Full 520-MOV Live Replay Parity Benchmark (Phase 2)
 
 ```powershell
 Set-Location C:\Relay
@@ -63,7 +68,7 @@ $env:OMP_NUM_THREADS = "1"
   --workers 3 --max-side 960 --jpeg-quality 90 --out-dir audit/replay_v2_960
 ```
 
-## 5. Protected Baseline Verification
+## 6. Protected Baseline Verification
 
 ```powershell
 & "C:\Relay\.venv\Scripts\python.exe" audit/baseline/verify_protected.py

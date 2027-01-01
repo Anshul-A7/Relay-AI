@@ -1,0 +1,111 @@
+{
+  "artifacts": {
+    "data/cache": {
+      "count": "3652/3652",
+      "total_bytes": "65217665/65217665",
+      "count_and_bytes_ok": true,
+      "aggregate_formula_match": [],
+      "expected_aggregate_sha256": "be7231dc911c05be38f509b2395a7206dfdf36c8f026f7a2590cd4a0c65d1734",
+      "deterministic_rel_sz_sha256": "0bd50b5442316dfa81f369030b57d546d5d0ddb510baf8b20d1546f3ffe63f27"
+    },
+    "data/include/manifest.jsonl": {
+      "ok": true,
+      "bytes": "984800/984800",
+      "sha256": "d569910d4ffdea39399a95187761ed6cd7ab4e8e60e357d7e0f15fd4814d38a7"
+    },
+    "data/include/videos": {
+      "count": "520/520",
+      "total_bytes": "7135835328/7135835328",
+      "count_and_bytes_ok": true,
+      "aggregate_formula_match": [],
+      "expected_aggregate_sha256": "0afcd3b33f8ef461700f49340db056cc33a9d72c420c379273faf10417710b8d",
+      "deterministic_rel_sz_sha256": "f2b955f896a217763182a1c89f6692d35381332e340598e3d211c7005cdfaf1d"
+    },
+    "models/current": {
+      "ok": true,
+      "files": [
+        {
+          "path": "models/current/manifest.json",
+          "ok": true,
+          "bytes": "2007/2007",
+          "sha256_match": true
+        },
+        {
+          "path": "models/current/model.onnx",
+          "ok": true,
+          "bytes": "41290116/41290116",
+          "sha256_match": true
+        },
+        {
+          "path": "models/current/model.safetensors",
+          "ok": true,
+          "bytes": "41283328/41283328",
+          "sha256_match": true
+        }
+      ]
+    },
+    "models/full": {
+      "ok": true,
+      "files": [
+        {
+          "path": "models/full/manifest.json",
+          "ok": true,
+          "bytes": "5471/5471",
+          "sha256_match": true
+        },
+        {
+          "path": "models/full/model.onnx",
+          "ok": true,
+          "bytes": "41528618/41528618",
+          "sha256_match": true
+        },
+        {
+          "path": "models/full/model.safetensors",
+          "ok": true,
+          "bytes": "41760336/41760336",
+          "sha256_match": true
+        }
+      ]
+    },
+    "models/runs/demo_clean": {
+      "ok": true,
+      "files": [
+        {
+          "path": "models/runs/demo_clean/best.pt",
+          "ok": true,
+          "bytes": "41321807/41321807",
+          "sha256_match": true
+        },
+        {
+          "path": "models/runs/demo_clean/include.jsonl",
+          "ok": true,
+          "bytes": "157917/157917",
+          "sha256_match": true
+        }
+      ]
+    },
+    "models/runs/full_clean": {
+      "ok": true,
+      "files": [
+        {
+          "path": "models/runs/full_clean/best.pt",
+          "ok": true,
+          "bytes": "41802511/41802511",
+          "sha256_match": true
+        }
+      ]
+    },
+    "models/perception": {
+      "ok": true,
+      "files": [
+        {
+          "path": "models/perception/holistic_landmarker.task",
+          "ok": true,
+          "bytes": "13683609/13683609",
+          "sha256_match": true
+        }
+      ]
+    }
+  },
+  "all_files_byte_identical": true
+}

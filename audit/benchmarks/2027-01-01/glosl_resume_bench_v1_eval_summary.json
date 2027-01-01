@@ -1,0 +1,43 @@
+{
+  "run_id": "glosl_resume_bench_v1",
+  "mode": "PILOT_LIMITED_32",
+  "training_stage": "glosl_pose_only_pose_to_text_pretraining",
+  "rgb_enabled": false,
+  "isign_enabled": false,
+  "backend": "cuda_single",
+  "world_size": 1,
+  "global_step": 8,
+  "best_dev_teacher_forced_loss": 0.7606960535049438,
+  "best_model_epoch": 1,
+  "rights_lane": "research_noncommercial",
+  "promotion_state": "candidate_not_promoted",
+  "head_status": {
+    "activity": "untrained_structural_only",
+    "boundary": "untrained_structural_only",
+    "spotting": "untrained_structural_only",
+    "isolated": "untrained_structural_only",
+    "gloss_ctc": "omitted_no_gloss_labels",
+    "fingerspelling_ctc": "untrained_structural_only",
+    "non_manual": "untrained_structural_only",
+    "translation": "trained"
+  },
+  "metrics_dev": {
+    "n": 8,
+    "bleu": 0.32,
+    "bleu_1": 5.14,
+    "bleu_2": 0.24,
+    "bleu_3": 0.13,
+    "bleu_4": 0.07,
+    "chrf_pp": 9.06,
+    "rouge_l": 3.14,
+    "wer_pct": 352.73,
+    "empty_rate": 0.0,
+    "non_empty_rate": 1.0,
+    "unique_hyp_count": 3,
+    "top_repeated_hyp_share": 0.625,
+    "bigram_repetition_rate": 0.4734,
+    "mean_output_words": 24.5,
+    "median_output_words": 15.0
+  },
+  "created_utc": "2027-01-01T14:04:50.827388+00:00"
+}

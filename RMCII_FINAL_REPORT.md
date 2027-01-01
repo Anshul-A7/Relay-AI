@@ -20,7 +20,7 @@
 | `ml/src/islml/rmcii/hf_shards.py` | `parse_glosl_index_csv()`, strict `HTTP 206 Partial Content` + `Content-Range` check (refuses `200` append), `Retry-After` on 429, immediate `PermissionError` on 401/403, atomic `.partial -> .complete` with SHA-256, `LRUShardCache`, zero `HF_TOKEN` logging. |
 | `ml/src/islml/rmcii/storage.py` | `PersistentArtifactStore` protocol, `LocalArtifactStore` / `ColabDriveStore` (`os.fsync` write-mode safe), atomic v2 checkpoint (`COMMITTED.json` written LAST, SHA corruption rejected, `config_sha256` / `dataset_manifest_sha256` / `world_size` guards, `keep_last_n=3`, full RNG capture/restore). |
 | `ml/src/islml/rmcii/datasets.py` | `PoseRecordDecoder` (returns `arr`, `timestamps`, no silent truncation), `classify_text_quality_v2()`, `deduplicate_cross_source()`, `assert_video_ref_disjoint()`, `GloSLIndexedDataset` (local tar or live HTTP `206` via `index.csv`), `ISignVideoPoseDataset` (gated), `IncludeIsolatedDataset` (read-only 81-pt), `ResumableIndexSampler` (skips only consumed samples). |
-| `ml/src/islml/rmcii/train_full.py` + `ml/configs/rmcii_final.yaml` | Dual-backend CLI (`cuda_ddp` / `torch_xla_spmd`), explicit `--full` gate, `--resume auto|required|none`, SIGTERM/SIGINT graceful stop, `BLEU-1..4 / chrF++ / ROUGE-L / WER / unique_hyps / top_repeated_share / bigram_repetition`. |
+| `ml/src/islml/rmcii/train_full.py` + `ml/configs/rmcii_final.yaml` | Planned backend flags are present but `cuda_ddp` and `torch_xla_spmd` now fail closed because DDP/SPMD are not implemented in this snapshot. Config sets `hosted_full_train_enabled: false`; `--full` is blocked until the multimodal path and hosted backend gates pass. |
 | `notebooks/rmcii_kaggle_colab_train.ipynb` | Kaggle TPU `v5e-8` / `T4 ×2` & Colab preflight notebook reading `HF_TOKEN` strictly from Secrets (`HF_TOKEN present: True/False` only). |
 | `backend/islserver/app.py` + `ml/src/islml/runtime.py` | Local model switcher exposes all 5 slots (`experimental`, `lite`, `v2_geom` (`isl-mc-v2`), `v1_bal` (`isl-mc-v1`), plus honestly disabled `rmcii_v2` pilot card returning `400`). |
 
@@ -42,3 +42,14 @@
 6. **Human Deaf/ISL signer review:** Not performed (`human_reviewed=false`).
 7. **Open-set / non-sign negative calibration:** Not performed (`openSetCalibrated=false`).
 8. **Empty fields in GloSL:** `126,846/126,846` rows lack `gloss`, `signer`, `start`, `end`, `video_file` (`signer_independent=false`).
+
+
+## 5. Post-archive source audit addendum
+
+The follow-up audit against the uploaded source archive added schema/cropper validation, sparse graph aggregation and frame chunking, visual ROI missing-region enforcement, causal cache-window parity, FLAN-T5 instruction conditioning, absolute quality-weight attenuation, OCR filtering, indexed shard coalescing/cache, strict resumable range validation, verified remote checkpoint restore, and separately committed best-model weights. See `RMCII_CODE_AUDIT_AND_PRETRAIN_BLOCKERS.md` for file-level findings and exact verification scope.
+
+**Important correction to the original implementation report:** the existence of `cuda_ddp` and `torch_xla_spmd` command-line choices is not evidence those execution backends are implemented. They are explicitly rejected in the patched trainer. The active trainer is pose-only GloSL pretraining; it does not activate RGB, iSign, DINO, gloss, spotting, fingerspelling, or non-manual supervision. Do not use the term "multimodal full training" for this stage.
+
+## 6. Baseline manifest discrepancy discovered in follow-up audit
+
+The separate manifest archive's `audit/baseline/2027-01-01/final_verification.json` says `all_unchanged: false`; `data/cache` and `data/include/videos` are marked `hash_match: false`, while model-directory aggregate hashes differ despite `ok: true` / `hash_match: true`. The follow-up source patch contains no production weights or protected data directories, but the original baseline must be rechecked with deterministic per-file SHA-256 before claiming byte-identical preservation.

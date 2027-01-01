@@ -54,14 +54,17 @@ class LocalArtifactStore:
     """Atomic filesystem artifact store (used for staging, unit tests, and Colab Drive mounts)."""
 
     def __init__(self, root: Path) -> None:
-        self.root = Path(root)
+        self.root = Path(root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
 
     def _dest(self, key: str) -> Path:
         clean = key.lstrip("/").replace("\\", "/")
-        p = (self.root / clean).resolve()
-        if not str(p).startswith(str(self.root.resolve())):
-            raise ValueError(f"Path traversal blocked for key {key!r}")
+        root = self.root.resolve()
+        p = (root / clean).resolve()
+        try:
+            p.relative_to(root)
+        except ValueError as exc:
+            raise ValueError(f"Path traversal blocked for key {key!r}") from exc
         return p
 
     def put_atomic(self, key: str, local_path: str, sha256: str) -> None:
@@ -102,18 +105,26 @@ class LocalArtifactStore:
 
     def list_versions(self, prefix: str) -> list[ArtifactVersion]:
         base = self._dest(prefix)
+        root = self.root.resolve()
         if not base.exists():
             return []
         files = sorted(f for f in base.rglob("*") if f.is_file() and not f.name.endswith(".uploading"))
         return [
             ArtifactVersion(
-                key=f.relative_to(self.root).as_posix(),
+                key=f.relative_to(root).as_posix(),
                 bytes=f.stat().st_size,
                 sha256=sha256_file(f),
                 modified_utc=datetime.fromtimestamp(f.stat().st_mtime, timezone.utc).isoformat(),
             )
             for f in files
         ]
+
+    def delete_prefix(self, prefix: str) -> None:
+        base = self._dest(prefix)
+        if base.is_dir():
+            shutil.rmtree(base, ignore_errors=True)
+        elif base.is_file():
+            base.unlink(missing_ok=True)
 
 
 class ColabDriveStore(LocalArtifactStore):
@@ -168,7 +179,10 @@ def save_atomic_checkpoint_v2(
         "saved_utc": datetime.now(timezone.utc).isoformat(),
         **payload,
     }
-    torch.save(full, tmp_path)
+    with tmp_path.open("wb") as fh:
+        torch.save(full, fh)
+        fh.flush()
+        os.fsync(fh.fileno())
     tmp_path.replace(pt_path)
     sz = pt_path.stat().st_size
     dig = sha256_file(pt_path)
@@ -192,12 +206,32 @@ def save_atomic_checkpoint_v2(
         "committed_utc": datetime.now(timezone.utc).isoformat(),
     }
     marker_tmp = step_dir / "COMMITTED.json.tmp"
-    marker_tmp.write_text(json.dumps(marker, indent=2), encoding="utf-8")
+    with marker_tmp.open("w", encoding="utf-8") as fh:
+        fh.write(json.dumps(marker, indent=2))
+        fh.flush()
+        os.fsync(fh.fileno())
     marker_tmp.replace(step_dir / "COMMITTED.json")
+    try:
+        dir_fd = os.open(step_dir, os.O_RDONLY)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+    except OSError:
+        pass
 
     if remote_store is not None and remote_prefix:
         m_sha = sha256_file(step_dir / "COMMITTED.json")
         remote_store.put_atomic(f"{remote_prefix}/step_{step:08d}/COMMITTED.json", str(step_dir / "COMMITTED.json"), m_sha)
+        # Prune old remote committed step_* dirs ONLY after new remote COMMITTED.json succeeds
+        if hasattr(remote_store, "delete_prefix"):
+            remote_steps = sorted({
+                item.key.rsplit("/", 2)[-2]
+                for item in remote_store.list_versions(remote_prefix)
+                if item.key.endswith("/COMMITTED.json") and item.key.rsplit("/", 2)[-2].startswith("step_")
+            })
+            for old_step in remote_steps[:-max(1, keep_last_n)]:
+                remote_store.delete_prefix(f"{remote_prefix}/{old_step}")
 
     # Prune old local step_* dirs ONLY after new COMMITTED.json exists
     committed_dirs = sorted(
@@ -218,11 +252,184 @@ def discover_latest_committed(ckpt_dir: Path) -> tuple[Path, dict[str, Any]] | N
         reverse=True,
     )
     for d in committed:
-        marker = json.loads((d / "COMMITTED.json").read_text(encoding="utf-8"))
-        pt = d / "checkpoint.pt"
-        if sha256_file(pt) == marker.get("checkpoint_sha256"):
-            return pt, marker
+        try:
+            marker = json.loads((d / "COMMITTED.json").read_text(encoding="utf-8"))
+            pt = d / "checkpoint.pt"
+            if (
+                marker.get("format_version") == CHECKPOINT_FORMAT_VERSION
+                and int(marker.get("global_step", -1)) == int(d.name.removeprefix("step_"))
+                and int(marker.get("checkpoint_bytes", -1)) == pt.stat().st_size
+                and sha256_file(pt) == marker.get("checkpoint_sha256")
+            ):
+                return pt, marker
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            # A torn or corrupt newest marker must not hide an older valid checkpoint.
+            continue
     return None
+
+
+def restore_latest_remote_checkpoint(
+    remote_store: PersistentArtifactStore,
+    remote_prefix: str,
+    local_ckpt_dir: Path,
+) -> int | None:
+    """Restore the highest verified remote COMMITTED checkpoint into the local cache.
+
+    The remote marker is enumerated and fetched first; the checkpoint payload is fetched
+    only after validating marker metadata. A missing/torn newest remote pair is skipped.
+    """
+    candidates: list[tuple[int, ArtifactVersion]] = []
+    for item in remote_store.list_versions(remote_prefix):
+        if not item.key.endswith("/COMMITTED.json"):
+            continue
+        try:
+            step = int(item.key.rsplit("/", 2)[-2].removeprefix("step_"))
+        except (ValueError, IndexError):
+            continue
+        candidates.append((step, item))
+    candidates.sort(key=lambda pair: pair[0], reverse=True)
+    local_ckpt_dir.mkdir(parents=True, exist_ok=True)
+
+    local_found = discover_latest_committed(local_ckpt_dir)
+    local_step = int(local_found[1]["global_step"]) if local_found else -1
+    for step, marker_version in candidates:
+        if step <= local_step:
+            return None
+        try:
+            marker_tmp = local_ckpt_dir / f".remote-marker-{step}.tmp"
+            remote_store.get_verified(marker_version.key, str(marker_tmp), marker_version.sha256)
+            marker = json.loads(marker_tmp.read_text(encoding="utf-8"))
+            marker_tmp.unlink(missing_ok=True)
+            if (
+                int(marker.get("global_step", -1)) != step
+                or int(marker.get("format_version", -1)) != CHECKPOINT_FORMAT_VERSION
+                or int(marker.get("checkpoint_bytes", -1)) <= 0
+                or not marker.get("checkpoint_sha256")
+            ):
+                continue
+            step_dir = local_ckpt_dir / f"step_{step:08d}"
+            step_dir.mkdir(parents=True, exist_ok=True)
+            ckpt_key = f"{remote_prefix}/step_{step:08d}/checkpoint.pt"
+            ckpt_tmp = step_dir / "checkpoint.pt.fetching"
+            remote_store.get_verified(ckpt_key, str(ckpt_tmp), marker["checkpoint_sha256"])
+            if ckpt_tmp.stat().st_size != int(marker["checkpoint_bytes"]):
+                ckpt_tmp.unlink(missing_ok=True)
+                continue
+            os.replace(ckpt_tmp, step_dir / "checkpoint.pt")
+            marker_tmp2 = step_dir / "COMMITTED.json.tmp"
+            marker_tmp2.write_text(json.dumps(marker, indent=2), encoding="utf-8")
+            os.replace(marker_tmp2, step_dir / "COMMITTED.json")
+            # Final local verification through the same discovery rules used by resume.
+            if discover_latest_committed(local_ckpt_dir) is not None:
+                return step
+        except (OSError, ValueError, TypeError, json.JSONDecodeError, KeyError):
+            continue
+    return None
+
+
+def save_best_model_v1(
+    local_run_dir: Path,
+    model_state: dict[str, Any],
+    *,
+    epoch: int,
+    validation_loss: float,
+    remote_store: PersistentArtifactStore | None = None,
+    remote_prefix: str | None = None,
+) -> dict[str, Any]:
+    """Persist the best validation weights separately so routine checkpoints stay smaller.
+
+    Remote weights are uploaded first and the SHA-verified COMMITTED marker last.
+    """
+    if not np.isfinite(float(validation_loss)):
+        raise ValueError("Best-model validation_loss must be finite")
+    best_dir = Path(local_run_dir) / "best"
+    best_dir.mkdir(parents=True, exist_ok=True)
+    weights_path = best_dir / "model.pt"
+    weights_tmp = best_dir / "model.pt.tmp"
+    with weights_tmp.open("wb") as fh:
+        torch.save(
+            {
+                "format_version": 1,
+                "epoch": int(epoch),
+                "validation_loss": float(validation_loss),
+                "model": model_state,
+            },
+            fh,
+        )
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(weights_tmp, weights_path)
+    marker = {
+        "format_version": 1,
+        "epoch": int(epoch),
+        "validation_loss": float(validation_loss),
+        "weights_bytes": weights_path.stat().st_size,
+        "weights_sha256": sha256_file(weights_path),
+        "committed_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    marker_tmp = best_dir / "COMMITTED.json.tmp"
+    with marker_tmp.open("w", encoding="utf-8") as fh:
+        fh.write(json.dumps(marker, indent=2))
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(marker_tmp, best_dir / "COMMITTED.json")
+    if remote_store is not None and remote_prefix:
+        remote_best = f"{remote_prefix}/best"
+        remote_store.put_atomic(f"{remote_best}/model.pt", str(weights_path), marker["weights_sha256"])
+        marker_path = best_dir / "COMMITTED.json"
+        remote_store.put_atomic(f"{remote_best}/COMMITTED.json", str(marker_path), sha256_file(marker_path))
+    return marker
+
+
+def restore_best_model_v1(
+    local_run_dir: Path,
+    *,
+    remote_store: PersistentArtifactStore | None = None,
+    remote_prefix: str | None = None,
+) -> dict[str, Any] | None:
+    """Load the latest committed best-model artifact, preferring a verified remote copy."""
+    best_dir = Path(local_run_dir) / "best"
+    best_dir.mkdir(parents=True, exist_ok=True)
+    marker_path = best_dir / "COMMITTED.json"
+    weights_path = best_dir / "model.pt"
+
+    if remote_store is not None and remote_prefix:
+        remote_best = f"{remote_prefix}/best"
+        versions = remote_store.list_versions(remote_best)
+        marker_key = f"{remote_best}/COMMITTED.json"
+        marker_version = next((v for v in versions if v.key == marker_key), None)
+        if marker_version is not None:
+            marker_tmp = best_dir / "COMMITTED.remote.tmp"
+            remote_store.get_verified(marker_key, str(marker_tmp), marker_version.sha256)
+            marker = json.loads(marker_tmp.read_text(encoding="utf-8"))
+            marker_tmp.unlink(missing_ok=True)
+            if marker.get("format_version") != 1:
+                raise ValueError("Unsupported best-model marker format")
+            weights_tmp = best_dir / "model.remote.tmp"
+            remote_store.get_verified(
+                f"{remote_best}/model.pt", str(weights_tmp), str(marker["weights_sha256"])
+            )
+            if weights_tmp.stat().st_size != int(marker["weights_bytes"]):
+                weights_tmp.unlink(missing_ok=True)
+                raise ValueError("Best-model artifact byte-count mismatch")
+            os.replace(weights_tmp, weights_path)
+            marker_tmp2 = best_dir / "COMMITTED.json.tmp"
+            marker_tmp2.write_text(json.dumps(marker, indent=2), encoding="utf-8")
+            os.replace(marker_tmp2, marker_path)
+
+    if not marker_path.is_file() or not weights_path.is_file():
+        return None
+    marker = json.loads(marker_path.read_text(encoding="utf-8"))
+    if (
+        marker.get("format_version") != 1
+        or int(marker.get("weights_bytes", -1)) != weights_path.stat().st_size
+        or sha256_file(weights_path) != marker.get("weights_sha256")
+    ):
+        raise ValueError("Best-model artifact failed COMMITTED marker verification")
+    state = torch.load(weights_path, map_location="cpu", weights_only=False)
+    if state.get("format_version") != 1 or int(state.get("epoch", -1)) != int(marker["epoch"]):
+        raise ValueError("Best-model payload does not match its marker")
+    return state
 
 
 def load_verified_checkpoint_v2(

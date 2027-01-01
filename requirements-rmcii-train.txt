@@ -1,0 +1,9 @@
+# RMCII training-only dependencies.
+# Install with: pip install -r requirements-rmcii-train.txt
+# Do not let pip replace the platform-provided torch / torch_xla builds.
+transformers>=4.45,<5
+sentencepiece>=0.2
+sacrebleu>=2.4
+PyYAML>=6.0
+huggingface_hub>=0.30
+pose-format==0.15.0

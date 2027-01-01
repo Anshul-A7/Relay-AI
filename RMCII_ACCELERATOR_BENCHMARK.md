@@ -12,3 +12,8 @@
 | **Colab T4** | 1× NVIDIA T4 (`16 GB`) | `16 GB` single GPU | **Portable CUDA fallback — NOT yet executed remotely** | Dynamic session limits; FP16 + `GradScaler`. |
 
 **Honest notice:** No hosted Kaggle/Colab 300–500-step benchmark has been executed from this local session. Do not estimate guaranteed full-run wall-clock hours until the live 300–500-step benchmark runs on the selected hosted accelerator (`notebooks/rmcii_kaggle_colab_train.ipynb`).
+
+
+## 4. Post-audit executable-backend correction
+
+The current source snapshot does **not** yet implement the two hosted distributed backends listed above. `cuda_ddp` fails closed because process-group initialization and DDP gradient synchronization are missing. `torch_xla_spmd` fails closed because SPMD activation, mesh creation, and explicit tensor sharding are missing. Therefore the rows above are hardware targets only, not executable full-training selections. `hosted_full_train_enabled` is set to `false` and `--full` is rejected. Run the 300–500 optimizer-step comparison only after the respective backend implementations and tests exist.
