@@ -1,0 +1,16 @@
+{
+  "clip_id": "1782bea75c7d-1",
+  "range_206_bytes": 995957,
+  "range_206_ms": 2566.1,
+  "frames": 113,
+  "fps": 25.0,
+  "device": "cuda",
+  "chunk_frames": 16,
+  "num_chunks": 8,
+  "chunk_p50_ms": 91.24,
+  "chunk_p95_ms": 109.43,
+  "temporal_stream_vs_causal_max_abs_diff": 0.000858,
+  "pose_plus_temporal_max_abs_diff": 0.000858,
+  "peak_vram_mb": 187.2,
+  "note": "Exact end-to-end stateful chunk parity including 2-frame pose velocity/acceleration boundary cache in StreamingState."
+}

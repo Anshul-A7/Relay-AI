@@ -1,12 +1,12 @@
-"""Relay Multimodal Continuous ISL Interpreter (RMCII).
+"""Relay Multimodal Continuous ISL Interpreter (RMCII) — Final Upgraded Core Model.
 
-Combines:
-- Pretrained DINOv2 visual backbone + 4-region attention grounding (optional RGB pathway)
-- Distinct schema-tagged hierarchical graph pose encoders (553, 543, and legacy 81-pt)
-- Reliability-aware cross-modal fusion with modality dropout & missing-modality tokens
-- Dual offline/causal Conformer temporal encoder
-- 9 task heads: activity, boundary, gloss CTC, spotting, isolated, fingerspelling CTC,
-  non-manual, pretrained FLAN-T5 English decoder, and region grounding diagnostics.
+Retains the verified FLAN-T5 RMSNorm encoder-scale bridge (~0.11 std) while integrating:
+- DINOv3 Base (primary, gated) / DINOv2 Base (fallback) with landmark-grounded boxes & shared crops
+- Structured hierarchical graph pose encoders (553, 543, legacy 81) with FaceMesh topology & real dt
+- Region-aligned token cross-modal fusion with hard all-missing frame rejection
+- Strictly causal stateful TemporalConformerEncoder + LongSequenceWindowAggregator
+- Unreduced per-example/per-token quality-weighted translation loss helper
+- Explicit head_status() reporting trained vs structural/untrained heads honestly
 """
 from __future__ import annotations
 
@@ -15,17 +15,23 @@ from typing import Any
 
 import torch
 from torch import Tensor, nn
+from torch.nn import functional as F
 from transformers.modeling_outputs import BaseModelOutput
 
-from .fusion_temporal import ReliabilityAwareFusion, TemporalConformerEncoder
-from .pose_encoders import HierarchicalHolisticPoseEncoder, LegacyInclude81Encoder
-from .schemas import SCHEMA_GLOSL_543, SCHEMA_HOLISTIC_553, SCHEMA_LEGACY_INC81
-from .visual_backbone import DINOv2VisualBackbone, FourRegionAttention
+from .fusion_temporal import (
+    LongSequenceWindowAggregator,
+    RegionAlignedCrossModalFusion,
+    StreamingState,
+    TemporalConformerEncoder,
+)
+from .pose_encoders import HierarchicalHolisticPoseEncoder, LegacyInclude81Encoder, NORMALIZER_VERSION
+from .schemas import CROPPER_VERSION, SCHEMA_GLOSL_543, SCHEMA_HOLISTIC_553, SCHEMA_LEGACY_INC81
+from .visual_backbone import DINOVisualBackbone
 
 
 @dataclass(frozen=True)
 class RMCIIConfig:
-    name: str = "rmcii_v1"
+    name: str = "rmcii_final_v1"
     d_model: int = 256
     nhead: int = 4
     conformer_layers: int = 4
@@ -34,22 +40,71 @@ class RMCIIConfig:
     # Visual backbone
     use_rgb: bool = False
     vision_model: str = "facebook/dinov2-base"
+    vision_revision: str | None = "f9e44c814b77"
     vision_pretrained: bool = True
     vision_chunk_size: int = 4
+    vision_mode: str = "global_plus_roi"   # "global_plus_roi" | "global_plus_crops"
+    vision_lora_blocks: int = 0
+    vision_lora_r: int = 8
     freeze_vision: bool = True
+    local_files_only: bool = False
     # Pretrained English decoder (FLAN-T5)
     use_decoder: bool = True
-    decoder_model: str = "google/flan-t5-small"
+    decoder_model: str = "google/flan-t5-base"
+    decoder_revision: str | None = "7bcac572ce56"
     decoder_pretrained: bool = True
     freeze_decoder_embeddings: bool = True
+    max_target_tokens: int = 128
     # Task head sizes
     num_isolated_classes: int = 262
-    num_gloss_classes: int = 0          # 0 when dataset has no gloss (e.g. GloSL ISL)
-    num_fingerspell_chars: int = 38     # a-z, 0-9, space + blank
-    num_non_manual: int = 8             # brows/eyes/head/mouth defined when annotated
+    num_gloss_classes: int = 0
+    num_fingerspell_chars: int = 38
+    num_non_manual: int = 8
+    # Explicit provenance / versioning (Spec Section 1.2.E)
+    pose_schema: str = SCHEMA_GLOSL_543
+    cropper_version: str = CROPPER_VERSION
+    normalizer_version: str = NORMALIZER_VERSION
+    frame_rate_policy: str = "native_fps_with_timestamps"
+    causal_context: int = 256
+    window_frames: int = 256
+    window_overlap: int = 64
+    rights_lane: str = "research_noncommercial"
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
+
+
+def compute_quality_weighted_translation_loss(
+    logits: Tensor,
+    labels: Tensor,
+    quality_weights: Tensor,
+    label_smoothing: float = 0.0,
+) -> tuple[Tensor, Tensor]:
+    """Exact per-example and per-token quality-weighted cross-entropy (Spec Section 1.2.G.8).
+
+    Args:
+      logits:          [B, L, V]
+      labels:          [B, L] with -100 on ignored/pad positions
+      quality_weights: [B] float (0.0 => excluded; raises if entire batch is unusable)
+    Returns:
+      (weighted_scalar_loss, per_example_loss [B])
+    """
+    token_loss = F.cross_entropy(
+        logits.float().transpose(1, 2),
+        labels,
+        ignore_index=-100,
+        reduction="none",
+        label_smoothing=label_smoothing,
+    )  # [B, L]
+    valid_tokens = labels.ne(-100)
+    tok_counts = valid_tokens.sum(dim=1)
+    per_example_loss = (token_loss * valid_tokens).sum(dim=1) / tok_counts.clamp_min(1)
+    weights = quality_weights.to(per_example_loss.device, dtype=per_example_loss.dtype)
+    usable = (weights > 0) & (tok_counts > 0)
+    if not usable.any():
+        raise RuntimeError("Batch contains no usable translation targets")
+    weighted = (per_example_loss[usable] * weights[usable]).sum() / weights[usable].sum().clamp_min(1e-8)
+    return weighted, per_example_loss
 
 
 class RMCIIModel(nn.Module):
@@ -63,25 +118,36 @@ class RMCIIModel(nn.Module):
         self.pose543_enc = HierarchicalHolisticPoseEncoder(543, 468, d, cfg.dropout)
         self.pose81_enc = LegacyInclude81Encoder(d, cfg.dropout)
 
-        # Optional pretrained DINOv2 RGB + 4-region attention grounding
-        self.visual: DINOv2VisualBackbone | None = (
-            DINOv2VisualBackbone(
+        # Optional landmark-grounded DINOv3/DINOv2 visual backbone
+        self.visual: DINOVisualBackbone | None = (
+            DINOVisualBackbone(
                 model_name=cfg.vision_model,
+                revision=cfg.vision_revision,
                 d_out=d,
                 chunk_size=cfg.vision_chunk_size,
                 pretrained=cfg.vision_pretrained,
                 freeze_backbone=cfg.freeze_vision,
+                lora_blocks=cfg.vision_lora_blocks,
+                lora_r=cfg.vision_lora_r,
+                mode=cfg.vision_mode,
+                local_files_only=cfg.local_files_only,
             )
             if cfg.use_rgb else None
         )
 
-        self.fusion = ReliabilityAwareFusion(d, cfg.nhead, cfg.dropout)
-        self.temporal = TemporalConformerEncoder(d, cfg.nhead, cfg.conformer_layers, cfg.temporal_stride, cfg.dropout)
+        self.fusion = RegionAlignedCrossModalFusion(d, cfg.nhead, cfg.dropout)
+        self.temporal = TemporalConformerEncoder(
+            d, cfg.nhead, cfg.conformer_layers, cfg.temporal_stride, cfg.dropout,
+            max_cache_len=cfg.causal_context,
+        )
+        self.long_window = LongSequenceWindowAggregator(
+            self.temporal, window_frames=cfg.window_frames, overlap_frames=cfg.window_overlap,
+        )
 
-        # Task heads (1–7)
-        self.activity_head = nn.Linear(d, 4)        # idle / signing / transition / unknown
-        self.boundary_head = nn.Linear(d, 3)        # start / end / uncertainty
-        self.spotting_head = nn.Linear(d, 1)        # occurrence logit per frame
+        # Auxiliary task heads (only trained/exposed when real annotations exist!)
+        self.activity_head = nn.Linear(d, 4)
+        self.boundary_head = nn.Linear(d, 3)
+        self.spotting_head = nn.Linear(d, 1)
         self.isolated_attn = nn.Linear(d, 1)
         self.isolated_head = nn.Linear(d, cfg.num_isolated_classes)
         self.gloss_head: nn.Linear | None = (
@@ -90,14 +156,29 @@ class RMCIIModel(nn.Module):
         self.fingerspell_head = nn.Linear(d, cfg.num_fingerspell_chars + 1)
         self.non_manual_head = nn.Linear(d, cfg.num_non_manual)
 
-        # Task head 8: Pretrained FLAN-T5 English decoder via cross-attention to projected memory
+        # Track honestly which heads have actually received verified supervision
+        self.trained_heads: dict[str, bool] = {
+            "activity": False,
+            "boundary": False,
+            "spotting": False,
+            "isolated": False,
+            "gloss_ctc": False,
+            "fingerspelling_ctc": False,
+            "non_manual": False,
+            "translation": False,
+        }
+
+        # Task head 8: Pretrained FLAN-T5 decoder with verified RMSNorm scale bridge!
         self.t5: Any = None
         self.mem_to_t5: nn.Module | None = None
         self.mem_scale: nn.Parameter | None = None
         if cfg.use_decoder:
             from transformers import AutoModelForSeq2SeqLM, T5Config, T5ForConditionalGeneration
             if cfg.decoder_pretrained:
-                self.t5 = AutoModelForSeq2SeqLM.from_pretrained(cfg.decoder_model)
+                kw: dict[str, Any] = {"local_files_only": cfg.local_files_only}
+                if cfg.decoder_revision:
+                    kw["revision"] = cfg.decoder_revision
+                self.t5 = AutoModelForSeq2SeqLM.from_pretrained(cfg.decoder_model, **kw)
             else:
                 tiny = T5Config(
                     vocab_size=256, d_model=d, d_ff=d * 2, num_layers=1, num_decoder_layers=1,
@@ -105,8 +186,7 @@ class RMCIIModel(nn.Module):
                 )
                 self.t5 = T5ForConditionalGeneration(tiny)
             t5_d = int(self.t5.config.d_model)
-            # Match FLAN-T5 encoder's native RMSNorm hidden-state scale (~0.11 std) instead of
-            # unit-variance LayerNorm (std=1.0), which explodes step-0 CE loss from ~3.5 to ~25.4!
+            # Retained fix: FLAN-T5 expects encoder hidden states at ~0.107 RMSNorm scale, NOT unit std=1.0!
             self.mem_to_t5 = nn.Sequential(nn.Linear(d, t5_d), nn.LayerNorm(t5_d, elementwise_affine=False))
             if cfg.decoder_pretrained and hasattr(self.t5, "encoder") and hasattr(self.t5.encoder, "final_layer_norm"):
                 init_w = self.t5.encoder.final_layer_norm.weight.detach().float().clone() * 0.7
@@ -117,45 +197,105 @@ class RMCIIModel(nn.Module):
                 for p in self.t5.shared.parameters():
                     p.requires_grad = False
 
+    def head_status(self) -> dict[str, str]:
+        out: dict[str, str] = {}
+        for k, done in self.trained_heads.items():
+            if k == "gloss_ctc" and self.gloss_head is None:
+                out[k] = "omitted_no_gloss_labels"
+            else:
+                out[k] = "trained" if done else "untrained_structural_only"
+        return out
+
+    def _encode_modalities(
+        self,
+        *,
+        pose: Tensor | None = None,
+        pose_schema: str = SCHEMA_GLOSL_543,
+        timestamps: Tensor | None = None,
+        fps: Tensor | float | None = 25.0,
+        rgb_frames: Tensor | None = None,
+        rgb_mask: Tensor | None = None,
+        norm_bounds: Tensor | None = None,
+        region_crops: Tensor | None = None,
+        region_crop_mask: Tensor | None = None,
+    ) -> dict[str, Any]:
+        pose_tokens = pose_mask = None
+        if pose is not None:
+            if pose_schema == SCHEMA_HOLISTIC_553:
+                pose_tokens, pose_mask = self.pose553_enc(pose, timestamps=timestamps, fps=fps)
+            elif pose_schema == SCHEMA_GLOSL_543:
+                pose_tokens, pose_mask = self.pose543_enc(pose, timestamps=timestamps, fps=fps)
+            elif pose_schema == SCHEMA_LEGACY_INC81:
+                pose_tokens, pose_mask = self.pose81_enc(pose, timestamps=timestamps, fps=fps)
+            else:
+                raise ValueError(f"Unknown pose schema {pose_schema!r}")
+
+        rgb_tokens = rgb_present = r_attn = grounding_loss = None
+        if rgb_frames is not None and self.visual is not None:
+            rgb_tokens, rgb_present, r_attn, grounding_loss = self.visual(
+                rgb_frames, rgb_mask=rgb_mask, norm_bounds=norm_bounds,
+                region_crops=region_crops, region_crop_mask=region_crop_mask,
+            )
+
+        fused, frame_valid, gate_diag = self.fusion(rgb_tokens, rgb_present, pose_tokens, pose_mask)
+        return {
+            "fused": fused,
+            "frame_valid": frame_valid,
+            "gate_diag": gate_diag,
+            "rgb_mask": rgb_present,
+            "pose_mask": pose_mask,
+            "region_attn": r_attn,
+            "grounding_loss": grounding_loss,
+        }
+
     def encode_sequence(
         self,
         *,
         lengths: Tensor,
         pose: Tensor | None = None,
         pose_schema: str = SCHEMA_GLOSL_543,
+        timestamps: Tensor | None = None,
+        fps: Tensor | float | None = 25.0,
         rgb_frames: Tensor | None = None,
         rgb_mask: Tensor | None = None,
+        norm_bounds: Tensor | None = None,
+        region_crops: Tensor | None = None,
+        region_crop_mask: Tensor | None = None,
         causal: bool = False,
+        use_long_windows: bool = True,
     ) -> dict[str, Any]:
-        pose_tokens = pose_mask = None
-        if pose is not None:
-            if pose_schema == SCHEMA_HOLISTIC_553:
-                pose_tokens, pose_mask = self.pose553_enc(pose)
-            elif pose_schema == SCHEMA_GLOSL_543:
-                pose_tokens, pose_mask = self.pose543_enc(pose)
-            elif pose_schema == SCHEMA_LEGACY_INC81:
-                pose_tokens, pose_mask = self.pose81_enc(pose)
-            else:
-                raise ValueError(f"Unknown pose schema {pose_schema!r}")
-
-        rgb_tokens = rgb_present = r_attn = None
-        grounding_loss = None
-        if rgb_frames is not None and self.visual is not None:
-            rgb_tokens, rgb_present, r_attn = self.visual(rgb_frames, rgb_mask)
-            grounding_loss = FourRegionAttention.grounding_and_diversity_loss(r_attn, rgb_present)
-
-        fused, gate_diag = self.fusion(rgb_tokens, rgb_present, pose_tokens, pose_mask)
-        memory, enc_pad = self.temporal(fused, lengths, causal=causal)
+        mod = self._encode_modalities(
+            pose=pose, pose_schema=pose_schema, timestamps=timestamps, fps=fps,
+            rgb_frames=rgb_frames, rgb_mask=rgb_mask, norm_bounds=norm_bounds,
+            region_crops=region_crops, region_crop_mask=region_crop_mask,
+        )
+        if use_long_windows and mod["fused"].shape[1] > self.cfg.window_frames:
+            memory, enc_pad = self.long_window(
+                mod["fused"], lengths, causal=causal, frame_valid=mod["frame_valid"],
+            )
+        else:
+            memory, enc_pad = self.temporal(
+                mod["fused"], lengths, causal=causal, frame_valid=mod["frame_valid"],
+            )
+        enc_ts = timestamps[:, :: self.cfg.temporal_stride] if timestamps is not None else None
         return {
             "memory": memory,
             "enc_pad": enc_pad,
-            "gate_diag": gate_diag,
-            "region_attn": r_attn,
-            "grounding_loss": grounding_loss,
+            "frame_valid": mod["frame_valid"],
+            "rgb_mask": mod["rgb_mask"],
+            "pose_mask": mod["pose_mask"],
+            "gate_diag": mod["gate_diag"],
+            "region_attn": mod["region_attn"],
+            "grounding_loss": mod["grounding_loss"],
+            "enc_timestamps": enc_ts,
         }
 
     def forward_heads(self, memory: Tensor, enc_pad: Tensor) -> dict[str, Tensor | None]:
-        iso_w = self.isolated_attn(memory).squeeze(-1).masked_fill(enc_pad, -1e4).softmax(dim=-1)
+        safe_pad = enc_pad.clone()
+        all_pad = safe_pad.all(dim=1)
+        if all_pad.any():
+            safe_pad[all_pad, 0] = False
+        iso_w = self.isolated_attn(memory).squeeze(-1).masked_fill(safe_pad, -1e4).softmax(dim=-1)
         iso_logits = self.isolated_head((memory * iso_w.unsqueeze(-1)).sum(dim=1))
         return {
             "activity_logits": self.activity_head(memory),
@@ -174,19 +314,27 @@ class RMCIIModel(nn.Module):
             proj = proj * self.mem_scale.to(proj.dtype)
         return proj
 
-    def forward_translation(self, memory: Tensor, enc_pad: Tensor, labels: Tensor) -> Tensor:
-        """Teacher-forced seq2seq loss using pretrained FLAN-T5 decoder cross-attending to RMCII memory."""
+    def forward_translation_logits(self, memory: Tensor, enc_pad: Tensor, labels: Tensor) -> Tensor:
+        """Return unreduced decoder logits [B, L, V] for exact per-example/per-token weighted loss."""
         if self.t5 is None or self.mem_to_t5 is None:
             raise RuntimeError("RMCIIModel was instantiated without a translation decoder")
+        if bool(enc_pad.all()):
+            raise ValueError("Cannot translate empty/all-invalid encoder memory")
         proj_mem = self._project_memory(memory)
         attn_mask = (~enc_pad).long()
-        # Pass projected temporal memory as encoder_outputs so FLAN-T5 decoder cross-attends directly
         out = self.t5(
             encoder_outputs=BaseModelOutput(last_hidden_state=proj_mem),
             attention_mask=attn_mask,
             labels=labels,
         )
-        return out.loss
+        return out.logits
+
+    def forward_translation(self, memory: Tensor, enc_pad: Tensor, labels: Tensor) -> Tensor:
+        """Scalar cross-entropy convenience wrapper (use forward_translation_logits for quality weighting)."""
+        logits = self.forward_translation_logits(memory, enc_pad, labels)
+        ones = torch.ones((labels.shape[0],), device=labels.device, dtype=torch.float32)
+        loss, _ = compute_quality_weighted_translation_loss(logits, labels, ones)
+        return loss
 
     @torch.no_grad()
     def generate_translation(
@@ -198,6 +346,8 @@ class RMCIIModel(nn.Module):
     ) -> Tensor:
         if self.t5 is None or self.mem_to_t5 is None:
             raise RuntimeError("RMCIIModel was instantiated without a translation decoder")
+        if bool(enc_pad.all()):
+            raise ValueError("Cannot generate from empty/all-invalid encoder memory")
         proj_mem = self._project_memory(memory)
         attn_mask = (~enc_pad).long()
         return self.t5.generate(
@@ -207,6 +357,71 @@ class RMCIIModel(nn.Module):
             num_beams=num_beams,
         )
 
+    def forward_chunk(
+        self,
+        *,
+        pose_chunk: Tensor | None = None,
+        pose_schema: str = SCHEMA_GLOSL_543,
+        timestamps_chunk: Tensor | None = None,
+        fps: Tensor | float | None = 25.0,
+        rgb_chunk: Tensor | None = None,
+        rgb_mask_chunk: Tensor | None = None,
+        norm_bounds_chunk: Tensor | None = None,
+        region_crops_chunk: Tensor | None = None,
+        region_crop_mask_chunk: Tensor | None = None,
+        state: StreamingState | None = None,
+        is_final: bool = False,
+    ) -> dict[str, Any]:
+        """Genuinely stateful causal chunk inference matching offline causal 1-pass mode end-to-end."""
+        prev_pose_tail = state.pose_tail if state is not None else None
+        prev_ts_tail = state.ts_tail if state is not None else None
+        prefix = 0
+        pose_in = pose_chunk
+        ts_in = timestamps_chunk
+        if pose_chunk is not None and prev_pose_tail is not None:
+            prefix = int(prev_pose_tail.shape[1])
+            pose_in = torch.cat([prev_pose_tail.to(pose_chunk.dtype), pose_chunk], dim=1)
+            if timestamps_chunk is not None and prev_ts_tail is not None:
+                ts_in = torch.cat([prev_ts_tail.to(timestamps_chunk.dtype), timestamps_chunk], dim=1)
+
+        # Compute pose kinematics with exact cross-chunk history; slice off prepended prefix tokens
+        pose_tokens = pose_mask = None
+        if pose_in is not None:
+            if pose_schema == SCHEMA_HOLISTIC_553:
+                pt, pm = self.pose553_enc(pose_in, timestamps=ts_in, fps=fps)
+            elif pose_schema == SCHEMA_GLOSL_543:
+                pt, pm = self.pose543_enc(pose_in, timestamps=ts_in, fps=fps)
+            elif pose_schema == SCHEMA_LEGACY_INC81:
+                pt, pm = self.pose81_enc(pose_in, timestamps=ts_in, fps=fps)
+            else:
+                raise ValueError(f"Unknown pose schema {pose_schema!r}")
+            pose_tokens = pt[:, prefix:]
+            pose_mask = pm[:, prefix:]
+
+        rgb_tokens = rgb_present = None
+        if rgb_chunk is not None and self.visual is not None:
+            rgb_tokens, rgb_present, _, _ = self.visual(
+                rgb_chunk, rgb_mask=rgb_mask_chunk, norm_bounds=norm_bounds_chunk,
+                region_crops=region_crops_chunk, region_crop_mask=region_crop_mask_chunk,
+            )
+
+        fused, frame_valid, gate_diag = self.fusion(rgb_tokens, rgb_present, pose_tokens, pose_mask)
+        memory, new_state, out_valid = self.temporal.forward_chunk(
+            fused, frame_valid, state=state, timestamps=timestamps_chunk, is_final=is_final,
+        )
+        if pose_in is not None:
+            new_state.pose_tail = pose_in[:, -2:].detach()
+        if ts_in is not None:
+            new_state.ts_tail = ts_in[:, -2:].detach()
+        return {
+            "memory": memory,
+            "enc_pad": ~out_valid,
+            "out_valid": out_valid,
+            "state": new_state,
+            "gate_diag": gate_diag,
+            "frame_valid": frame_valid,
+        }
+
     def forward_streaming_chunk(
         self,
         *,
@@ -215,8 +430,17 @@ class RMCIIModel(nn.Module):
         pose_schema: str = SCHEMA_GLOSL_543,
         rgb_frames: Tensor | None = None,
         rgb_mask: Tensor | None = None,
+        state: StreamingState | None = None,
+        is_final: bool = False,
     ) -> dict[str, Any]:
-        """Causal streaming path sharing exact trained weights with offline full-context mode."""
+        """Backward-compatible wrapper delegating to stateful forward_chunk when state is used."""
+        if state is not None:
+            res = self.forward_chunk(
+                pose_chunk=pose, pose_schema=pose_schema, rgb_chunk=rgb_frames,
+                rgb_mask_chunk=rgb_mask, state=state, is_final=is_final,
+            )
+            heads = self.forward_heads(res["memory"], res["enc_pad"]) if res["memory"].shape[1] > 0 else {}
+            return {**res, **heads}
         enc = self.encode_sequence(
             lengths=lengths, pose=pose, pose_schema=pose_schema,
             rgb_frames=rgb_frames, rgb_mask=rgb_mask, causal=True,

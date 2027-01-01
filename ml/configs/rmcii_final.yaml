@@ -1,0 +1,112 @@
+# Relay RMCII — Fully Pinned Final Training Configuration
+# Strictly research_noncommercial (GloSL CC-BY-NC-4.0 / iSign CC-BY-NC-SA-4.0 / FDMSE Academic).
+# Never enter commercial_clean!
+
+run_id: rmcii_final_full_v1
+rights_lane: research_noncommercial
+seed: 42
+
+backend:
+  # Primary candidate (after 300-500 step benchmark gate): torch_xla_spmd (Kaggle TPU v5e-8, BF16)
+  # Native PyTorch reference fallback: cuda_ddp (Kaggle T4 x2 / Colab T4, FP16 + GradScaler)
+  preferred: torch_xla_spmd
+  fallback: cuda_ddp
+  precision_cuda: fp16
+  precision_tpu: bf16
+  grad_checkpointing: true
+  max_cache_len: 256
+
+datasets:
+  glosl_isl:
+    repo: pedroodb/glosl-isl
+    revision: 4e73941545f5214a53d224626f277d30db663648
+    license: CC-BY-NC-4.0
+    modality: pose_only_543
+    shards_total: 233
+    approx_gb: 232.38
+    use_indexed_range_or_staged_ssd: true
+    train_rows: 101481
+    dev_rows: 12683
+    test_rows: 12682
+    exclude_unusable: true
+    weak_auto_weight: 0.20
+    silver_source_weight: 0.75
+    gold_reviewed_weight: 1.00
+  isign:
+    repo: Exploration-Lab/iSign
+    revision: e4ee6c5f0d9d
+    license: CC-BY-NC-SA-4.0
+    gated: auto
+    modality: rgb_plus_pose_text
+    requires_terms_accepted: true
+  include:
+    revision: zenodo-4010759
+    license: CC-BY-4.0
+    modality: isolated_legacy_81_and_520_rgb_demo
+  fdmse_isl:
+    status: blocked_portal_approval
+    modality: isolated_signer_independent
+  isl_spot:
+    status: blocked_video_rights
+    video_pixels_allowed: false
+
+model:
+  d_model: 256
+  nhead: 4
+  conformer_layers: 6
+  temporal_stride: 2
+  dropout: 0.15
+  window_frames: 256
+  window_overlap: 64
+  # Vision: primary DINOv3 Base (gated=manual); fallback DINOv2 Base (Apache-2.0)
+  vision_model: facebook/dinov2-base
+  vision_revision: f9e44c814b77
+  vision_primary_gated: facebook/dinov3-vitb16-pretrain-lvd1689m
+  vision_primary_revision: 5931719e67bb
+  vision_mode: global_plus_crops
+  vision_chunk_size: 4
+  vision_lora_blocks: 2
+  vision_lora_r: 8
+  # Decoder: primary FLAN-T5-base; compare against FLAN-T5-small on identical split
+  decoder_model: google/flan-t5-base
+  decoder_revision: 7bcac572ce56
+  decoder_comparison: google/flan-t5-small
+  decoder_comparison_revision: 0fc9ddf78a1e
+  freeze_decoder_embeddings: true
+  max_target_tokens: 128
+
+optimization:
+  epochs: 20
+  per_device_batch_size: 2
+  grad_accum_steps: 8
+  lr_pose_fusion_temporal: 3.0e-4
+  lr_decoder: 8.0e-5
+  lr_vision_lora: 5.0e-5
+  weight_decay: 0.01
+  warmup_fraction: 0.05
+  label_smoothing: 0.05
+  grad_clip_norm: 1.0
+  max_frames_cap: null   # NO silent truncation; uses LongSequenceWindowAggregator!
+
+checkpointing:
+  local_every_steps: 200
+  local_every_seconds: 300
+  remote_every_seconds: 600
+  keep_last_n: 3
+  persistent_store: colab_drive_or_approved_private_store
+  remote_root: Relay-RMCII
+
+evaluation:
+  dev_generation_samples: 500
+  num_beams: 4
+  max_new_tokens: 64
+  metrics:
+    - bleu_1_2_3_4
+    - chrf_pp
+    - rouge_l
+    - wer
+    - non_empty_rate
+    - unique_hyp_count
+    - top_repeated_hyp_share
+    - ngram_repetition_2
+    - mean_output_words
